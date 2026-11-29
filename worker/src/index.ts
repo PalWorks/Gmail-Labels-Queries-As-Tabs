@@ -27,7 +27,31 @@ export interface Env {
     FEEDBACK_FROM: string;
     /** Destination mailbox, e.g. support@palworks.ai */
     FEEDBACK_TO: string;
+    /** Shared PalWorks feedback counter (palworks-feedback-log); optional, see countFeedback(). */
+    FEEDBACK_LOG?: KVNamespace;
 }
+
+/** Names this Worker's submissions in the shared palworks-feedback-log namespace. */
+const FEEDBACK_PRODUCT = 'gmail-tabs';
+
+/**
+ * Feedback counter for the PalWorks ops dashboard (added 2026-11-30). After a submission has
+ * been delivered, it writes one KV key naming the product, the kind and the time, never the
+ * message, the reply address or the diagnostics. Best-effort by design: with no binding it does
+ * nothing, a failed write is swallowed, and the write finishes after the response through
+ * waitUntil, so it can never change what the person submitting sees. Keys expire after 400 days.
+ */
+function countFeedback(env: Env, ctx: { waitUntil(p: Promise<unknown>): void } | undefined, kind: string): void {
+    try {
+        if (!env || !env.FEEDBACK_LOG) return;
+        const key = `${FEEDBACK_PRODUCT}/${kind}/${new Date().toISOString()}/${crypto.randomUUID().slice(0, 8)}`;
+        const write = env.FEEDBACK_LOG.put(key, '1', { expirationTtl: 400 * 86400 }).catch(() => {});
+        if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(write);
+    } catch {
+        // never let the counter affect the reply
+    }
+}
+
 
 // Limits are deliberately tight: this endpoint is public and unauthenticated.
 const MAX_MESSAGE_CHARS = 4000;
@@ -144,7 +168,7 @@ export function buildEmail(payload: FeedbackPayload) {
     return { subject, html };
 }
 
-async function handleFeedback(request: Request, env: Env): Promise<Response> {
+async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
     // Without the secret the counter would have to name the raw IP, which the
     // privacy policy says is never kept. Refuse rather than store it.
     if (!env.IP_HASH_SECRET) {
@@ -247,11 +271,12 @@ async function handleFeedback(request: Request, env: Env): Promise<Response> {
         return json({ error: 'Could not send right now. Please try again later.' }, 502);
     }
 
+    countFeedback(env, ctx, category);
     return json({ ok: true });
 }
 
 export default {
-    async fetch(request: Request, env: Env): Promise<Response> {
+    async fetch(request: Request, env: Env, ctx?: { waitUntil(p: Promise<unknown>): void }): Promise<Response> {
         const url = new URL(request.url);
 
         if (request.method === 'OPTIONS') {
@@ -268,7 +293,7 @@ export default {
         }
 
         try {
-            return await handleFeedback(request, env);
+            return await handleFeedback(request, env, ctx);
         } catch {
             return json({ error: 'Unexpected error' }, 500);
         }

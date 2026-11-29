@@ -79,6 +79,14 @@ npm run deploy
 without it, answering every `POST /feedback` with a `500` rather than falling back to the
 raw IP. Rotating it only resets the per-network counters.
 
+## Feedback counter (2026-11-30)
+
+After a message is delivered, the Worker writes one key to the shared `palworks-feedback-log` KV
+namespace (binding `FEEDBACK_LOG`): `gmail-tabs/<category>/<time>/<random>`. Never the message,
+the reply address or the diagnostics. The PalWorks ops dashboard reads these keys with a
+read-only token. Best-effort and after the reply, so it cannot change what the user sees; keys
+expire after 400 days.
+
 ## Deployed instance
 
 `https://gmail-tabs-feedback.sunmooncal.workers.dev`, Cloudflare account
