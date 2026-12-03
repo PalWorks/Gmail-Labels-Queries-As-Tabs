@@ -461,8 +461,13 @@ export function updateActiveTab(): void {
 
     // Nesting is on a path separator, never on a bare prefix: "Delete" must
     // not match "Deleted Items".
-    const covers = (value: string): boolean =>
-        labelPath !== null && (labelPath === value || labelPath.startsWith(`${value}/`));
+    // Gmail label names are case-insensitive: a tab typed as "work" opens the
+    // label "Work", and must light up there too (found in the 1.10.0 live run).
+    const path = labelPath?.toLowerCase() ?? null;
+    const covers = (value: string): boolean => {
+        const v = value.toLowerCase();
+        return path !== null && (path === v || path.startsWith(`${v}/`));
+    };
 
     // The label a tab points at, decoded, or null for a hash view that is not
     // a label. A pinned `#label/X` hash tab is the same view as a label tab

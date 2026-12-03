@@ -666,3 +666,18 @@ describe('a view tab while a conversation from it is open (1.10.0 audit)', () =>
         expect(lit()).toEqual([]);
     });
 });
+
+test('a label tab typed in another case lights up on its label (1.10.0 live run)', () => {
+    const bar = createTabsBar();
+    document.body.appendChild(bar);
+    mockState.currentSettings = {
+        tabs: [{ id: 'w', title: 'Work', value: 'work', type: 'label' }],
+        showUnreadCount: false,
+        theme: 'system',
+        rules: [],
+    };
+    renderTabs();
+    window.location.hash = '#label/Work';
+    updateActiveTab();
+    expect(bar.querySelector('.gmail-tab')!.classList.contains('active')).toBe(true);
+});
