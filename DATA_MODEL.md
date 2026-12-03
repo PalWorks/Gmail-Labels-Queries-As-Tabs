@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 ## Storage areas
 
@@ -102,7 +102,7 @@ interface Tab {
   id: string;                 // stable unique id
   title: string;              // display name shown on the tab
   type: 'label' | 'hash';     // navigation kind
-  value: string;              // label name (type 'label') or raw hash (type 'hash')
+  value: string;              // label name (type 'label') or raw hash (type 'hash'); an #advanced-search/ link is stored as the #search/ it ran when it can be (ADR-035)
   color?: TabColor;           // optional palette token; absent = default styling
 }
 

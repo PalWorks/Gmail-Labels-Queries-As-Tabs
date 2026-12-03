@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 ## What this project is
 
@@ -130,7 +130,7 @@ Orientation reading order for a new agent:
     hardcoded one is not wrong for some users: it is right until the day it is wrong for
     all of them. Find the element by ARIA role or data attribute and clone one of Gmail's
     own nodes to inherit its styling, as [src/modules/labelMenu.ts](src/modules/labelMenu.ts)
-    does. The eight that remain live in [src/utils/selectors.ts](src/utils/selectors.ts) and
+    does. The seven that remain live in [src/utils/selectors.ts](src/utils/selectors.ts) and
     a guard fails the build if one appears anywhere else in `src/`. Two of them,
     `SENDER_ROW_FALLBACK` and `SENDER_SUBJECT_FALLBACK`, are fallbacks behind ARIA anchors,
     and the drift canary opens a pull request to refresh either one when it stops matching;

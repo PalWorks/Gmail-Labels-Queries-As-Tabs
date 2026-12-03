@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-11-26T09:53:28+00:00 (v1.9.0)
+Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1180,3 +1180,54 @@ Decided by the owner on 2026-11-26, after the full pre-release audit.
 **Consequences.** Revisit the counters if the relay ever sees abuse, and do not put a personal address
 or a credential file name in this repository again (AGENTS.md says so).
 
+
+## ADR-034: The tab bar goes only under Gmail's toolbar, and never anywhere else
+
+Decided 2026-12-03, after a user reported on 2026-12-02, with a screen recording and a
+screenshot, that the bar sat below the message list, or vanished, until the page was reloaded.
+
+**Context.** The bar went after the first visible element matching `TOOLBAR_SELECTORS`:
+`.G-atb` (Gmail's toolbar), then `.aeF > div:first-child` as a fallback. Measured against live
+Gmail on 2026-12-03, the fallback is not a toolbar at all: it is the whole mail view, 839px
+tall, with `[role="main"]` inside it. A bar placed after it lands below the list, or off
+screen when the list fills the window. And the shortcut at the top of `attemptInjection`,
+which skips the search when the bar's neighbour still matches the list, accepted that spot
+for as long as the page lived. Moving the bar there by hand reproduced both symptoms, and the
+bar stayed there through navigating away and back.
+
+**Decision.**
+
+- `TOOLBAR_SELECTORS` is `.G-atb` alone. With no toolbar on screen the bar waits for one: the
+  retry and the observer already do that, and an absent bar for a moment is better than a bar
+  in the wrong place for the rest of the session (AGENTS.md constraint 18).
+- A toolbar inside `[role="main"]` is preferred, because Gmail keeps the toolbars of other
+  views it has opened.
+- The drift canary gained B1: the bar is the next sibling of the visible inbox toolbar,
+  inside `[role="main"]`, touching it, and still so after a search and back.
+
+**Consequences.** If Gmail ever drops `.G-atb`, the bar disappears rather than drifting, and B1
+fails the next morning. That is the intended trade.
+
+## ADR-035: A tab saved from Gmail's advanced search opens as the search it ran
+
+Decided 2026-12-03, from the same report: the user's DEALS tab opened Gmail's advanced search
+form over the results, and its date range moved between visits.
+
+**Context.** A tab pinned from the advanced search form keeps the form's address,
+`#advanced-search/...`, and opening that address opens the form. Gmail also misreads the date
+the form writes into it: measured 2026-12-03, `within=1m&date=2026/12/03` searched
+`after:2025/12/1 before:2026/2/2`, a year early, and `within=1w&date=2026/11/15` searched
+around 2026-01-01.
+
+**Decision.** `advancedSearchToSearchHash` in `src/utils/gmailHash.ts` turns such a link into
+the `#search/...` view it stands for, built as Gmail writes the same search in its search box
+(checked field by field against live Gmail). It runs when a tab is added, when the current
+view is pinned, and when an existing tab is clicked, so tabs saved before 1.9.1 are fixed
+without a settings migration. Two differences from Gmail are deliberate: the words of "Has the
+words" are always grouped in parentheses, and "Date within X of a date" becomes
+`newer_than:X`, a window that moves with today, because a tab is opened again and again and a
+window frozen on the day it was saved goes stale. A link with anything the function does not
+understand, such as a label chosen in the form's Search dropdown, is left exactly as it was.
+
+**Consequences.** A user who really wanted a fixed window around a past date gets a rolling
+one; they can still pin a search with explicit `after:` and `before:`.

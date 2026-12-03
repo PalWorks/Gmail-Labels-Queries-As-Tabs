@@ -10,6 +10,24 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 - **The feedback worker counts delivered messages for the maintainer's ops dashboard** (2026-11-29T20:18:18+00:00). After a message is sent, it writes one key to the shared `palworks-feedback-log` KV namespace (binding `FEEDBACK_LOG`) naming the product (`gmail-tabs`), the category and the time; never the message, the reply address or the diagnostics. Best-effort, after the reply through `waitUntil`; keys expire after 400 days. Failed sends and honeypot hits are not counted. The extension is unchanged.
 
+## [1.9.1] - 2026-12-03
+
+_Updated 2026-12-03T04:46:55+00:00._
+
+### Fixed
+
+- **The tab bar stays under Gmail's toolbar** (reported 2026-12-02 with a screen recording
+  and a screenshot). The bar could end up below the message list, or out of sight, and stay
+  there until the page was reloaded. It had been placed after a fallback element that turned
+  out to be the whole mail view, not a toolbar, and a shortcut then kept it there. The bar
+  now goes only under Gmail's toolbar for the view on screen, and waits for one when there
+  is none. The drift canary checks this every day (B1). ADR-034.
+- **A tab saved from Gmail's advanced search opens the search, not the form** (same report).
+  Such a tab reopened Gmail's search form over its results, and Gmail misread the form's own
+  date, so the results drifted between visits. The tab now opens the search the form ran,
+  for tabs saved before this version too. "Date within 1 month" becomes "newer than 1 month",
+  a window that moves with today. ADR-035.
+
 ## [1.9.0] - 2026-11-26
 
 _Updated 2026-11-26T09:09:48+00:00._

@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.9.0
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-11-26T09:09:48+00:00 (v1.9.0)
+**Last updated:** 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -491,9 +491,24 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.9.0
+## 5. Release notes for 1.9.1
 
-Paste this one. 1.8.1 is live; the older notes follow below.
+Paste this one when 1.9.1 is submitted. The 1.9.0 notes follow below.
+
+```
+Fixed: the tab bar stays at the top of your inbox. In some Gmail layouts it could end up
+below your emails, or out of sight, until the page was reloaded.
+
+Fixed: a tab saved from Gmail's advanced search now opens your search directly, instead of
+opening the search form again. A "within 1 month" date range now always means the last
+month, so the results no longer shift between visits.
+```
+
+**No new permission, no new host and no new data usage answer.**
+
+### Release notes for 1.9.0
+
+Pasted for the 1.9.0 submission. 1.8.1 was live at the time.
 
 ```
 Fixed: unread counts on your tabs now match the numbers Gmail shows in its own sidebar,
@@ -821,10 +836,23 @@ something, a single reading is worth nothing.
 
 ## 10. Pre-submission checklist
 
+### For 1.9.1
+
+- [x] `manifest.json` and `package.json` both read 1.9.1; 1174 tests pass, serially too;
+      coverage thresholds met; lint has no errors; the build has no `console.log`.
+- [x] The drift canary passes against live Gmail with the 1.9.1 build, B1 included
+      (2026-12-03).
+- [x] Advanced search links checked against live Gmail: the converted searches run as plain
+      searches with no form open (2026-12-03, ADR-035).
+- [ ] 1.9.0 approved and live, confirmed with `node scripts/cws-upload.mjs`, before 1.9.1 is
+      uploaded.
+- [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
+
 ### For 1.9.0, verified on 2026-11-26
 
-- [x] `manifest.json` and `package.json` both read 1.9.0; 1150 tests pass after the audit
-      fixes; lint has no errors.
+- [x] `manifest.json` and `package.json` both read 1.9.0; the full suite (then 1150 cases)
+      passes after the audit fixes; lint has no errors.
 - [x] Badges checked against Gmail in a live session: 35 of 35 matched, and a sidebar count
       change reached the badge (ADR-030).
 - [x] The uninstall page answered end to end from a headless browser at 360 px, and the

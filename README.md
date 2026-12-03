@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 ## Table of Contents
 
@@ -488,7 +488,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 50 test files, 1150 test cases.**
+**Total: 50 test files, 1174 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -519,7 +519,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1150 tests across 50 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1174 tests across 50 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -639,7 +639,7 @@ save failures, a clean handover between two copies of the script).
 - Sender icons, off by default, with optional website icons (1.8.0)
 - Canary alerts in Google Chat, with proposed selector refreshes (1.8.0)
 
-### v1.9: Submitted 2026-11-26, being resubmitted with the audit fixes
+### v1.9: Submitted 2026-11-26, resubmitted the same day with the audit fixes; in review
 
 Driven by the first user feedback: issue #1 and two messages through the in-product form.
 
@@ -651,8 +651,18 @@ Driven by the first user feedback: issue #1 and two messages through the in-prod
 - Everything a full pre-release audit found, fixed: one hash decoder, drag by tab id, unknown colours kept, page events validated, the phone layout, sentence-case labels
 - Licensed under AGPL-3.0 plus a commercial licence, from MIT
 
+### v1.9.1: Built 2026-12-03, waiting for 1.9.0 to be approved
+
+Driven by a user's screen recording and screenshot (2026-12-02).
+
+- The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
+- A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
+- A daily canary check of where the bar sits (B1)
+
 ### Planned
 
+- [ ] Tab bar colours that follow Gmail's own theme, so dark mode matches it exactly (requested 2026-12-01)
+- [ ] Drag emails onto a tab to label them (requested 2026-12-02; needs a feasibility spike, because Gmail ignores simulated clicks on its menus)
 - [ ] Keyboard shortcuts for tab switching (<kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>, etc.)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
@@ -715,7 +725,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1150 tests across 50 suites)
+npm test          # Jest (1174 tests across 50 suites)
 npm run build     # Verify production build
 ```
 
