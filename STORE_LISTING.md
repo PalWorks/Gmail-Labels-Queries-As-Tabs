@@ -900,11 +900,13 @@ something, a single reading is worth nothing.
 - [x] Reply address filled in (ADR-039): the options page form checked live; the uninstall
       page reads the address after `#`, strips it before the Google tag, and fills the
       field (website repository, deployed before this upload).
-- [ ] Privacy tab: the `management` justification deleted. Description: paste section 1.4
-      again, which now says three permissions.
+- [x] Privacy tab: no `management` justification left (the dashboard dropped it with the
+      new package); data usage ticks match section 2.4. Description: section 1.4 pasted and
+      saved, read back after a reload (2026-12-03T12:41:08+00:00).
 - [ ] After approval: the website's privacy page lists three permissions, not four (website
       repository), and its "Twelve colours" and version are current.
-- [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [x] Uploaded as a draft through the API from `main` at tag `v1.10.0`, and submitted:
+      PENDING_REVIEW, 1.10.0 at 100%, read back at 2026-12-03T12:41:08+00:00.
 - [ ] Optional, separate from the store: redeploy the feedback relay so messages keep their
       line breaks (`cd worker && npx wrangler deploy`).
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
