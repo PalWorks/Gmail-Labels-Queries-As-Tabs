@@ -11,10 +11,12 @@ import { getUserEmail, setAppSettings } from '../state';
 import { getRenderCallback } from './index';
 import { guardModalAction } from './contextNotice';
 import { makeDialog } from './dialogA11y';
-import { decodeGmailHashSegment } from '../../utils/gmailHash';
+import { decodeGmailHashSegment, hashTabTarget } from '../../utils/gmailHash';
 
 export function showPinModal(): void {
-    const currentHash = window.location.hash;
+    // An advanced search is pinned as the search it ran, so the tab does not
+    // reopen Gmail's search form (see advancedSearchToSearchHash).
+    const currentHash = hashTabTarget(window.location.hash);
     if (!currentHash || currentHash === '#inbox') {
         alert('Cannot pin the Inbox. Navigate to a label or search first.');
         return;

@@ -75,6 +75,12 @@ describe('parseTabInput', () => {
         expect(parseTabInput('#starred')).toEqual({ type: 'hash', value: '#starred' });
     });
 
+    test('stores an advanced search link as the search it runs', () => {
+        expect(
+            parseTabInput('https://mail.google.com/mail/u/0/#advanced-search/subset=inbox&has=foo&within=1d')
+        ).toEqual({ type: 'hash', value: '#search/in%3Ainbox+foo' });
+    });
+
     test('keeps only the hash portion of a full URL', () => {
         expect(parseTabInput('https://mail.google.com/mail/u/0/#label/Work')).toEqual({
             type: 'hash',

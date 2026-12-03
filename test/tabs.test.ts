@@ -374,6 +374,25 @@ describe('tab click behavior', () => {
         expect(window.location.hash).toBe('#inbox');
     });
 
+    test('clicking a tab saved from the advanced search form opens the search, not the form', () => {
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        const deals = {
+            id: 'deals',
+            title: 'DEALS',
+            type: 'hash' as const,
+            value: '#advanced-search/subset=all&has=has%3Agreen-check&within=1m&date=2026/12/02',
+        };
+        mockState.currentSettings = { tabs: [deals], showUnreadCount: false, theme: 'system', rules: [] };
+        renderTabs();
+
+        const tabEl = bar.querySelector('.gmail-tab') as HTMLElement;
+        (tabEl.querySelector('.tab-name') as HTMLElement).click();
+
+        expect(window.location.hash).toBe('#search/has%3Agreen-check+newer_than%3A1m');
+        expect(tabEl.classList.contains('active')).toBe(true);
+    });
+
     test('clicking a label tab sets encoded label hash', () => {
         const bar = createTabsBar();
         document.body.appendChild(bar);

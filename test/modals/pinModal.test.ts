@@ -121,6 +121,15 @@ describe('showPinModal', () => {
         expect(titleInput.value).toBe('Search: query text');
     });
 
+    it('pins an advanced search as the search it ran', () => {
+        window.location.hash = '#advanced-search/subset=all&has=foo+bar&within=1d';
+
+        showPinModal();
+
+        const titleInput = document.querySelector('#pin-title') as HTMLInputElement;
+        expect(titleInput.value).toBe('Search: (foo bar)');
+    });
+
     it('should remove modal when close button clicked', () => {
         showPinModal();
 

@@ -15,7 +15,7 @@ import { Tab, removeTab, updateTab, updateTabOrder } from '../utils/storage';
 import { renderTabListItems, TabListCallbacks, TabListOptions } from '../utils/tabListRenderer';
 import { openColorPopover } from './colorPicker';
 import { createModalDragHandlers, ModalDragHandlers } from './dragdrop';
-import { decodeGmailHashSegment } from '../utils/gmailHash';
+import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
 
 // ---------------------------------------------------------------------------
 // Add-tab input parsing (pure)
@@ -51,7 +51,7 @@ export function parseTabInput(raw: string): ParsedTabInput {
     const value = raw.trim();
     if (isUrlLikeInput(value)) {
         const finalValue = value.includes('#') ? '#' + value.split('#')[1] : value;
-        return { type: 'hash', value: finalValue };
+        return { type: 'hash', value: hashTabTarget(finalValue) };
     }
     const finalValue = value.toLowerCase().startsWith('label:') ? value.substring(6).trim() : value;
     return { type: 'label', value: finalValue };

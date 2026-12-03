@@ -22,7 +22,7 @@ import {
     createHandleDrop,
     handleDragEnd,
 } from './dragdrop';
-import { decodeGmailHashSegment } from '../utils/gmailHash';
+import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
 
 // ---------------------------------------------------------------------------
 // Module State
@@ -85,7 +85,9 @@ function navigateToTab(tab: Tab): void {
         const encoded = encodeURIComponent(tab.value).replace(/%20/g, '+');
         window.location.hash = `#label/${encoded}`;
     } else if (tab.type === 'hash') {
-        window.location.hash = tab.value;
+        // A tab saved from Gmail's advanced search form opens as the search it
+        // stands for, not as the form (see advancedSearchToSearchHash).
+        window.location.hash = hashTabTarget(tab.value);
     }
     updateActiveTab();
 }
@@ -473,7 +475,8 @@ export function updateActiveTab(): void {
         if (!value) continue;
 
         const label = labelOf(tabEl);
-        const isActive = label === null ? hash === value : covers(label) && label.length === longestMatch;
+        const isActive =
+            label === null ? hash === hashTabTarget(value) : covers(label) && label.length === longestMatch;
 
         const nameSpan = tabEl.querySelector('.tab-name');
         if (isActive) {
