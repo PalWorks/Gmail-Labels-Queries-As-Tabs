@@ -421,9 +421,7 @@ chrome.runtime.onInstalled.addListener((details) => {
         // flag is how: an already-open Gmail tab is running no content script
         // yet, so a message sent now would reach nothing. The injection below
         // starts one, which then picks the flag up.
-        installOnboarding().catch((e: unknown) =>
-            console.warn('Background: could not set up the welcome tour:', e)
-        );
+        installOnboarding().catch((e: unknown) => console.warn('Background: could not set up the welcome tour:', e));
         return;
     }
 
@@ -434,8 +432,6 @@ chrome.runtime.onInstalled.addListener((details) => {
         // version being installed. Both leave every open Gmail tab running an
         // orphaned script whose every `chrome.*` call throws, so both need
         // the same repair.
-        adoptOpenGmailTabs().catch((e: unknown) =>
-            console.warn('Background: could not reach the open Gmail tabs:', e)
-        );
+        adoptOpenGmailTabs().catch((e: unknown) => console.warn('Background: could not reach the open Gmail tabs:', e));
     }
 });

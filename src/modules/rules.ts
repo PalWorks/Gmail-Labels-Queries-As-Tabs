@@ -18,12 +18,12 @@ import { decodeGmailHashSegment } from '../utils/gmailHash';
 // ---------------------------------------------------------------------------
 
 export interface EnrichedRule extends Rule {
-  tabTitle: string;
-  tabValue: string;
-  /** The user label the rule searches, or '' for a category rule. */
-  gmailLabel: string;
-  /** The Gmail category the rule searches, for a `#category/...` tab. */
-  gmailCategory?: GmailCategory;
+    tabTitle: string;
+    tabValue: string;
+    /** The user label the rule searches, or '' for a category rule. */
+    gmailLabel: string;
+    /** The Gmail category the rule searches, for a `#category/...` tab. */
+    gmailCategory?: GmailCategory;
 }
 
 /**
@@ -69,15 +69,15 @@ export const TIME_BUDGET_MS = 5 * 60 * 1000;
  * System/search hash tabs (#inbox, #starred, #search/...) return null.
  */
 export function tabToGmailLabel(tab: Tab): string | null {
-  if (tab.type === 'label') {
-    return tab.value.trim() || null;
-  }
-  if (tab.type === 'hash' && tab.value.startsWith('#label/')) {
-    const raw = tab.value.slice('#label/'.length);
-    const decoded = decodeGmailHashSegment(raw).trim();
-    return decoded || null;
-  }
-  return null;
+    if (tab.type === 'label') {
+        return tab.value.trim() || null;
+    }
+    if (tab.type === 'hash' && tab.value.startsWith('#label/')) {
+        const raw = tab.value.slice('#label/'.length);
+        const decoded = decodeGmailHashSegment(raw).trim();
+        return decoded || null;
+    }
+    return null;
 }
 
 /**
@@ -87,9 +87,9 @@ export function tabToGmailLabel(tab: Tab): string | null {
  * search for.
  */
 export function tabToGmailCategory(tab: Tab): GmailCategory | null {
-  if (tab.type !== 'hash' || !tab.value.startsWith('#category/')) return null;
-  const name = tab.value.slice('#category/'.length).trim().toLowerCase();
-  return (GMAIL_CATEGORIES as readonly string[]).includes(name) ? (name as GmailCategory) : null;
+    if (tab.type !== 'hash' || !tab.value.startsWith('#category/')) return null;
+    const name = tab.value.slice('#category/'.length).trim().toLowerCase();
+    return (GMAIL_CATEGORIES as readonly string[]).includes(name) ? (name as GmailCategory) : null;
 }
 
 /**
@@ -98,11 +98,11 @@ export function tabToGmailCategory(tab: Tab): GmailCategory | null {
  * page lists exactly these tabs, and the generator skips everything else.
  */
 export function tabToRuleTarget(tab: Tab): RuleTarget | null {
-  const label = tabToGmailLabel(tab);
-  if (label) return { kind: 'label', label };
-  const category = tabToGmailCategory(tab);
-  if (category) return { kind: 'category', category };
-  return null;
+    const label = tabToGmailLabel(tab);
+    if (label) return { kind: 'label', label };
+    const category = tabToGmailCategory(tab);
+    if (category) return { kind: 'category', category };
+    return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -119,37 +119,37 @@ export function tabToRuleTarget(tab: Tab): RuleTarget | null {
  * @returns Valid Apps Script source code as a string
  */
 export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string, sheetUrl?: string): string {
-  const enabledRules = rules.filter((r) => r.enabled);
+    const enabledRules = rules.filter((r) => r.enabled);
 
-  // Enrich rules with tab metadata. Rules whose tab resolves to neither a
-  // Gmail label nor a Gmail category are skipped: they cannot produce a
-  // search that is scoped to anything.
-  const enriched: EnrichedRule[] = enabledRules
-    .map((rule): EnrichedRule | null => {
-      const tab = tabs.find((t) => t.id === rule.tabId);
-      if (!tab) return null;
-      const target = tabToRuleTarget(tab);
-      if (!target) return null;
-      const base = { ...rule, tabTitle: tab.title, tabValue: tab.value };
-      return target.kind === 'label'
-        ? { ...base, gmailLabel: target.label }
-        : { ...base, gmailLabel: '', gmailCategory: target.category };
-    })
-    .filter((r): r is EnrichedRule => r !== null);
+    // Enrich rules with tab metadata. Rules whose tab resolves to neither a
+    // Gmail label nor a Gmail category are skipped: they cannot produce a
+    // search that is scoped to anything.
+    const enriched: EnrichedRule[] = enabledRules
+        .map((rule): EnrichedRule | null => {
+            const tab = tabs.find((t) => t.id === rule.tabId);
+            if (!tab) return null;
+            const target = tabToRuleTarget(tab);
+            if (!target) return null;
+            const base = { ...rule, tabTitle: tab.title, tabValue: tab.value };
+            return target.kind === 'label'
+                ? { ...base, gmailLabel: target.label }
+                : { ...base, gmailLabel: '', gmailCategory: target.category };
+        })
+        .filter((r): r is EnrichedRule => r !== null);
 
-  const rulesArrayStr = enriched.map((r) => buildRuleConfigLine(r)).join(',\n    ');
-  const sheetSection = sheetUrl ? buildSheetLogging(sheetUrl) : '';
-  const sheetCallStr = sheetUrl ? '\n  logToSheet(results);' : '';
+    const rulesArrayStr = enriched.map((r) => buildRuleConfigLine(r)).join(',\n    ');
+    const sheetSection = sheetUrl ? buildSheetLogging(sheetUrl) : '';
+    const sheetCallStr = sheetUrl ? '\n  logToSheet(results);' : '';
 
-  // The account id lands in two different languages: a JavaScript string
-  // literal, and the block comment in the script header. They need different
-  // escapers. Using the string escaper for both is how a `*/` in the value
-  // closed the header comment and turned whatever followed into live
-  // top-level code in a script the user runs under their own Google account.
-  const escapedAccountId = escapeForScript(accountId);
-  const commentAccountId = escapeForComment(accountId);
+    // The account id lands in two different languages: a JavaScript string
+    // literal, and the block comment in the script header. They need different
+    // escapers. Using the string escaper for both is how a `*/` in the value
+    // closed the header comment and turned whatever followed into live
+    // top-level code in a script the user runs under their own Google account.
+    const escapedAccountId = escapeForScript(accountId);
+    const commentAccountId = escapeForComment(accountId);
 
-  return `/**
+    return `/**
  * Gmail Auto-Cleanup Script
  * Generated by "Gmail Labels as Tabs" Chrome Extension
  * Generated on: ${new Date().toISOString().split('T')[0]}
@@ -355,31 +355,31 @@ ${sheetSection}
  * Builds a single rule config line for the RULES array.
  */
 function buildRuleConfigLine(rule: EnrichedRule): string {
-  // A category comes from a fixed list, but it is escaped all the same: the
-  // cost is nothing, and it keeps "every string is escaped" a rule without
-  // exceptions to reason about.
-  const scope = rule.gmailCategory
-    ? `category: '${escapeForScript(rule.gmailCategory)}'`
-    : `label: '${escapeForScript(rule.gmailLabel)}'`;
-  const parts = [scope, `daysOld: ${rule.daysOld}`, `action: '${rule.action}'`];
+    // A category comes from a fixed list, but it is escaped all the same: the
+    // cost is nothing, and it keeps "every string is escaped" a rule without
+    // exceptions to reason about.
+    const scope = rule.gmailCategory
+        ? `category: '${escapeForScript(rule.gmailCategory)}'`
+        : `label: '${escapeForScript(rule.gmailLabel)}'`;
+    const parts = [scope, `daysOld: ${rule.daysOld}`, `action: '${rule.action}'`];
 
-  if (rule.action === 'moveToLabel' && rule.targetLabel) {
-    parts.push(`targetLabel: '${escapeForScript(rule.targetLabel)}'`);
-  }
+    if (rule.action === 'moveToLabel' && rule.targetLabel) {
+        parts.push(`targetLabel: '${escapeForScript(rule.targetLabel)}'`);
+    }
 
-  // Include tab title as comment for readability. The title is user data and
-  // can arrive from an imported config, so it is sanitised for a comment
-  // context, not a string one: a title containing `*/` would otherwise close
-  // the comment and inject statements into a script the user runs under their
-  // own Google account.
-  return `{ ${parts.join(', ')} } /* ${escapeForComment(rule.tabTitle)} */`;
+    // Include tab title as comment for readability. The title is user data and
+    // can arrive from an imported config, so it is sanitised for a comment
+    // context, not a string one: a title containing `*/` would otherwise close
+    // the comment and inject statements into a script the user runs under their
+    // own Google account.
+    return `{ ${parts.join(', ')} } /* ${escapeForComment(rule.tabTitle)} */`;
 }
 
 /**
  * Builds the action switch block inside the forEach loop.
  */
 function buildActionSwitch(): string {
-  return `switch (rule.action) {
+    return `switch (rule.action) {
       case 'trash':
         done = inBatches(threads, function(batch) { GmailApp.moveThreadsToTrash(batch); });
         break;
@@ -409,8 +409,8 @@ function buildActionSwitch(): string {
  * Builds the Google Sheet logging section if a Sheet URL is provided.
  */
 function buildSheetLogging(sheetUrl: string): string {
-  const escaped = escapeForScript(sheetUrl);
-  return `
+    const escaped = escapeForScript(sheetUrl);
+    return `
 // ── Activity Logging ───────────────────────────────────────────────
 var SHEET_URL = '${escaped}';
 
@@ -450,13 +450,13 @@ function logToSheet(results) {
  * unescaped one ends the string literal.
  */
 function escapeForScript(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/'/g, "\\'")
-    .replace(/\n/g, '\\n')
-    .replace(/\r/g, '\\r')
-    .replace(/\u2028/g, '\\u2028')
-    .replace(/\u2029/g, '\\u2029');
+    return str
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
 }
 
 /**
@@ -465,8 +465,8 @@ function escapeForScript(str: string): string {
  * line breaks are flattened so the comment cannot spill onto the next line.
  */
 function escapeForComment(str: string): string {
-  return str
-    .replace(/\*\//g, '* /')
-    .replace(/\/\*/g, '/ *')
-    .replace(/[\r\n\u2028\u2029]+/g, ' ');
+    return str
+        .replace(/\*\//g, '* /')
+        .replace(/\/\*/g, '/ *')
+        .replace(/[\r\n\u2028\u2029]+/g, ' ');
 }

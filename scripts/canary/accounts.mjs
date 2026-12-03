@@ -31,7 +31,8 @@ export function parseAccounts(value) {
     for (const raw of String(value).split(/[\s,;:]+/)) {
         const a = raw.trim().toLowerCase();
         if (!a || seen.has(a)) continue;
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a)) throw new Error(`not an email address: entry ${out.length + 1} of CANARY_ACCOUNT`);
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a))
+            throw new Error(`not an email address: entry ${out.length + 1} of CANARY_ACCOUNT`);
         seen.add(a);
         out.push(a);
     }

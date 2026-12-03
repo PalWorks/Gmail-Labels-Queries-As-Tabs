@@ -92,7 +92,11 @@ let activeAnchor: HTMLElement | null = null;
  * Used by the options-page tab rows where space is tight; the edit modal embeds
  * `createColorSwatchRow` inline instead.
  */
-export function openColorPopover(anchor: HTMLElement, current: TabColor | undefined, onSelect: ColorSelectHandler): void {
+export function openColorPopover(
+    anchor: HTMLElement,
+    current: TabColor | undefined,
+    onSelect: ColorSelectHandler
+): void {
     // Tear down any existing popover via its own close() so its listeners are
     // detached. If it was anchored to this same trigger, treat the click as a
     // toggle-off and stop here.

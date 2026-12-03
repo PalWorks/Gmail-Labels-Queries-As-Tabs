@@ -31,10 +31,22 @@ import {
 } from './utils/storage';
 
 // Module imports
-import { TABS_BAR_ID, TOOLBAR_SELECTORS, setAppSettings, setUserEmail, getUserEmail, getAppSettings } from './modules/state';
+import {
+    TABS_BAR_ID,
+    TOOLBAR_SELECTORS,
+    setAppSettings,
+    setUserEmail,
+    getUserEmail,
+    getAppSettings,
+} from './modules/state';
 import { showOnboarding, SHOW_ONBOARDING_ACTION } from './modules/onboarding/onboardingModal';
 import { applyTheme, listenForSystemThemeChanges, matchBarToGmailSurface, watchGmailTheme } from './modules/theme';
-import { handleUnreadUpdates, computeKnownLabelTokens, refreshCountsFromSidebar, watchSidebarCounts } from './modules/unread';
+import {
+    handleUnreadUpdates,
+    computeKnownLabelTokens,
+    refreshCountsFromSidebar,
+    watchSidebarCounts,
+} from './modules/unread';
 import { renderTabs, createTabsBar, updateActiveTab, setModalCallbacks } from './modules/tabs';
 import {
     showPinModal,
@@ -569,15 +581,17 @@ async function init(): Promise<void> {
                 const hasRelevantChange = Object.keys(changes).some((k) => relevantKeys.includes(k));
 
                 if (hasRelevantChange) {
-                    getSettings(getUserEmail()!).then((settings) => {
-                        setAppSettings(settings);
-                        console.log('Gmail Tabs: Reloaded settings for', getUserEmail(), getAppSettings());
-                        renderTabs();
-                        broadcastKnownLabels();
-                        refreshSenderIcons();
-                    }).catch((err) => {
-                        console.error('Gmail Tabs: Failed to reload settings', err);
-                    });
+                    getSettings(getUserEmail()!)
+                        .then((settings) => {
+                            setAppSettings(settings);
+                            console.log('Gmail Tabs: Reloaded settings for', getUserEmail(), getAppSettings());
+                            renderTabs();
+                            broadcastKnownLabels();
+                            refreshSenderIcons();
+                        })
+                        .catch((err) => {
+                            console.error('Gmail Tabs: Failed to reload settings', err);
+                        });
                 }
             }
         }

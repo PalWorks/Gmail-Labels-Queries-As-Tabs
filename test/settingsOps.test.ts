@@ -105,7 +105,10 @@ describe('applyOp', () => {
 
     test('merge strips rev so a stale whole-object patch cannot rewind it', () => {
         const current = { ...baseSettings([tab('a')]), rev: 7 };
-        const next = applyOp(current, { kind: 'merge', patch: { rev: 2, showUnreadCount: false } as Partial<Settings> });
+        const next = applyOp(current, {
+            kind: 'merge',
+            patch: { rev: 2, showUnreadCount: false } as Partial<Settings>,
+        });
         expect(next.rev).toBe(7);
         expect(next.showUnreadCount).toBe(false);
     });
@@ -324,9 +327,7 @@ describe('concurrent writers', () => {
 
     test('ten interleaved writers all land', async () => {
         const queue = createMutationQueue();
-        await Promise.all(
-            Array.from({ length: 10 }, (_, i) => queue(ACCOUNT, { kind: 'addTab', tab: tab(`t${i}`) }))
-        );
+        await Promise.all(Array.from({ length: 10 }, (_, i) => queue(ACCOUNT, { kind: 'addTab', tab: tab(`t${i}`) })));
 
         const settings = await getSettings(ACCOUNT);
         for (let i = 0; i < 10; i++) {
@@ -517,7 +518,13 @@ describe('patchRule', () => {
             [{ tabId: 'a', action: 'moveToLabel', daysOld: 30, enabled: true, targetLabel: 'Old' }]
         );
         const next = applyOp(current, { kind: 'patchRule', tabId: 'a', updates: { daysOld: 5 }, defaults });
-        expect(next.rules[0]).toEqual({ tabId: 'a', action: 'moveToLabel', daysOld: 5, enabled: true, targetLabel: 'Old' });
+        expect(next.rules[0]).toEqual({
+            tabId: 'a',
+            action: 'moveToLabel',
+            daysOld: 5,
+            enabled: true,
+            targetLabel: 'Old',
+        });
     });
 
     test('returns the same reference when nothing changes, and is idempotent', () => {
@@ -570,14 +577,21 @@ describe('patchRule', () => {
 test('patchRule sends only the delta through mutateSettings', async () => {
     installAsyncChrome();
     await mutateLocally(ACCOUNT, { kind: 'addTab', tab: tab('a') });
-    const next = await patchRule(ACCOUNT, 'a', { enabled: true }, { tabId: 'x', action: 'trash', daysOld: 30, enabled: false });
+    const next = await patchRule(
+        ACCOUNT,
+        'a',
+        { enabled: true },
+        { tabId: 'x', action: 'trash', daysOld: 30, enabled: false }
+    );
     // The defaults are pinned to the tab being edited, whatever the caller passed.
     expect(next.rules).toEqual([{ tabId: 'a', action: 'trash', daysOld: 30, enabled: true }]);
 });
 
 describe('describeWriteFailure', () => {
     test('a quota error says the settings are full and what to do about it', () => {
-        expect(describeWriteFailure(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'))).toBe(QUOTA_WRITE_FAILURE_MESSAGE);
+        expect(describeWriteFailure(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'))).toBe(
+            QUOTA_WRITE_FAILURE_MESSAGE
+        );
         expect(describeWriteFailure('QUOTA_BYTES quota exceeded')).toBe(QUOTA_WRITE_FAILURE_MESSAGE);
         expect(QUOTA_WRITE_FAILURE_MESSAGE).toBe(
             'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.'

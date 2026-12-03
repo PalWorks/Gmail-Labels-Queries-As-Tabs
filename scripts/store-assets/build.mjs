@@ -51,7 +51,10 @@ const arg = (n, d) => {
     return i !== -1 ? process.argv[i + 1] : d;
 };
 // The first profile the drift canary copies, else Chrome's default one.
-const SRC = arg('--profile', process.env.CANARY_SOURCE_PROFILE?.split(':')[0] || path.join(os.homedir(), '.config/google-chrome'));
+const SRC = arg(
+    '--profile',
+    process.env.CANARY_SOURCE_PROFILE?.split(':')[0] || path.join(os.homedir(), '.config/google-chrome')
+);
 const PROBE = process.argv.includes('--probe');
 // Which Gmail account to shoot: --account, else the first CANARY_ACCOUNT the
 // drift canary measures (alerts.env), else whichever is /u/0. The account
@@ -60,7 +63,11 @@ const PROBE = process.argv.includes('--probe');
 const ACCOUNT = (() => {
     let v = arg('--account', process.env.CANARY_ACCOUNT);
     if (!v) {
-        try { v = parseEnvFile(fs.readFileSync(CONFIG_FILE, 'utf8')).CANARY_ACCOUNT; } catch { /* none */ }
+        try {
+            v = parseEnvFile(fs.readFileSync(CONFIG_FILE, 'utf8')).CANARY_ACCOUNT;
+        } catch {
+            /* none */
+        }
     }
     return parseAccounts(v)[0] ?? null;
 })();
@@ -114,21 +121,111 @@ const DEMO_OPTIONS_SETTINGS = {
  * from mailbox providers, which show the sender's initial instead.
  */
 const DEMO_ROWS = [
-    { name: 'Ledgerly', email: 'billing@ledgerly.co', subject: 'Invoice INV-2041 is ready', snippet: 'Your invoice for September is attached. Amount due: $1,240.00', date: '10:24' },
-    { name: 'Priya Raman', email: 'priya.raman@gmail.com', subject: "Notes from Thursday's call", snippet: 'Thanks for your time. Here is a summary of what we agreed', date: '09:58' },
-    { name: 'Northwind Studio', email: 'hello@northwindstudio.com', subject: 'Revised proposal and timeline', snippet: 'We have updated the scope based on your feedback', date: '09:12' },
-    { name: 'Skyport Air', email: 'bookings@skyportair.com', subject: 'Your booking is confirmed', snippet: 'Bengaluru to Singapore, 14 October. Check in opens 24 hours before', date: '08:40' },
-    { name: 'Harbor Bank', email: 'statements@harborbank.com', subject: 'Your September statement is available', snippet: 'Sign in to view and download your statement', date: '07:05' },
-    { name: 'Tomás Ortega', email: 'tomas.ortega@outlook.com', subject: 'Re: contract draft v3', snippet: 'Looks good to me. Two small comments on section 4', date: 'Sep 29' },
-    { name: 'Fieldnote', email: 'digest@fieldnote.io', subject: 'Your weekly digest', snippet: 'Five new posts from the writers you follow', date: 'Sep 29' },
-    { name: 'Kite Cloud', email: 'alerts@kitecloud.dev', subject: 'Usage alert: 80% of your plan', snippet: 'Your project is close to its monthly limit', date: 'Sep 28' },
-    { name: 'Mira Chen', email: 'mira.chen@gmail.com', subject: 'Photos from the offsite', snippet: 'Uploaded the album, have a look when you get a minute', date: 'Sep 28' },
-    { name: 'Parcelhub', email: 'orders@parcelhub.com', subject: 'Your order has shipped', snippet: 'Arriving Friday. Track your parcel any time', date: 'Sep 27' },
-    { name: 'Ledgerly', email: 'billing@ledgerly.co', subject: 'Payment received, thank you', snippet: 'We have received your payment for INV-2033', date: 'Sep 26' },
-    { name: 'Northwind Studio', email: 'hello@northwindstudio.com', subject: 'Kick-off agenda', snippet: 'Here is what we would like to cover on Monday', date: 'Sep 25' },
-    { name: 'Openbook', email: 'team@openbook.app', subject: 'Welcome to your new workspace', snippet: 'Three things to try in your first week', date: 'Sep 24' },
-    { name: 'Skyport Air', email: 'bookings@skyportair.com', subject: 'Receipt for your flight', snippet: 'Booking reference QX7L2P. Total paid $412.60', date: 'Sep 23' },
-    { name: 'Harbor Bank', email: 'alerts@harborbank.com', subject: 'New sign-in to your account', snippet: 'If this was you, there is nothing more to do', date: 'Sep 22' },
+    {
+        name: 'Ledgerly',
+        email: 'billing@ledgerly.co',
+        subject: 'Invoice INV-2041 is ready',
+        snippet: 'Your invoice for September is attached. Amount due: $1,240.00',
+        date: '10:24',
+    },
+    {
+        name: 'Priya Raman',
+        email: 'priya.raman@gmail.com',
+        subject: "Notes from Thursday's call",
+        snippet: 'Thanks for your time. Here is a summary of what we agreed',
+        date: '09:58',
+    },
+    {
+        name: 'Northwind Studio',
+        email: 'hello@northwindstudio.com',
+        subject: 'Revised proposal and timeline',
+        snippet: 'We have updated the scope based on your feedback',
+        date: '09:12',
+    },
+    {
+        name: 'Skyport Air',
+        email: 'bookings@skyportair.com',
+        subject: 'Your booking is confirmed',
+        snippet: 'Bengaluru to Singapore, 14 October. Check in opens 24 hours before',
+        date: '08:40',
+    },
+    {
+        name: 'Harbor Bank',
+        email: 'statements@harborbank.com',
+        subject: 'Your September statement is available',
+        snippet: 'Sign in to view and download your statement',
+        date: '07:05',
+    },
+    {
+        name: 'Tomás Ortega',
+        email: 'tomas.ortega@outlook.com',
+        subject: 'Re: contract draft v3',
+        snippet: 'Looks good to me. Two small comments on section 4',
+        date: 'Sep 29',
+    },
+    {
+        name: 'Fieldnote',
+        email: 'digest@fieldnote.io',
+        subject: 'Your weekly digest',
+        snippet: 'Five new posts from the writers you follow',
+        date: 'Sep 29',
+    },
+    {
+        name: 'Kite Cloud',
+        email: 'alerts@kitecloud.dev',
+        subject: 'Usage alert: 80% of your plan',
+        snippet: 'Your project is close to its monthly limit',
+        date: 'Sep 28',
+    },
+    {
+        name: 'Mira Chen',
+        email: 'mira.chen@gmail.com',
+        subject: 'Photos from the offsite',
+        snippet: 'Uploaded the album, have a look when you get a minute',
+        date: 'Sep 28',
+    },
+    {
+        name: 'Parcelhub',
+        email: 'orders@parcelhub.com',
+        subject: 'Your order has shipped',
+        snippet: 'Arriving Friday. Track your parcel any time',
+        date: 'Sep 27',
+    },
+    {
+        name: 'Ledgerly',
+        email: 'billing@ledgerly.co',
+        subject: 'Payment received, thank you',
+        snippet: 'We have received your payment for INV-2033',
+        date: 'Sep 26',
+    },
+    {
+        name: 'Northwind Studio',
+        email: 'hello@northwindstudio.com',
+        subject: 'Kick-off agenda',
+        snippet: 'Here is what we would like to cover on Monday',
+        date: 'Sep 25',
+    },
+    {
+        name: 'Openbook',
+        email: 'team@openbook.app',
+        subject: 'Welcome to your new workspace',
+        snippet: 'Three things to try in your first week',
+        date: 'Sep 24',
+    },
+    {
+        name: 'Skyport Air',
+        email: 'bookings@skyportair.com',
+        subject: 'Receipt for your flight',
+        snippet: 'Booking reference QX7L2P. Total paid $412.60',
+        date: 'Sep 23',
+    },
+    {
+        name: 'Harbor Bank',
+        email: 'alerts@harborbank.com',
+        subject: 'New sign-in to your account',
+        snippet: 'If this was you, there is nothing more to do',
+        date: 'Sep 22',
+    },
 ];
 
 /** Sidebar label names, in place of the account's own. */
@@ -149,7 +246,8 @@ const BLUR = `
 
 function cloneProfile(src, dst) {
     fs.mkdirSync(path.join(dst, 'Default', 'Network'), { recursive: true });
-    if (fs.existsSync(path.join(src, 'Local State'))) fs.copyFileSync(path.join(src, 'Local State'), path.join(dst, 'Local State'));
+    if (fs.existsSync(path.join(src, 'Local State')))
+        fs.copyFileSync(path.join(src, 'Local State'), path.join(dst, 'Local State'));
     for (const f of ['Cookies', 'Preferences', 'Secure Preferences', 'Web Data', 'Network Persistent State']) {
         const p = path.join(src, 'Default', f);
         if (fs.existsSync(p)) fs.copyFileSync(p, path.join(dst, 'Default', f));
@@ -175,24 +273,47 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 cloneProfile(SRC, PROFILE);
 const port = await freePort();
-const proc = spawn('/usr/bin/google-chrome', [
-    '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${PROFILE}`, '--disable-sync',
-    '--no-first-run', '--no-default-browser-check', `--window-size=${VW},${VH}`, '--hide-scrollbars',
-    '--enable-unsafe-extension-debugging', '--force-device-scale-factor=2', 'about:blank',
-], { stdio: 'ignore' });
+const proc = spawn(
+    '/usr/bin/google-chrome',
+    [
+        '--headless=new',
+        `--remote-debugging-port=${port}`,
+        `--user-data-dir=${PROFILE}`,
+        '--disable-sync',
+        '--no-first-run',
+        '--no-default-browser-check',
+        `--window-size=${VW},${VH}`,
+        '--hide-scrollbars',
+        '--enable-unsafe-extension-debugging',
+        '--force-device-scale-factor=2',
+        'about:blank',
+    ],
+    { stdio: 'ignore' }
+);
 
 let cleaned = null;
 function cleanup() {
     cleaned ??= (async () => {
-        try { proc.kill('SIGTERM'); } catch { /* gone */ }
+        try {
+            proc.kill('SIGTERM');
+        } catch {
+            /* gone */
+        }
         await wait(1500);
-        try { proc.kill('SIGKILL'); } catch { /* gone */ }
+        try {
+            proc.kill('SIGKILL');
+        } catch {
+            /* gone */
+        }
         // The copy holds the account's cookies: it never outlives the run.
         fs.rmSync(WORK, { recursive: true, force: true });
     })();
     return cleaned;
 }
-for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+for (const [signal, code] of [
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+]) {
     process.once(signal, () => {
         console.error(`\n${signal}: deleting the profile copy`);
         cleanup().finally(() => process.exit(code));
@@ -242,7 +363,10 @@ function fillDemoInbox(rows) {
             if (bog) bog.textContent = d.subject;
             const y2 = y6.querySelector('.y2');
             if (y2) y2.textContent = ` - ${d.snippet}`;
-            else y6.replaceChildren(Object.assign(document.createElement('span'), { className: 'bog', textContent: d.subject }));
+            else
+                y6.replaceChildren(
+                    Object.assign(document.createElement('span'), { className: 'bog', textContent: d.subject })
+                );
         }
         tr.querySelectorAll('.brc, .aKS, .brd, .bq4, .aZo, .ar, .at, .av').forEach((el) => el.remove());
         // The importance marker carries a hidden tooltip ("Important because
@@ -259,7 +383,14 @@ function fillDemoInbox(rows) {
     });
 
     // Every row must read as demo text and nothing else, chips aside.
-    const allowed = rows.flatMap((d) => [d.name, d.subject, ` - ${d.snippet}`, d.snippet, d.date, d.email.split('@')[1]]);
+    const allowed = rows.flatMap((d) => [
+        d.name,
+        d.subject,
+        ` - ${d.snippet}`,
+        d.snippet,
+        d.date,
+        d.email.split('@')[1],
+    ]);
     let dirty = 0;
     for (const tr of trs) {
         const clone = tr.cloneNode(true);
@@ -277,7 +408,8 @@ function fillDemoInbox(rows) {
                     for (const a of [...allowed].sort((x, y) => y.length - x.length)) t = t.split(a).join(' ');
                     if (/[A-Za-z]{3,}/.test(t.replace(/\b(me|Inbox)\b/g, ''))) {
                         const chain = [];
-                        for (let e = n.parentElement; e && e !== clone && chain.length < 4; e = e.parentElement) chain.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
+                        for (let e = n.parentElement; e && e !== clone && chain.length < 4; e = e.parentElement)
+                            chain.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')}`);
                         out.push(`${chain.join(' < ')} len=${t.trim().length}`);
                     }
                 }
@@ -370,7 +502,9 @@ try {
             g10: (window.GLOBALS && typeof window.GLOBALS[10] === 'string' && window.GLOBALS[10]) || null,
         }));
         if (!isExpectedAccount(ACCOUNT, observedAccount(seen.title, seen.g10))) {
-            throw new Error('Gmail opened a different account than the one asked for; is it signed in to this profile?');
+            throw new Error(
+                'Gmail opened a different account than the one asked for; is it signed in to this profile?'
+            );
         }
         await page.addStyleTag({ content: BLUR });
         await page.waitForSelector('.gmail-tabs-bar .gmail-tab', { timeout: 30000 });
@@ -395,9 +529,17 @@ try {
     const setSenderIcons = (on) =>
         store.evaluate(async (enabled) => {
             const all = await chrome.storage.sync.get(null);
-            for (const k of Object.keys(all).filter((k) => k.startsWith('account_') && !k.endsWith('demo@palworks.ai'))) {
+            for (const k of Object.keys(all).filter(
+                (k) => k.startsWith('account_') && !k.endsWith('demo@palworks.ai')
+            )) {
                 await chrome.storage.sync.set({
-                    [k]: { ...all[k], senderIcons: enabled, senderIconsFavicons: false, senderIconsDomain: true, senderIconsMailbox: 'initial' },
+                    [k]: {
+                        ...all[k],
+                        senderIcons: enabled,
+                        senderIconsFavicons: false,
+                        senderIconsDomain: true,
+                        senderIconsMailbox: 'initial',
+                    },
                 });
             }
         }, on);
@@ -485,17 +627,20 @@ try {
         // A real pointer press when Gmail has drawn it; otherwise the same
         // event sequence the drift canary opens it with, which Gmail answers
         // whether or not it has drawn the button under a hover yet.
-        const trigger = await page.evaluate((y) => {
-            const row = [...document.querySelectorAll('.aim')].find((r) => {
-                const a = r.querySelector('a[href*="#label/"]');
-                const b = a?.getBoundingClientRect();
-                return b && b.width > 0 && Math.abs(b.top + b.height / 2 - y) < 14;
-            });
-            const t = row?.querySelector('[data-label-name]');
-            if (!t) return null;
-            const r = t.getBoundingClientRect();
-            return { drawn: r.width > 0 && r.height > 0, x: r.x + r.width / 2, y: r.y + r.height / 2 };
-        }, lb.y + lb.height / 2);
+        const trigger = await page.evaluate(
+            (y) => {
+                const row = [...document.querySelectorAll('.aim')].find((r) => {
+                    const a = r.querySelector('a[href*="#label/"]');
+                    const b = a?.getBoundingClientRect();
+                    return b && b.width > 0 && Math.abs(b.top + b.height / 2 - y) < 14;
+                });
+                const t = row?.querySelector('[data-label-name]');
+                if (!t) return null;
+                const r = t.getBoundingClientRect();
+                return { drawn: r.width > 0 && r.height > 0, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+            },
+            lb.y + lb.height / 2
+        );
         if (!trigger) continue;
         if (trigger.drawn) {
             await page.mouse.move(trigger.x, trigger.y, { steps: 4 });
@@ -503,16 +648,21 @@ try {
             await page.mouse.down();
             await page.mouse.up();
         } else {
-            await page.evaluate((y) => {
-                const row = [...document.querySelectorAll('.aim')].find((r) => {
-                    const b = r.querySelector('a[href*="#label/"]')?.getBoundingClientRect();
-                    return b && b.width > 0 && Math.abs(b.top + b.height / 2 - y) < 14;
-                });
-                const t = row.querySelector('[data-label-name]');
-                for (const type of ['mousedown', 'mouseup', 'click']) {
-                    t.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 }));
-                }
-            }, lb.y + lb.height / 2);
+            await page.evaluate(
+                (y) => {
+                    const row = [...document.querySelectorAll('.aim')].find((r) => {
+                        const b = r.querySelector('a[href*="#label/"]')?.getBoundingClientRect();
+                        return b && b.width > 0 && Math.abs(b.top + b.height / 2 - y) < 14;
+                    });
+                    const t = row.querySelector('[data-label-name]');
+                    for (const type of ['mousedown', 'mouseup', 'click']) {
+                        t.dispatchEvent(
+                            new MouseEvent(type, { bubbles: true, cancelable: true, view: window, button: 0 })
+                        );
+                    }
+                },
+                lb.y + lb.height / 2
+            );
         }
         try {
             await page.waitForSelector('#glt-show-as-tabs', { state: 'visible', timeout: 12000 });
@@ -530,21 +680,24 @@ try {
         // Nothing may sit over the sidebar but our menu: every sampled point
         // in the label column must land in the sidebar itself or the menu.
         // A hover panel (Chat, Meet) or a tooltip would carry real content.
-        const covered = await page.evaluate(({ top, bottom }) => {
-            const first = document.querySelector('.aim');
-            let side = first;
-            for (let e = first; e; e = e.parentElement) if (e.getBoundingClientRect().width <= 320) side = e;
-            const menuEl = document.getElementById('glt-show-as-tabs').closest('[role="menu"]');
-            const sr = side.getBoundingClientRect();
-            let bad = 0;
-            for (let y = Math.max(top, sr.top + 4); y < Math.min(bottom, sr.bottom - 4); y += 24) {
-                for (const x of [sr.left + 30, sr.left + sr.width / 2, sr.right - 30]) {
-                    const hit = document.elementFromPoint(x, y);
-                    if (hit && !side.contains(hit) && !menuEl.contains(hit)) bad++;
+        const covered = await page.evaluate(
+            ({ top, bottom }) => {
+                const first = document.querySelector('.aim');
+                let side = first;
+                for (let e = first; e; e = e.parentElement) if (e.getBoundingClientRect().width <= 320) side = e;
+                const menuEl = document.getElementById('glt-show-as-tabs').closest('[role="menu"]');
+                const sr = side.getBoundingClientRect();
+                let bad = 0;
+                for (let y = Math.max(top, sr.top + 4); y < Math.min(bottom, sr.bottom - 4); y += 24) {
+                    for (const x of [sr.left + 30, sr.left + sr.width / 2, sr.right - 30]) {
+                        const hit = document.elementFromPoint(x, y);
+                        if (hit && !side.contains(hit) && !menuEl.contains(hit)) bad++;
+                    }
                 }
-            }
-            return bad;
-        }, { top: Math.min(menu.y, lb.y) - 90, bottom: menu.y + menu.height + 40 });
+                return bad;
+            },
+            { top: Math.min(menu.y, lb.y) - 90, bottom: menu.y + menu.height + 40 }
+        );
         if (covered) {
             console.warn(`something other than the sidebar and our menu covers ${covered} sampled point(s); retrying`);
             continue;
@@ -564,10 +717,16 @@ try {
     await page.keyboard.press('Escape');
 
     // 4 and 5. The options pages, against a demo account shown in the picker.
-    await store.evaluate(async ([k, v]) => chrome.storage.sync.set({ [k]: v }), [`account_${DEMO_ACCOUNT}`, DEMO_OPTIONS_SETTINGS]);
+    await store.evaluate(
+        async ([k, v]) => chrome.storage.sync.set({ [k]: v }),
+        [`account_${DEMO_ACCOUNT}`, DEMO_OPTIONS_SETTINGS]
+    );
     const opts = await ctx.newPage();
     await opts.setViewportSize({ width: VW, height: VH });
-    for (const [hash, file] of [['#rules', 'listing-rules.png'], ['#privacy', 'listing-privacy.png']]) {
+    for (const [hash, file] of [
+        ['#rules', 'listing-rules.png'],
+        ['#privacy', 'listing-privacy.png'],
+    ]) {
         await opts.goto(`chrome-extension://${extId}/options.html${hash}`, { waitUntil: 'domcontentloaded' });
         await wait(1500);
         await opts.evaluate((demo) => {
@@ -578,8 +737,11 @@ try {
             }
         }, DEMO_ACCOUNT);
         await wait(1500);
-        const shown = await opts.evaluate(() => document.getElementById('account-select')?.selectedOptions[0]?.value ?? '');
-        if (shown !== DEMO_ACCOUNT) throw new Error(`the options page shows an account other than the demo one (${file})`);
+        const shown = await opts.evaluate(
+            () => document.getElementById('account-select')?.selectedOptions[0]?.value ?? ''
+        );
+        if (shown !== DEMO_ACCOUNT)
+            throw new Error(`the options page shows an account other than the demo one (${file})`);
         // The picker lists every account; closed, it shows only the demo one.
         await opts.screenshot({ path: path.join(RAW, file) });
     }
@@ -603,27 +765,38 @@ const raw = (f) => `file://${RAW}/${f}`;
  */
 const SCREENSHOTS = [
     {
-        file: 'screenshot-1-tabs-in-gmail.png', img: 'listing-hero.png', kicker: 'Tabs',
+        file: 'screenshot-1-tabs-in-gmail.png',
+        img: 'listing-hero.png',
+        kicker: 'Tabs',
         head: ['Your Gmail labels and searches, ', 'as tabs.'],
         sub: 'Every view you use all day, one click away, with live unread counts.',
     },
     {
-        file: 'screenshot-2-sender-icons.png', img: 'listing-senders.png', kicker: 'Sender icons', zoom: 1.35,
+        file: 'screenshot-2-sender-icons.png',
+        img: 'listing-senders.png',
+        kicker: 'Sender icons',
+        zoom: 1.35,
         head: ['See who every email is ', 'from.'],
         sub: "An optional chip names the sender's organisation. Off until you turn it on.",
     },
     {
-        file: 'screenshot-3-label-menu.png', img: 'listing-labelmenu.png', kicker: 'From Gmail itself',
+        file: 'screenshot-3-label-menu.png',
+        img: 'listing-labelmenu.png',
+        kicker: 'From Gmail itself',
         head: ['Add any label from ', "Gmail's own menu."],
         sub: 'Its three-dot menu now ends with Show as Tabs. Sublabels work too.',
     },
     {
-        file: 'screenshot-4-cleanup-rules.png', img: 'listing-rules.png', kicker: 'Cleanup rules',
+        file: 'screenshot-4-cleanup-rules.png',
+        img: 'listing-rules.png',
+        kicker: 'Cleanup rules',
         head: ['Cleanup that runs in ', 'your own account.'],
         sub: 'Starter templates write a Google Apps Script you can read, schedule and stop.',
     },
     {
-        file: 'screenshot-5-privacy.png', img: 'listing-privacy.png', kicker: 'Privacy',
+        file: 'screenshot-5-privacy.png',
+        img: 'listing-privacy.png',
+        kicker: 'Privacy',
         head: ['No analytics. No account. ', 'No tracking.'],
         sub: 'Message content is never read, stored or sent. The whole policy is inside the extension.',
     },
@@ -631,19 +804,22 @@ const SCREENSHOTS = [
 
 for (const shot of SCREENSHOTS) {
     await cpage.goto(`file://${HERE}/frame.html`);
-    await cpage.evaluate((s) => {
-        document.getElementById('logo').src = s.logo;
-        document.getElementById('kicker').textContent = s.kicker;
-        const h = document.getElementById('headline');
-        h.textContent = s.head[0];
-        const em = document.createElement('em');
-        em.textContent = s.head[1];
-        h.append(em);
-        document.getElementById('sub').textContent = s.sub;
-        const img = document.getElementById('shot');
-        img.src = s.img;
-        if (s.zoom) img.style.width = `${Math.round(1136 * s.zoom)}px`;
-    }, { ...shot, img: raw(shot.img), logo: LOGO });
+    await cpage.evaluate(
+        (s) => {
+            document.getElementById('logo').src = s.logo;
+            document.getElementById('kicker').textContent = s.kicker;
+            const h = document.getElementById('headline');
+            h.textContent = s.head[0];
+            const em = document.createElement('em');
+            em.textContent = s.head[1];
+            h.append(em);
+            document.getElementById('sub').textContent = s.sub;
+            const img = document.getElementById('shot');
+            img.src = s.img;
+            if (s.zoom) img.style.width = `${Math.round(1136 * s.zoom)}px`;
+        },
+        { ...shot, img: raw(shot.img), logo: LOGO }
+    );
     await cpage.evaluate(() => document.fonts.ready);
     await cpage.waitForFunction(() => document.getElementById('shot').complete);
     await wait(300);
@@ -652,17 +828,21 @@ for (const shot of SCREENSHOTS) {
         const i = document.getElementById('shot').getBoundingClientRect();
         return { bottom: Math.round(f.bottom - i.bottom), right: Math.round(f.right - i.right) };
     });
-    if (gap.bottom > 0 || gap.right > 0) throw new Error(`${shot.file}: the capture leaves a blank band (${JSON.stringify(gap)})`);
+    if (gap.bottom > 0 || gap.right > 0)
+        throw new Error(`${shot.file}: the capture leaves a blank band (${JSON.stringify(gap)})`);
     await cpage.screenshot({ path: path.join(OUT, shot.file) });
     console.log('composed', shot.file);
 }
 
 await cpage.setViewportSize({ width: 1400, height: 900 });
 await cpage.goto(`file://${HERE}/tiles.html`);
-await cpage.evaluate(([logo, bar]) => {
-    document.querySelectorAll('.logo').forEach((i) => (i.src = logo));
-    document.querySelectorAll('.shot').forEach((i) => (i.src = bar));
-}, [LOGO, raw('listing-hero.png')]);
+await cpage.evaluate(
+    ([logo, bar]) => {
+        document.querySelectorAll('.logo').forEach((i) => (i.src = logo));
+        document.querySelectorAll('.shot').forEach((i) => (i.src = bar));
+    },
+    [LOGO, raw('listing-hero.png')]
+);
 await cpage.evaluate(() => document.fonts.ready);
 await wait(400);
 await (await cpage.$('#marquee')).screenshot({ path: path.join(OUT, 'promo-marquee-1400x560.png') });

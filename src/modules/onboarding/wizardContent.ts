@@ -55,9 +55,7 @@ export const SLIDES: readonly Slide[] = [
             { text: 'Any label becomes a tab. So does any Gmail search: ' },
             { code: 'is:unread has:attachment' },
             {
-                text:
-                    ' stops being something you retype and becomes a button that is always ' +
-                    'there.',
+                text: ' stops being something you retype and becomes a button that is always ' + 'there.',
             },
         ],
         caption: 'Search, then press + to keep it',
@@ -211,7 +209,7 @@ export const DEMO_RULE = { label: 'Newsletters', action: 'Archive after 14 days'
 
 export const DEMO_SCRIPT_LINES: readonly { readonly text: string; readonly kind?: 'comment' | 'keyword' }[] = [
     { text: '// You paste this into your own account.', kind: 'comment' },
-    { text: "var q = 'label:\"Newsletters\" older_than:14d in:inbox';", kind: 'keyword' },
+    { text: 'var q = \'label:"Newsletters" older_than:14d in:inbox\';', kind: 'keyword' },
     { text: 'var t = GmailApp.search(q, 0, 200);', kind: 'keyword' },
     { text: 'for (var i = 0; i < t.length; i += 100)', kind: 'keyword' },
     { text: '  GmailApp.moveThreadsToArchive(t.slice(i, i + 100));' },

@@ -106,7 +106,9 @@ describe('recording', () => {
     test('a write reads nothing first, so it cannot write back a stale copy of anything', () => {
         recordIntegrationHealth('labelMenu', 'active');
         expect((chrome.storage.local.get as jest.Mock).mock.calls).toHaveLength(0);
-        expect(setSpy).toHaveBeenCalledWith({ [healthKeyFor('labelMenu')]: expect.objectContaining({ status: 'active' }) });
+        expect(setSpy).toHaveBeenCalledWith({
+            [healthKeyFor('labelMenu')]: expect.objectContaining({ status: 'active' }),
+        });
     });
 
     test('two components recording at once both survive', async () => {
@@ -119,7 +121,7 @@ describe('recording', () => {
         expect(health.senderIcons).toMatchObject({ status: 'degraded', reason: 'fallback-rows' });
     });
 
-    test('two components alternating do not defeat each other\'s write suppression', () => {
+    test("two components alternating do not defeat each other's write suppression", () => {
         recordIntegrationHealth('labelMenu', 'active');
         recordIntegrationHealth('senderIcons', 'active');
         recordIntegrationHealth('labelMenu', 'active');
@@ -155,7 +157,7 @@ describe('reading', () => {
         expect(health.labelMenu).toMatchObject({ status: 'unavailable', reason: 'no-menu' });
     });
 
-    test('a component\'s own key wins over the old shared object', async () => {
+    test("a component's own key wins over the old shared object", async () => {
         store[INTEGRATION_HEALTH_KEY] = { labelMenu: { status: 'unavailable', reason: 'no-menu', at: 1 } };
         store[healthKeyFor('labelMenu')] = { status: 'active', at: 2 };
         const health = await readIntegrationHealth();
@@ -188,10 +190,16 @@ describe('what the user sees', () => {
     });
 
     test('every reason has its own sentence', () => {
-        const reasons = ['no-account', 'no-label-name', 'no-menu', 'no-model', 'clone-mismatch', 'no-sender', 'no-anchor'] as const;
-        const sentences = reasons.map((reason) =>
-            describeComponentHealth({ status: 'unavailable', reason, at: 0 })
-        );
+        const reasons = [
+            'no-account',
+            'no-label-name',
+            'no-menu',
+            'no-model',
+            'clone-mismatch',
+            'no-sender',
+            'no-anchor',
+        ] as const;
+        const sentences = reasons.map((reason) => describeComponentHealth({ status: 'unavailable', reason, at: 0 }));
         expect(new Set(sentences).size).toBe(reasons.length);
         for (const s of sentences) expect(s.startsWith('Unavailable:')).toBe(true);
     });

@@ -180,7 +180,10 @@ describe('innerHTML sinks', () => {
     test('the guard actually rejects an unescaped value', () => {
         // Mutation check: if this passes, the test above proves nothing.
         const tmp = path.join(__dirname, '__sink_probe.ts');
-        fs.writeFileSync(tmp, 'const el = document.body;\nconst t = { id: "x" };\nel.innerHTML = `<b id="${t.id}">hi</b>`;\n');
+        fs.writeFileSync(
+            tmp,
+            'const el = document.body;\nconst t = { id: "x" };\nel.innerHTML = `<b id="${t.id}">hi</b>`;\n'
+        );
         try {
             const findings = findUnsafeInterpolations(tmp);
             expect(findings).toHaveLength(1);

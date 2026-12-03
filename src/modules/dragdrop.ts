@@ -238,7 +238,14 @@ export function reorderForDrop(tabs: Tab[], source: HTMLElement, target: HTMLEle
         from = parseInt(source.dataset.index || '', 10);
         to = parseInt(target.dataset.index || '', 10);
     }
-    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to < 0 || from >= tabs.length || to >= tabs.length) {
+    if (
+        !Number.isInteger(from) ||
+        !Number.isInteger(to) ||
+        from < 0 ||
+        to < 0 ||
+        from >= tabs.length ||
+        to >= tabs.length
+    ) {
         return null;
     }
     if (from === to) return null;
@@ -266,9 +273,10 @@ function handleSmartDrop(e: DragEvent): void {
         document.removeEventListener('dragover', handleSmartDragOver);
         document.removeEventListener('drop', handleSmartDrop);
 
-        const tabs = getAppSettings() && getUserEmail()
-            ? reorderForDrop(getAppSettings()!.tabs, source, targetTab, dropPosition === 'after')
-            : null;
+        const tabs =
+            getAppSettings() && getUserEmail()
+                ? reorderForDrop(getAppSettings()!.tabs, source, targetTab, dropPosition === 'after')
+                : null;
         if (tabs) {
             setAppTabs(tabs);
             // We need to call renderTabs but we don't have a direct reference here.

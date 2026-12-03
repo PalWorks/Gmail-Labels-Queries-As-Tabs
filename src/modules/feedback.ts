@@ -98,7 +98,13 @@ export function buildDiagnostics(counts: {
 function browserBuild(): string {
     const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
     const browser = ua.match(/(Chrome|Edg|OPR)\/[\d.]+/)?.[0] || 'unknown';
-    const platform = /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'macOS' : /Linux/.test(ua) ? 'Linux' : 'unknown';
+    const platform = /Windows/.test(ua)
+        ? 'Windows'
+        : /Mac OS X/.test(ua)
+          ? 'macOS'
+          : /Linux/.test(ua)
+            ? 'Linux'
+            : 'unknown';
     return `${browser} on ${platform}`;
 }
 

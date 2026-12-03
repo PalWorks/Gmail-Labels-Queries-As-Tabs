@@ -45,7 +45,11 @@ export async function microtasks(turns = 5): Promise<void> {
  */
 export async function waitFor(
     predicate: () => boolean,
-    { timeout = 3000, interval = 10, message = 'condition' }: { timeout?: number; interval?: number; message?: string } = {}
+    {
+        timeout = 3000,
+        interval = 10,
+        message = 'condition',
+    }: { timeout?: number; interval?: number; message?: string } = {}
 ): Promise<void> {
     const deadline = Date.now() + timeout;
     while (Date.now() < deadline) {

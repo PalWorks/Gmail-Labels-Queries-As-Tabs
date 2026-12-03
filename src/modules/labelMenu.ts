@@ -413,9 +413,7 @@ function injectInto(menu: HTMLElement, labelName: string): boolean {
     item.setAttribute('tabindex', '0');
     setItemText(
         item,
-        existing
-            ? label('labelMenuRemoveFromTabs', 'Remove from Tabs')
-            : label('labelMenuShowAsTabs', 'Show as Tabs')
+        existing ? label('labelMenuRemoveFromTabs', 'Remove from Tabs') : label('labelMenuShowAsTabs', 'Show as Tabs')
     );
 
     const separatorSource = pickSeparator(menu);

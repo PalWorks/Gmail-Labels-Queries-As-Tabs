@@ -29,7 +29,9 @@ function call(fn: string, ...args: unknown[]): any {
 
 describe('what a proposal may change', () => {
     test('the two sender fallbacks, as plain class selectors, are accepted', () => {
-        expect(call('validateProposal', { selectors: { SENDER_ROW_FALLBACK: 'tr.zB', SENDER_SUBJECT_FALLBACK: '.yZ' } }).ok).toEqual([]);
+        expect(
+            call('validateProposal', { selectors: { SENDER_ROW_FALLBACK: 'tr.zB', SENDER_SUBJECT_FALLBACK: '.yZ' } }).ok
+        ).toEqual([]);
     });
 
     test.each([
@@ -48,11 +50,15 @@ describe('how a proposal is applied', () => {
     test('each constant is rewritten in place and nothing else moves', () => {
         const next: string = call('applyProposal', REGISTRY, { SENDER_ROW_FALLBACK: 'tr.zB' }).ok;
         expect(next).toContain("export const SENDER_ROW_FALLBACK = 'tr.zB';");
-        expect(next.replace("'tr.zB'", "'X'")).toBe(REGISTRY.replace(/SENDER_ROW_FALLBACK = '[^']*'/, "SENDER_ROW_FALLBACK = 'X'"));
+        expect(next.replace("'tr.zB'", "'X'")).toBe(
+            REGISTRY.replace(/SENDER_ROW_FALLBACK = '[^']*'/, "SENDER_ROW_FALLBACK = 'X'")
+        );
     });
 
     test('a registry where the constant is missing, or appears twice, is left alone', () => {
-        expect(call('applyProposal', 'nothing here', { SENDER_ROW_FALLBACK: 'tr.zB' }).error).toMatch(/appears 0 times/);
+        expect(call('applyProposal', 'nothing here', { SENDER_ROW_FALLBACK: 'tr.zB' }).error).toMatch(
+            /appears 0 times/
+        );
         const twice = REGISTRY + "\nexport const SENDER_ROW_FALLBACK = 'tr.old';\n";
         expect(call('applyProposal', twice, { SENDER_ROW_FALLBACK: 'tr.zB' }).error).toMatch(/appears 2 times/);
     });
@@ -71,7 +77,7 @@ describe('the canary reads what the extension ships', () => {
     const canary = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'canary', 'gmail-drift-canary.mjs'), 'utf8');
 
     test('the fallbacks are read from the registry, not copied', () => {
-        expect(canary).toContain("export const ${name}");
+        expect(canary).toContain('export const ${name}');
         expect(canary).not.toMatch(/'tr\.zA'|'\.xT'/);
         expect(REGISTRY).toMatch(/export const SENDER_ROW_FALLBACK = '[^']+'/);
         expect(REGISTRY).toMatch(/export const SENDER_SUBJECT_FALLBACK = '[^']+'/);

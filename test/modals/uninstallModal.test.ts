@@ -34,9 +34,13 @@ jest.mock('../../src/modules/state', () => {
         state: s,
         MODAL_ID: 'gmail-tabs-settings-modal',
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 

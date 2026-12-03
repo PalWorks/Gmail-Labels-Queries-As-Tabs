@@ -210,9 +210,9 @@ describe('documentation points at files that exist', () => {
 describe('CONTEXT_MAP covers the source tree', () => {
     const contextMap = read('CONTEXT_MAP.md');
 
-    const modules = [
-        ...walk(path.join(ROOT, 'src'), (n) => n.endsWith('.ts')),
-    ].map((f) => path.relative(ROOT, f).split(path.sep).join('/'));
+    const modules = [...walk(path.join(ROOT, 'src'), (n) => n.endsWith('.ts'))].map((f) =>
+        path.relative(ROOT, f).split(path.sep).join('/')
+    );
 
     test('finds the modules it is meant to check', () => {
         expect(modules).toContain('src/utils/storage.ts');
@@ -291,9 +291,7 @@ describe('no stylesheet rule outlives what it styled', () => {
 
     test.each(STYLESHEETS)('%s mentions no class the code never uses', (sheet) => {
         const css = read(sheet);
-        const orphans = classNames(css).filter(
-            (name) => !EXTERNALLY_APPLIED.has(name) && !isReferenced(name, sources)
-        );
+        const orphans = classNames(css).filter((name) => !EXTERNALLY_APPLIED.has(name) && !isReferenced(name, sources));
 
         if (orphans.length > 0) {
             throw new Error(
@@ -483,9 +481,7 @@ describe('outbound hosts are disclosed wherever a user would look', () => {
         // host is deliberately nowhere in the repo. Without this, a detector
         // that silently found no hosts would let the test above pass forever.
         const fake = `https://undisclosed-${Date.now().toString(36)}.example`;
-        expect(undisclosed(`chrome.runtime.setUninstallURL('${fake}/x');`)).toHaveLength(
-            DISCLOSURE_FILES.length
-        );
+        expect(undisclosed(`chrome.runtime.setUninstallURL('${fake}/x');`)).toHaveLength(DISCLOSURE_FILES.length);
     });
 });
 
@@ -586,9 +582,7 @@ describe('links point at the marketing site that still exists', () => {
     }
 
     test('nothing links to the retired Pages site', () => {
-        const offenders = OUTWARD_FACING.flatMap((f) =>
-            retiredLinks(read(f)).map((u) => `${f}: ${u}`)
-        );
+        const offenders = OUTWARD_FACING.flatMap((f) => retiredLinks(read(f)).map((u) => `${f}: ${u}`));
         if (offenders.length > 0) {
             throw new Error(
                 `These still link to the retired Pages site, which no longer serves:\n` +
@@ -721,9 +715,7 @@ describe('content script only reaches web-accessible resources', () => {
     test('the detector catches a resource that is not declared', () => {
         // Mutation check: options.html is the real historical case.
         const accessible = webAccessiblePaths();
-        expect(requestedResources("window.open(chrome.runtime.getURL('options.html'))")).toEqual([
-            'options.html',
-        ]);
+        expect(requestedResources("window.open(chrome.runtime.getURL('options.html'))")).toEqual(['options.html']);
         expect(accessible.has('options.html')).toBe(false);
     });
 });
@@ -840,7 +832,7 @@ describe("'system' theme resolves from Gmail, not the OS", () => {
 
         if (offenders.length > 0) {
             throw new Error(
-                'These read prefers-color-scheme but never consult Gmail\'s own theme:\n' +
+                "These read prefers-color-scheme but never consult Gmail's own theme:\n" +
                     offenders.map((f) => '  ' + f).join('\n') +
                     "\n\n'system' must mean Gmail's rendered theme, with the OS only as a fallback " +
                     'when Gmail cannot be read. See the header of src/modules/theme.ts and ADR-019.'
@@ -935,7 +927,9 @@ describe("Gmail's own class names live only in the selector registry", () => {
     function selectorLiterals(source: string): string[] {
         const found: string[] = [];
         // Only strings that are used as selectors: the argument to a query.
-        for (const m of source.matchAll(/(?:querySelector|querySelectorAll|closest|matches)\(\s*(['"`])([^'"`\n]+)\1/g)) {
+        for (const m of source.matchAll(
+            /(?:querySelector|querySelectorAll|closest|matches)\(\s*(['"`])([^'"`\n]+)\1/g
+        )) {
             found.push(m[2]);
         }
         // And classList work, where the class is named on its own.

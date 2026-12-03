@@ -19,7 +19,9 @@ const mockGetSettings = jest.fn().mockResolvedValue({
     rules: [],
 });
 const mockSaveSettings = jest.fn().mockResolvedValue(undefined);
-const mockSavePreferences = jest.fn().mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
+const mockSavePreferences = jest
+    .fn()
+    .mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
 const mockAddTab = jest.fn().mockResolvedValue(undefined);
 const mockRemoveTab = jest.fn().mockResolvedValue(undefined);
 const mockUpdateTabOrder = jest.fn().mockResolvedValue(undefined);
@@ -56,9 +58,13 @@ jest.mock('../src/modules/state', () => {
         state: s,
         MODAL_ID: 'gmail-tabs-settings-modal',
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 
@@ -258,9 +264,7 @@ describe('settings modal behavior', () => {
         (modal.querySelector('[data-theme="dark"]') as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 0));
 
-        expect(document.getElementById('gmail-tabs-settings-modal')!.textContent).toContain(
-            'Reload Gmail to continue'
-        );
+        expect(document.getElementById('gmail-tabs-settings-modal')!.textContent).toContain('Reload Gmail to continue');
     });
 
     test('a genuine failure is not dressed up as a dead context', async () => {
@@ -391,4 +395,3 @@ describe('settings modal accessibility', () => {
         expect(document.activeElement).toBe(opener);
     });
 });
-

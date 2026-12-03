@@ -26,7 +26,6 @@ export { SHOW_ONBOARDING_ACTION } from '../messages';
 /** Id of the scrim, so a second trigger re-uses the open tour. */
 export const ONBOARDING_MODAL_ID = 'gmail-labels-onboarding';
 
-
 let wizard: WizardHandle | null = null;
 let releaseDialog: (() => void) | null = null;
 

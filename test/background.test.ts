@@ -180,11 +180,7 @@ describe('DOWNLOAD_FILE handler', () => {
             cb(undefined);
         });
 
-        messageListeners[0](
-            { action: 'DOWNLOAD_FILE', data: '{}', filename: 'test.json' },
-            {},
-            sendResponse
-        );
+        messageListeners[0]({ action: 'DOWNLOAD_FILE', data: '{}', filename: 'test.json' }, {}, sendResponse);
 
         expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'Download blocked' });
     });
@@ -194,15 +190,9 @@ describe('DOWNLOAD_FILE handler', () => {
         const origDownloads = (global as any).chrome.downloads;
         delete (global as any).chrome.downloads;
 
-        messageListeners[0](
-            { action: 'DOWNLOAD_FILE', data: '{}', filename: 'test.json' },
-            {},
-            sendResponse
-        );
+        messageListeners[0]({ action: 'DOWNLOAD_FILE', data: '{}', filename: 'test.json' }, {}, sendResponse);
 
-        expect(sendResponse).toHaveBeenCalledWith(
-            expect.objectContaining({ success: false })
-        );
+        expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
 
         (global as any).chrome.downloads = origDownloads;
     });
@@ -210,11 +200,7 @@ describe('DOWNLOAD_FILE handler', () => {
     test('returns true to keep channel open for async response', () => {
         mockDownload.mockImplementation((_opts: any, cb: any) => cb(1));
 
-        const result = messageListeners[0](
-            { action: 'DOWNLOAD_FILE', data: '{}', filename: 'f.json' },
-            {},
-            jest.fn()
-        );
+        const result = messageListeners[0]({ action: 'DOWNLOAD_FILE', data: '{}', filename: 'f.json' }, {}, jest.fn());
 
         expect(result).toBe(true);
     });
@@ -228,10 +214,7 @@ describe('UNINSTALL_SELF handler', () => {
     test('calls chrome.management.uninstallSelf with confirmation dialog', () => {
         messageListeners[0]({ action: 'UNINSTALL_SELF' }, {}, jest.fn());
 
-        expect(mockUninstallSelf).toHaveBeenCalledWith(
-            { showConfirmDialog: true },
-            expect.any(Function)
-        );
+        expect(mockUninstallSelf).toHaveBeenCalledWith({ showConfirmDialog: true }, expect.any(Function));
     });
 });
 
@@ -522,13 +505,17 @@ describe('OPEN_OPTIONS_PAGE with an account', () => {
     test('opens on that account, with the address encoded', async () => {
         messageListeners[0]({ action: 'OPEN_OPTIONS_PAGE', account: 'a+b@x.com' }, {}, jest.fn());
         await flush();
-        expect(mockTabsCreate).toHaveBeenCalledWith({ url: 'chrome-extension://id/options.html?account=a%2Bb%40x.com' });
+        expect(mockTabsCreate).toHaveBeenCalledWith({
+            url: 'chrome-extension://id/options.html?account=a%2Bb%40x.com',
+        });
     });
 
     test('keeps the section hash after the account', async () => {
         messageListeners[0]({ action: 'OPEN_OPTIONS_PAGE', account: 'me@x.com', hash: '#contact' }, {}, jest.fn());
         await flush();
-        expect(mockTabsCreate).toHaveBeenCalledWith({ url: 'chrome-extension://id/options.html?account=me%40x.com#contact' });
+        expect(mockTabsCreate).toHaveBeenCalledWith({
+            url: 'chrome-extension://id/options.html?account=me%40x.com#contact',
+        });
     });
 
     test.each([['not an address'], ['a b@x.com'], [42], ['x'.repeat(70) + '@x.com']])(

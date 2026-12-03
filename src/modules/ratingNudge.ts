@@ -52,7 +52,8 @@ export function freshState(now: number): RatingState {
 export function parseState(raw: unknown, now: number): RatingState {
     if (!raw || typeof raw !== 'object') return freshState(now);
     const r = raw as Record<string, unknown>;
-    const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback);
+    const num = (v: unknown, fallback: number) =>
+        typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
     return {
         firstSeen: num(r.firstSeen, now),
         tabClicks: num(r.tabClicks, 0),
@@ -79,7 +80,12 @@ export function afterNotNow(state: RatingState, now: number): RatingState {
     const shows = state.shows + 1;
     // A "Not now" in a tab that had not yet heard of a "Don't ask again" in
     // another must not undo it.
-    return { ...state, shows, snoozedUntil: now + RATING_SNOOZE_DAYS * DAY_MS, done: state.done || shows >= RATING_MAX_SHOWS };
+    return {
+        ...state,
+        shows,
+        snoozedUntil: now + RATING_SNOOZE_DAYS * DAY_MS,
+        done: state.done || shows >= RATING_MAX_SHOWS,
+    };
 }
 
 export function afterNever(state: RatingState): RatingState {

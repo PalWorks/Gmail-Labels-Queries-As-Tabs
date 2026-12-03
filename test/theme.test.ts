@@ -395,7 +395,7 @@ describe('system mode while Gmail has not painted yet', () => {
         expect(document.body.classList.contains(THEME_UNRESOLVED_CLASS)).toBe(false);
     });
 
-    test('only a real reading is published as Gmail\'s theme', () => {
+    test("only a real reading is published as Gmail's theme", () => {
         const set = jest.fn();
         (globalThis as unknown as { chrome: unknown }).chrome = { storage: { local: { set } } };
 
@@ -667,7 +667,10 @@ describe('matchBarToGmailSurface', () => {
         surfaceEl.appendChild(wrapper);
         document.body.appendChild(surfaceEl);
         const styles = new Map<Element, Partial<CSSStyleDeclaration>>([
-            [surfaceEl, { backgroundColor: surface.backgroundColor, backgroundImage: surface.backgroundImage ?? 'none' }],
+            [
+                surfaceEl,
+                { backgroundColor: surface.backgroundColor, backgroundImage: surface.backgroundImage ?? 'none' },
+            ],
             [wrapper, { backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none' }],
             [document.body, { backgroundColor: bodyBackground, backgroundImage: 'none' }],
         ]);
@@ -751,7 +754,8 @@ describe('watchGmailTheme re-samples the bar when the user picked a theme', () =
         document.body.appendChild(bar);
         window.getComputedStyle = jest.fn((el: Element) => {
             if (el === bar) return { getPropertyValue: () => '#9aa0a6' } as unknown as CSSStyleDeclaration;
-            if (el === document.body) return { backgroundColor: 'rgb(17, 17, 17)', backgroundImage: 'none' } as CSSStyleDeclaration;
+            if (el === document.body)
+                return { backgroundColor: 'rgb(17, 17, 17)', backgroundImage: 'none' } as CSSStyleDeclaration;
             return { backgroundColor: '', backgroundImage: 'none' } as CSSStyleDeclaration;
         });
 
@@ -786,14 +790,29 @@ describe('photo themes', () => {
         main.appendChild(bar);
         document.body.appendChild(main);
         bar.getBoundingClientRect = () =>
-            ({ top: 112, bottom: 177, left: 324, right: 1800, height: 65, width: 1476, x: 324, y: 112, toJSON: () => ({}) }) as DOMRect;
+            ({
+                top: 112,
+                bottom: 177,
+                left: 324,
+                right: 1800,
+                height: 65,
+                width: 1476,
+                x: 324,
+                y: 112,
+                toJSON: () => ({}),
+            }) as DOMRect;
         const styles = new Map<Element, Style>();
         styles.set(document.getElementById('sender')!, { color: gmailText });
         styles.set(document.body, { backgroundColor: 'rgb(68, 68, 68)', backgroundImage: 'none' });
         const text = theme === 'force-dark' ? '#9aa0a6' : '#5f6368';
         styles.set(bar, { getPropertyValue: (n: string) => (n.startsWith('--gmail-') ? text : '') });
         window.getComputedStyle = jest.fn(
-            (el: Element) => (styles.get(el) ?? { backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', color: '' }) as CSSStyleDeclaration
+            (el: Element) =>
+                (styles.get(el) ?? {
+                    backgroundColor: 'rgba(0, 0, 0, 0)',
+                    backgroundImage: 'none',
+                    color: '',
+                }) as CSSStyleDeclaration
         );
         const layer = (bg: string, image = 'none'): HTMLElement => {
             const el = document.createElement('div');
@@ -825,7 +844,11 @@ describe('photo themes', () => {
 
     test('over a photo with a light card, the bar lets the card show through', () => {
         const { bar, layer, stack } = build('rgb(32, 33, 36)', 'force-light');
-        stack(layer('rgba(0, 0, 0, 0)'), layer('rgba(255, 255, 255, 0.8)'), layer('rgba(0, 0, 0, 0)', 'url("photo.jpg")'));
+        stack(
+            layer('rgba(0, 0, 0, 0)'),
+            layer('rgba(255, 255, 255, 0.8)'),
+            layer('rgba(0, 0, 0, 0)', 'url("photo.jpg")')
+        );
         matchBarToGmailSurface(bar);
         expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('transparent');
     });

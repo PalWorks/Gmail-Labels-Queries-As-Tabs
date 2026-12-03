@@ -91,8 +91,7 @@ function applyThemeToPage(theme: Theme): void {
 async function adoptGmailTabs(): Promise<boolean> {
     try {
         const response = (await chrome.runtime.sendMessage({ action: ADOPT_GMAIL_TABS_ACTION })) as
-            | { ok?: boolean }
-            | undefined;
+            { ok?: boolean } | undefined;
         return response?.ok === true;
     } catch {
         return false;

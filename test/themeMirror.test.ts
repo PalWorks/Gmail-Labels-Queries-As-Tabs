@@ -12,7 +12,12 @@ export {};
  * so nothing that only checks the final state could have caught it.
  */
 
-import { readMirroredTheme, writeMirroredTheme, stampResolvedTheme, THEME_MIRROR_KEY } from '../src/modules/themeMirror';
+import {
+    readMirroredTheme,
+    writeMirroredTheme,
+    stampResolvedTheme,
+    THEME_MIRROR_KEY,
+} from '../src/modules/themeMirror';
 
 describe('themeMirror', () => {
     beforeEach(() => {

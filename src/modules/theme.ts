@@ -328,7 +328,6 @@ function collectLayers(elements: Element[]): { layers: Rgba[]; image: boolean } 
     return null;
 }
 
-
 /**
  * Share the detected Gmail theme with the extension's other pages (the options
  * page has no Gmail DOM to sample, so it mirrors this value in 'system' mode).
@@ -490,11 +489,14 @@ export function watchGmailTheme(getCurrentTheme: () => ThemeMode): () => void {
     // it runs out having never read Gmail's background, the bar stops waiting
     // and wears the guess, rather than staying invisible forever.
     timers.push(
-        setTimeout(() => {
-            if (disposed || everDetected) return;
-            if (getCurrentTheme() !== 'system') return;
-            commitGuessedTheme();
-        }, SETTLE_DELAYS_MS[SETTLE_DELAYS_MS.length - 1])
+        setTimeout(
+            () => {
+                if (disposed || everDetected) return;
+                if (getCurrentTheme() !== 'system') return;
+                commitGuessedTheme();
+            },
+            SETTLE_DELAYS_MS[SETTLE_DELAYS_MS.length - 1]
+        )
     );
 
     let scheduled: ReturnType<typeof setTimeout> | null = null;

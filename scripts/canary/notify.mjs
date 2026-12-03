@@ -92,7 +92,10 @@ export function resolveWebhook(env = process.env, configFile = CONFIG_FILE) {
     } catch {
         return null;
     }
-    const chat = parsed.protocol === 'https:' && parsed.host === 'chat.googleapis.com' && /^\/v1\/spaces\/[^/]+\/messages$/.test(parsed.pathname);
+    const chat =
+        parsed.protocol === 'https:' &&
+        parsed.host === 'chat.googleapis.com' &&
+        /^\/v1\/spaces\/[^/]+\/messages$/.test(parsed.pathname);
     const local = env.GLT_ALERTS_ALLOW_LOCAL === '1' && parsed.protocol === 'http:' && parsed.hostname === '127.0.0.1';
     return chat || local ? parsed : null;
 }
@@ -151,13 +154,15 @@ async function main() {
     const test = flag('--test');
     const event = test ? 'TEST' : arg('--event');
     const title = test ? 'test alert from the drift canary' : arg('--title');
-    let body = test ? 'If you can read this, alerts from the drift canary reach this space.' : arg('--body') ?? '';
+    let body = test ? 'If you can read this, alerts from the drift canary reach this space.' : (arg('--body') ?? '');
     const bodyFile = arg('--body-file');
     if (bodyFile) body = fs.readFileSync(bodyFile, 'utf8');
     const thread = arg('--thread') ?? (test ? 'canary-test' : undefined);
 
     if (!EVENTS.has(event) || !title) {
-        log(`usage: --event ${[...EVENTS].join('|')} --title <text> [--body <text> | --body-file <f>] [--thread <key>]`);
+        log(
+            `usage: --event ${[...EVENTS].join('|')} --title <text> [--body <text> | --body-file <f>] [--thread <key>]`
+        );
         return 2;
     }
 

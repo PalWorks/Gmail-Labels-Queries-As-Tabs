@@ -67,10 +67,22 @@ const hook = (port: number) => `http://127.0.0.1:${port}/v1/spaces/AAA/messages?
 describe('the Google Chat alert', () => {
     test('is posted once, threaded, with the event and title up front', async () => {
         const s = await server([200]);
-        const r = await run(['--event', 'FAIL', '--title', 'the label menu contract broke', '--body', 'C2: no menu', '--thread', 'label-menu'], {
-            GCHAT_WEBHOOK_URL: hook(s.port),
-            GLT_ALERTS_ALLOW_LOCAL: '1',
-        });
+        const r = await run(
+            [
+                '--event',
+                'FAIL',
+                '--title',
+                'the label menu contract broke',
+                '--body',
+                'C2: no menu',
+                '--thread',
+                'label-menu',
+            ],
+            {
+                GCHAT_WEBHOOK_URL: hook(s.port),
+                GLT_ALERTS_ALLOW_LOCAL: '1',
+            }
+        );
         s.close();
         expect(r.code).toBe(0);
         expect(s.received).toHaveLength(1);
@@ -82,7 +94,10 @@ describe('the Google Chat alert', () => {
 
     test('a server error is retried, and a success ends the retries', async () => {
         const s = await server([500, 503, 200]);
-        const r = await run(['--event', 'ERROR', '--title', 't'], { GCHAT_WEBHOOK_URL: hook(s.port), GLT_ALERTS_ALLOW_LOCAL: '1' });
+        const r = await run(['--event', 'ERROR', '--title', 't'], {
+            GCHAT_WEBHOOK_URL: hook(s.port),
+            GLT_ALERTS_ALLOW_LOCAL: '1',
+        });
         s.close();
         expect(r.code).toBe(0);
         expect(s.received).toHaveLength(3);
@@ -90,7 +105,10 @@ describe('the Google Chat alert', () => {
 
     test('a rejected webhook is not retried, and the failure is the exit code', async () => {
         const s = await server([404]);
-        const r = await run(['--event', 'ERROR', '--title', 't'], { GCHAT_WEBHOOK_URL: hook(s.port), GLT_ALERTS_ALLOW_LOCAL: '1' });
+        const r = await run(['--event', 'ERROR', '--title', 't'], {
+            GCHAT_WEBHOOK_URL: hook(s.port),
+            GLT_ALERTS_ALLOW_LOCAL: '1',
+        });
         s.close();
         expect(r.code).toBe(2);
         expect(s.received).toHaveLength(1);
@@ -98,7 +116,10 @@ describe('the Google Chat alert', () => {
 
     test('the webhook never appears in the output, success or failure', async () => {
         const s = await server([404]);
-        const r = await run(['--event', 'ERROR', '--title', 't'], { GCHAT_WEBHOOK_URL: hook(s.port), GLT_ALERTS_ALLOW_LOCAL: '1' });
+        const r = await run(['--event', 'ERROR', '--title', 't'], {
+            GCHAT_WEBHOOK_URL: hook(s.port),
+            GLT_ALERTS_ALLOW_LOCAL: '1',
+        });
         s.close();
         expect(r.out).not.toMatch(/SECRETKEY|SECRETTOKEN/);
     });

@@ -12,18 +12,7 @@
  */
 
 export type TabColor =
-    | 'red'
-    | 'orange'
-    | 'yellow'
-    | 'green'
-    | 'teal'
-    | 'blue'
-    | 'purple'
-    | 'pink'
-    | 'brown'
-    | 'gray'
-    | 'indigo'
-    | 'lime';
+    'red' | 'orange' | 'yellow' | 'green' | 'teal' | 'blue' | 'purple' | 'pink' | 'brown' | 'gray' | 'indigo' | 'lime';
 
 /** All selectable color tokens, in swatch display order. */
 export const TAB_COLORS: readonly TabColor[] = [

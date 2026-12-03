@@ -154,9 +154,7 @@ describe('buildLabelMapFromDOM', () => {
     });
 
     test('falls back to child element title when link has no title', () => {
-        createMockSidebar([
-            { title: '', href: 'https://mail.google.com/#label/Projects', childTitle: 'Projects' },
-        ]);
+        createMockSidebar([{ title: '', href: 'https://mail.google.com/#label/Projects', childTitle: 'Projects' }]);
 
         const map = buildLabelMapFromDOM();
 
@@ -180,9 +178,7 @@ describe('buildLabelMapFromDOM', () => {
     });
 
     test('stores both title-based and id-based entries', () => {
-        createMockSidebar([
-            { title: 'Work', href: 'https://mail.google.com/#label/Work' },
-        ]);
+        createMockSidebar([{ title: 'Work', href: 'https://mail.google.com/#label/Work' }]);
 
         const map = buildLabelMapFromDOM();
 
@@ -278,7 +274,7 @@ describe("Gmail's sidebar is the count a badge shows", () => {
 });
 
 describe('handleUnreadUpdates', () => {
-    test('updates the badge of a label Gmail\'s sidebar does not show', () => {
+    test("updates the badge of a label Gmail's sidebar does not show", () => {
         createMockTabBar([{ value: 'Work', type: 'label' }]);
 
         handleUnreadUpdates([{ label: 'Work', count: 3 }]);
@@ -365,7 +361,7 @@ describe('updateUnreadCount feed selection', () => {
         (global as any).fetch = fetchMock;
     });
 
-    test('fetches the Atom feed for a label Gmail\'s sidebar does not show', async () => {
+    test("fetches the Atom feed for a label Gmail's sidebar does not show", async () => {
         const tab: Tab = { id: 't', title: 'Work', type: 'label', value: 'Work' };
         const el = makeTabEl();
         await updateUnreadCount(tab, el);
@@ -764,7 +760,9 @@ describe('hash decoding never throws and keeps a literal plus', () => {
         expect(() => handleUnreadUpdates([{ label: 'Work', count: 4 }])).not.toThrow();
         const spans = document.querySelectorAll('#gmail-labels-as-tabs-bar .unread-count');
         expect(spans[1].textContent).toBe('4');
-        expect(() => computeKnownLabelTokens([{ id: 'x', title: 'x', type: 'hash', value: '#search/label:100%' }])).not.toThrow();
+        expect(() =>
+            computeKnownLabelTokens([{ id: 'x', title: 'x', type: 'hash', value: '#search/label:100%' }])
+        ).not.toThrow();
     });
 
     test('C++ is read back as C++, not as two spaces', () => {
@@ -773,7 +771,6 @@ describe('hash decoding never throws and keeps a literal plus', () => {
         expect(buildLabelMapFromDOM().has('c++')).toBe(true);
     });
 });
-
 
 describe('the sidebar watcher under constant churn', () => {
     test('still refreshes at least once a second', async () => {

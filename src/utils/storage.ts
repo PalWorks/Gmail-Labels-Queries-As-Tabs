@@ -54,12 +54,7 @@ export type SenderIconsMailbox = 'initial' | 'provider';
 
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
-    | 'theme'
-    | 'showUnreadCount'
-    | 'senderIcons'
-    | 'senderIconsFavicons'
-    | 'senderIconsDomain'
-    | 'senderIconsMailbox';
+    'theme' | 'showUnreadCount' | 'senderIcons' | 'senderIconsFavicons' | 'senderIconsDomain' | 'senderIconsMailbox';
 
 export type RuleAction = 'trash' | 'archive' | 'markRead' | 'moveToLabel';
 

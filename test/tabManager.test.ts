@@ -16,12 +16,7 @@ jest.mock('../src/utils/storage', () => ({
 }));
 
 // Real tabListRenderer + dragdrop are used (they work under jsdom).
-import {
-    isUrlLikeInput,
-    deriveTitleFromUrl,
-    parseTabInput,
-    renderManagedTabList,
-} from '../src/modules/tabManager';
+import { isUrlLikeInput, deriveTitleFromUrl, parseTabInput, renderManagedTabList } from '../src/modules/tabManager';
 import { Tab } from '../src/utils/storage';
 import { flush } from './helpers/async';
 

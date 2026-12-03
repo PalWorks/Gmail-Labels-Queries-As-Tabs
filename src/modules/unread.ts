@@ -189,7 +189,12 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
         // same view can mean something else: `^i` is every unread message in
         // the inbox, all categories, while Gmail shows Primary only (measured
         // 2026-11-26: 446 against Gmail's 9).
-        if (findSidebarLink({ id: '', title: '', type: tabType === 'label' ? 'label' : 'hash', value: tabValue }, sidebar)) {
+        if (
+            findSidebarLink(
+                { id: '', title: '', type: tabType === 'label' ? 'label' : 'hash', value: tabValue },
+                sidebar
+            )
+        ) {
             return;
         }
 
@@ -620,7 +625,7 @@ function findSidebarRoot(): Element | null {
     while (root && !links.every((l) => root!.contains(l))) root = root.parentElement;
     // A count sits beside its link, so the root must hold whole rows.
     const row = root?.closest(SIDEBAR_ROW_SELECTOR);
-    return row ? row.parentElement ?? row : root;
+    return row ? (row.parentElement ?? row) : root;
 }
 
 const SIDEBAR_SETTLE_MS = 250;

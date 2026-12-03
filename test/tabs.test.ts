@@ -24,9 +24,13 @@ jest.mock('../src/modules/state', () => ({
     state: mockState,
     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
     getAppSettings: () => mockState.currentSettings,
-    setAppSettings: (v: any) => { mockState.currentSettings = v; },
+    setAppSettings: (v: any) => {
+        mockState.currentSettings = v;
+    },
     getUserEmail: () => mockState.currentUserEmail,
-    setUserEmail: (v: any) => { mockState.currentUserEmail = v; },
+    setUserEmail: (v: any) => {
+        mockState.currentUserEmail = v;
+    },
 }));
 
 jest.mock('../src/modules/unread', () => ({

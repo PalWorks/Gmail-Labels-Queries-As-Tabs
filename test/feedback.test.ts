@@ -45,7 +45,9 @@ describe('validateFeedback', () => {
     });
 
     test('rejects a malformed reply address', () => {
-        expect(validateFeedback({ message: 'The bar vanished', replyTo: 'not-an-email' })).toMatch(/does not look right/);
+        expect(validateFeedback({ message: 'The bar vanished', replyTo: 'not-an-email' })).toMatch(
+            /does not look right/
+        );
     });
 
     test('accepts a real message with no address', () => {
@@ -143,7 +145,7 @@ describe('submitFeedback', () => {
         expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test('explains a rate limit in the user\'s terms', async () => {
+    test("explains a rate limit in the user's terms", async () => {
         (global as any).fetch = jest.fn().mockResolvedValue({ ok: false, status: 429 });
 
         const result = await submitFeedback({ category: 'other', message: 'a real message' }, ENDPOINT);
@@ -151,7 +153,7 @@ describe('submitFeedback', () => {
         expect(result).toEqual({ ok: false, error: expect.stringMatching(/too many messages/i) });
     });
 
-    test('surfaces the relay\'s error message when it sends one', async () => {
+    test("surfaces the relay's error message when it sends one", async () => {
         (global as any).fetch = jest.fn().mockResolvedValue({
             ok: false,
             status: 400,

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-export { };
+export {};
 /**
  * rules.test.ts
  *
@@ -269,9 +269,7 @@ describe('generateAppsScript with non-label tabs', () => {
 
 describe('generateAppsScript escaping', () => {
     test('a title containing */ cannot close the comment it sits in', () => {
-        const tabs: Tab[] = [
-            { id: 'evil', title: 'Work */ ; DriveApp.getFiles(); /*', type: 'label', value: 'work' },
-        ];
+        const tabs: Tab[] = [{ id: 'evil', title: 'Work */ ; DriveApp.getFiles(); /*', type: 'label', value: 'work' }];
         const script = generateAppsScript(tabs, [makeRule({ tabId: 'evil', action: 'archive' })], 'u@gmail.com');
 
         // The payload must not appear as live code between the config line and
@@ -287,9 +285,7 @@ describe('generateAppsScript escaping', () => {
     });
 
     test('a label containing a quote cannot close the string it sits in', () => {
-        const tabs: Tab[] = [
-            { id: 'q', title: 'Quote', type: 'label', value: "work'; DriveApp.getFiles(); var x='" },
-        ];
+        const tabs: Tab[] = [{ id: 'q', title: 'Quote', type: 'label', value: "work'; DriveApp.getFiles(); var x='" }];
         const script = generateAppsScript(tabs, [makeRule({ tabId: 'q', action: 'trash' })], 'u@gmail.com');
 
         expect(script).toContain("\\'");
@@ -297,9 +293,7 @@ describe('generateAppsScript escaping', () => {
     });
 
     test('line terminators in a label are escaped, including U+2028 and U+2029', () => {
-        const tabs: Tab[] = [
-            { id: 'nl', title: 'Lines', type: 'label', value: 'a\nb\rc d e' },
-        ];
+        const tabs: Tab[] = [{ id: 'nl', title: 'Lines', type: 'label', value: 'a\nb\rc d e' }];
         const script = generateAppsScript(tabs, [makeRule({ tabId: 'nl', action: 'trash' })], 'u@gmail.com');
 
         const configLine = script.split('\n').find((l) => l.includes('label:'))!;
@@ -310,9 +304,7 @@ describe('generateAppsScript escaping', () => {
     });
 
     test('a multi-line title cannot spill out of its comment', () => {
-        const tabs: Tab[] = [
-            { id: 'ml', title: 'First line\nDriveApp.getFiles();', type: 'label', value: 'work' },
-        ];
+        const tabs: Tab[] = [{ id: 'ml', title: 'First line\nDriveApp.getFiles();', type: 'label', value: 'work' }];
         const script = generateAppsScript(tabs, [makeRule({ tabId: 'ml', action: 'trash' })], 'u@gmail.com');
 
         const configLine = script.split('\n').find((l) => l.includes('label:'))!;

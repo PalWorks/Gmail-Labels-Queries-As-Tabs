@@ -126,9 +126,13 @@ describe('extractEmailFromDOM (tested via initializeFromDOM)', () => {
                     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
                     TOOLBAR_SELECTORS: ['.G-atb'],
                     getAppSettings: () => mockState.currentSettings,
-                    setAppSettings: (s: any) => { mockState.currentSettings = s; },
+                    setAppSettings: (s: any) => {
+                        mockState.currentSettings = s;
+                    },
                     getUserEmail: () => mockState.currentUserEmail,
-                    setUserEmail: (e: any) => { mockState.currentUserEmail = e; },
+                    setUserEmail: (e: any) => {
+                        mockState.currentUserEmail = e;
+                    },
                 }));
 
                 jest.doMock('../src/modules/theme', () => ({
@@ -289,9 +293,13 @@ describe('storage change listener', () => {
                     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
                     TOOLBAR_SELECTORS: ['.G-atb'],
                     getAppSettings: () => mockState.currentSettings,
-                    setAppSettings: (s: any) => { mockState.currentSettings = s; },
+                    setAppSettings: (s: any) => {
+                        mockState.currentSettings = s;
+                    },
                     getUserEmail: () => mockState.currentUserEmail,
-                    setUserEmail: (e: any) => { mockState.currentUserEmail = e; },
+                    setUserEmail: (e: any) => {
+                        mockState.currentUserEmail = e;
+                    },
                 }));
 
                 jest.doMock('../src/modules/theme', () => ({
@@ -366,7 +374,7 @@ describe('storage change listener', () => {
         mockState.currentUserEmail = 'user@test.com';
         const listener = storageChangeListeners[0];
         if (listener) {
-            listener({ 'unrelated_key': { newValue: 'something' } }, 'sync');
+            listener({ unrelated_key: { newValue: 'something' } }, 'sync');
             await flush();
             expect(mockRenderTabs).not.toHaveBeenCalled();
         }
@@ -395,13 +403,16 @@ describe('injection and theme', () => {
                     state: mockState,
                     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
                     // The real list: a placement bug lives in what it matches.
-                    TOOLBAR_SELECTORS: (
-                        jest.requireActual('../src/utils/selectors') as { TOOLBAR_SELECTORS: string[] }
-                    ).TOOLBAR_SELECTORS,
+                    TOOLBAR_SELECTORS: (jest.requireActual('../src/utils/selectors') as { TOOLBAR_SELECTORS: string[] })
+                        .TOOLBAR_SELECTORS,
                     getAppSettings: () => mockState.currentSettings,
-                    setAppSettings: (s: any) => { mockState.currentSettings = s; },
+                    setAppSettings: (s: any) => {
+                        mockState.currentSettings = s;
+                    },
                     getUserEmail: () => mockState.currentUserEmail,
-                    setUserEmail: (e: any) => { mockState.currentUserEmail = e; },
+                    setUserEmail: (e: any) => {
+                        mockState.currentUserEmail = e;
+                    },
                 }));
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
@@ -443,7 +454,17 @@ describe('injection and theme', () => {
         const toolbar = document.createElement('div');
         toolbar.className = 'G-atb';
         toolbar.getBoundingClientRect = () =>
-            ({ height: 44, width: 200, top: 0, left: 0, right: 200, bottom: 44, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+            ({
+                height: 44,
+                width: 200,
+                top: 0,
+                left: 0,
+                right: 200,
+                bottom: 44,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
         document.body.appendChild(toolbar);
         return toolbar;
     }
@@ -507,7 +528,17 @@ describe('injection and theme', () => {
         container.className = 'aeF';
         const wholeView = document.createElement('div');
         wholeView.getBoundingClientRect = () =>
-            ({ height: 839, width: 900, top: 64, left: 0, right: 900, bottom: 903, x: 0, y: 64, toJSON: () => ({}) }) as DOMRect;
+            ({
+                height: 839,
+                width: 900,
+                top: 64,
+                left: 0,
+                right: 900,
+                bottom: 903,
+                x: 0,
+                y: 64,
+                toJSON: () => ({}),
+            }) as DOMRect;
         container.appendChild(wholeView);
         document.body.appendChild(container);
         wholeView.insertAdjacentElement('afterend', bar);
@@ -623,9 +654,13 @@ describe('handover between two copies in one page', () => {
                     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
                     TOOLBAR_SELECTORS: ['.G-atb'],
                     getAppSettings: () => mockState.currentSettings,
-                    setAppSettings: (s: any) => { mockState.currentSettings = s; },
+                    setAppSettings: (s: any) => {
+                        mockState.currentSettings = s;
+                    },
                     getUserEmail: () => mockState.currentUserEmail,
-                    setUserEmail: (e: any) => { mockState.currentUserEmail = e; },
+                    setUserEmail: (e: any) => {
+                        mockState.currentUserEmail = e;
+                    },
                 }));
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
@@ -680,7 +715,17 @@ describe('handover between two copies in one page', () => {
         const toolbar = document.createElement('div');
         toolbar.className = 'G-atb';
         toolbar.getBoundingClientRect = () =>
-            ({ height: 44, width: 200, top: 0, left: 0, right: 200, bottom: 44, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect;
+            ({
+                height: 44,
+                width: 200,
+                top: 0,
+                left: 0,
+                right: 200,
+                bottom: 44,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            }) as DOMRect;
         document.body.appendChild(toolbar);
     }
 

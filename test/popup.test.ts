@@ -133,7 +133,7 @@ describe('the quiet entries', () => {
         expect(mockSendMessage).toHaveBeenCalledWith({ action: 'OPEN_OPTIONS_PAGE', hash: '#contact' });
     });
 
-    test("settings opens on the account of the Gmail tab underneath, not the first stored", async () => {
+    test('settings opens on the account of the Gmail tab underneath, not the first stored', async () => {
         loadPopup();
         mockTabsSendMessage.mockResolvedValue({ ok: true, account: 'work@company.example' });
         (document.getElementById('popup-settings') as HTMLElement).click();

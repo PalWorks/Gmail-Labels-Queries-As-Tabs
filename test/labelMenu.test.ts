@@ -318,9 +318,9 @@ describe('acting on it', () => {
         clickTrigger('Receipts');
         letMenuOpen();
 
-        document.getElementById(MENU_ITEM_ID)!.dispatchEvent(
-            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
-        );
+        document
+            .getElementById(MENU_ITEM_ID)!
+            .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await Promise.resolve();
 
         expect(addLabelTab).toHaveBeenCalledWith('Receipts', 'Receipts');
@@ -828,7 +828,7 @@ describe('activation', () => {
 // The highlight under the pointer
 // ---------------------------------------------------------------------------
 
-describe('lighting up under the pointer, the way Gmail\'s own items do', () => {
+describe("lighting up under the pointer, the way Gmail's own items do", () => {
     /**
      * Gmail highlights by adding a class from its own `jsaction` handler, not
      * by a `:hover` rule: measured against a live inbox on 2026-09-23, the
@@ -841,9 +841,9 @@ describe('lighting up under the pointer, the way Gmail\'s own items do', () => {
      * which is the point: nothing in the module knows it.
      */
     function giveGmailAHighlight(added = 'HOVER-CLASS'): HTMLElement {
-        const model = Array.from(menu().querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
-            (i) => !i.hasAttribute('aria-haspopup')
-        ).pop() as HTMLElement;
+        const model = Array.from(menu().querySelectorAll<HTMLElement>('[role="menuitem"]'))
+            .filter((i) => !i.hasAttribute('aria-haspopup'))
+            .pop() as HTMLElement;
         model.addEventListener('mouseover', () => model.classList.add(...added.split(' ')));
         model.addEventListener('mouseout', () => model.classList.remove(...added.split(' ')));
         return model;
@@ -882,7 +882,7 @@ describe('lighting up under the pointer, the way Gmail\'s own items do', () => {
         expect(item.classList.contains('HOVER-CLASS')).toBe(false);
     });
 
-    test('Gmail\'s own item is left exactly as it was found', () => {
+    test("Gmail's own item is left exactly as it was found", () => {
         const model = giveGmailAHighlight();
         const before = model.getAttribute('class');
         install();
@@ -892,9 +892,9 @@ describe('lighting up under the pointer, the way Gmail\'s own items do', () => {
     });
 
     test('a handler that highlights and never un-highlights still leaves it clean', () => {
-        const model = Array.from(menu().querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
-            (i) => !i.hasAttribute('aria-haspopup')
-        ).pop() as HTMLElement;
+        const model = Array.from(menu().querySelectorAll<HTMLElement>('[role="menuitem"]'))
+            .filter((i) => !i.hasAttribute('aria-haspopup'))
+            .pop() as HTMLElement;
         const before = model.getAttribute('class');
         model.addEventListener('mouseover', () => model.classList.add('STICKY'));
 

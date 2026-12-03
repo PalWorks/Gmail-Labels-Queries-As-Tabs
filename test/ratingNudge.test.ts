@@ -132,7 +132,10 @@ describe('initRatingNudge with chrome.storage', () => {
     });
 
     test('a qualified user is due, and the bar is told to redraw', async () => {
-        store[RATING_STORAGE_KEY] = { ...freshState(Date.now() - (RATING_MIN_DAYS + 1) * DAY), tabClicks: RATING_MIN_CLICKS };
+        store[RATING_STORAGE_KEY] = {
+            ...freshState(Date.now() - (RATING_MIN_DAYS + 1) * DAY),
+            tabClicks: RATING_MIN_CLICKS,
+        };
         const redraw = jest.fn();
         await initRatingNudge(redraw);
         expect(ratingNudgeDue()).toBe(true);
@@ -166,12 +169,20 @@ describe('initRatingNudge with chrome.storage', () => {
     });
 
     test('"Don\'t ask again" in another tab takes the ask away here too', async () => {
-        store[RATING_STORAGE_KEY] = { ...freshState(Date.now() - (RATING_MIN_DAYS + 1) * DAY), tabClicks: RATING_MIN_CLICKS };
+        store[RATING_STORAGE_KEY] = {
+            ...freshState(Date.now() - (RATING_MIN_DAYS + 1) * DAY),
+            tabClicks: RATING_MIN_CLICKS,
+        };
         const redraw = jest.fn();
         await initRatingNudge(redraw);
         expect(ratingNudgeDue()).toBe(true);
         redraw.mockClear();
-        listeners.forEach((fn) => fn({ [RATING_STORAGE_KEY]: { newValue: { ...(store[RATING_STORAGE_KEY] as object), done: true } } }, 'local'));
+        listeners.forEach((fn) =>
+            fn(
+                { [RATING_STORAGE_KEY]: { newValue: { ...(store[RATING_STORAGE_KEY] as object), done: true } } },
+                'local'
+            )
+        );
         expect(ratingNudgeDue()).toBe(false);
         expect(redraw).toHaveBeenCalledTimes(1);
     });

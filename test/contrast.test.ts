@@ -100,7 +100,9 @@ describe('options page palette', () => {
 
     test('the primary button keeps white legible at both ends of its gradient', () => {
         const css = readCss('src/options.css');
-        const gradients = [...css.matchAll(/\.btn-primary[^{]*\{[^}]*linear-gradient\(135deg,\s*(#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/gi)];
+        const gradients = [
+            ...css.matchAll(/\.btn-primary[^{]*\{[^}]*linear-gradient\(135deg,\s*(#[0-9a-f]{6}),\s*(#[0-9a-f]{6})\)/gi),
+        ];
         expect(gradients.length).toBeGreaterThan(0);
 
         for (const [, start, end] of gradients) {
@@ -301,8 +303,8 @@ describe('no colour literals outside the stylesheets', () => {
         ],
         [
             'src/modules/labelMenu.ts',
-            'A translucent wash painted on an element inside Gmail\'s own menu, used only ' +
-                'when Gmail\'s highlight class cannot be learned at runtime. It has no ' +
+            "A translucent wash painted on an element inside Gmail's own menu, used only " +
+                "when Gmail's highlight class cannot be learned at runtime. It has no " +
                 'foreground of ours to contrast against, and no stylesheet of ours reaches ' +
                 'that node, so there is no token for it to live in.',
         ],

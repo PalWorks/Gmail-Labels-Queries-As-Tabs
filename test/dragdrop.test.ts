@@ -56,10 +56,16 @@ jest.mock('../src/modules/state', () => {
     return {
         state: s,
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
-        setAppTabs: (tabs: any) => { s.currentSettings = { ...s.currentSettings, tabs }; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
+        setAppTabs: (tabs: any) => {
+            s.currentSettings = { ...s.currentSettings, tabs };
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 
@@ -426,7 +432,7 @@ describe('foreign drops and failed reorders', () => {
         expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain('Settings are full');
     });
 
-    test('a failed reorder in the settings list reaches the caller\'s error handler', async () => {
+    test("a failed reorder in the settings list reaches the caller's error handler", async () => {
         storage.updateTabOrder.mockRejectedValueOnce(new Error('boom'));
         const onError = jest.fn();
         const handlers = createModalDragHandlers(document.createElement('ul'), jest.fn(), jest.fn(), onError);
@@ -460,13 +466,21 @@ describe('reorderForDrop', () => {
         ['c', 'a', false, 'cab'],
         ['c', 'a', true, 'acb'],
     ])('moves %s next to %s (after: %s)', (from, to, after, expected) => {
-        expect(reorderForDrop(tabs, el(from), el(to), after)!.map((t) => t.id).join('')).toBe(expected);
+        expect(
+            reorderForDrop(tabs, el(from), el(to), after)!
+                .map((t) => t.id)
+                .join('')
+        ).toBe(expected);
     });
 
     test('follows the tab by id when the list changed under the drag', () => {
         // Drawn as [a, b, c]; someone removed "a" before the drop.
         const now = tabs.slice(1);
-        expect(reorderForDrop(now, el('c', 2), el('b', 1), false)!.map((t) => t.id).join('')).toBe('cb');
+        expect(
+            reorderForDrop(now, el('c', 2), el('b', 1), false)!
+                .map((t) => t.id)
+                .join('')
+        ).toBe('cb');
     });
 
     test('drops the drop when a tab is gone, rather than inserting nothing', () => {

@@ -101,7 +101,14 @@ import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
 import { fileURLToPath } from 'node:url';
-import { parseAccounts, gmailUrl, candidates as buildCandidates, accountLabel, observedAccount, isExpectedAccount } from './accounts.mjs';
+import {
+    parseAccounts,
+    gmailUrl,
+    candidates as buildCandidates,
+    accountLabel,
+    observedAccount,
+    isExpectedAccount,
+} from './accounts.mjs';
 import { parseEnvFile, CONFIG_FILE } from './notify.mjs';
 
 const require = createRequire(import.meta.url);
@@ -132,7 +139,9 @@ const JSON_ONLY = FLAG('--json');
 const KEEP = FLAG('--keep');
 const DIST = path.resolve(arg('--dist', path.join(REPO, 'dist')));
 
-const say = (...a) => { if (!JSON_ONLY) console.log(...a); };
+const say = (...a) => {
+    if (!JSON_ONLY) console.log(...a);
+};
 // The canary's output reaches canary.log and, on a failure, a public GitHub
 // issue. Gmail URLs and Playwright errors carry the authuser address, so it is
 // replaced before anything is printed.
@@ -154,7 +163,11 @@ function findSourceProfiles() {
     // nothing on disk distinguishes them cheaply: both carry an `account_info`
     // block naming the same address. So the canary tries them in turn and lets
     // reaching a signed-in Gmail be the test, which is the only honest one.
-    if (explicit) return explicit.split(':').filter(Boolean).map((d) => path.resolve(d));
+    if (explicit)
+        return explicit
+            .split(':')
+            .filter(Boolean)
+            .map((d) => path.resolve(d));
 
     const candidates = [];
     try {
@@ -222,11 +235,17 @@ function cloneProfile(src, dst) {
     let copied = 0;
     for (const f of root) {
         const from = path.join(src, f);
-        if (fs.existsSync(from)) { fs.copyFileSync(from, path.join(dst, f)); copied++; }
+        if (fs.existsSync(from)) {
+            fs.copyFileSync(from, path.join(dst, f));
+            copied++;
+        }
     }
     for (const f of inDefault) {
         const from = path.join(src, 'Default', f);
-        if (fs.existsSync(from)) { fs.copyFileSync(from, path.join(dst, 'Default', f)); copied++; }
+        if (fs.existsSync(from)) {
+            fs.copyFileSync(from, path.join(dst, 'Default', f));
+            copied++;
+        }
     }
     // Newer Chrome keeps cookies under Default/Network.
     const netDir = path.join(src, 'Default', 'Network');
@@ -234,7 +253,10 @@ function cloneProfile(src, dst) {
         fs.mkdirSync(path.join(dst, 'Default', 'Network'), { recursive: true });
         for (const f of fs.readdirSync(netDir)) {
             const from = path.join(netDir, f);
-            if (fs.statSync(from).isFile()) { fs.copyFileSync(from, path.join(dst, 'Default', 'Network', f)); copied++; }
+            if (fs.statSync(from).isFile()) {
+                fs.copyFileSync(from, path.join(dst, 'Default', 'Network', f));
+                copied++;
+            }
         }
     }
     return copied;
@@ -282,12 +304,20 @@ const DROP_PROBE = async () => {
     const visible = (el) => !!el && el.getBoundingClientRect().height > 0;
     const press = (el) => {
         const r = el.getBoundingClientRect();
-        const init = { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+        const init = {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: r.left + r.width / 2,
+            clientY: r.top + r.height / 2,
+        };
         for (const t of ['mouseover', 'mousedown', 'mouseup', 'click']) el.dispatchEvent(new MouseEvent(t, init));
     };
     const menu = () => [...document.querySelectorAll('[role="menu"]')].find(visible);
     const close = async () => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true })
+        );
         await wait(600);
     };
     const r = { row: false, moveTo: null, labels: null, moveItems: 0, labelItems: 0, ok: false };
@@ -401,7 +431,14 @@ const PROBE = async () => {
         c3: { ok: false, menuItems: 0, modelText: null },
         c4: { ok: false, height: null, modelHeight: null, font: false, padding: false, colour: false },
         c5: { ok: false, sameNode: null },
-        ours: { applicable: false, present: false, text: null, inheritedClasses: null, styledLikeSibling: null, highlights: null },
+        ours: {
+            applicable: false,
+            present: false,
+            text: null,
+            inheritedClasses: null,
+            styledLikeSibling: null,
+            highlights: null,
+        },
         hover: { gmailAddsClass: null, gmailClasses: null, modelRestored: null },
         observed: {},
     };
@@ -418,9 +455,18 @@ const PROBE = async () => {
         const row = link ? link.closest('.TO') : null;
         const count = row ? [...row.querySelectorAll('.bsU')].find((e) => e.closest('.TO') === row) : null;
         const gmail = count ? (count.textContent || '').trim() : null;
-        const badgeEl = document.querySelector('#gmail-labels-as-tabs-bar .gmail-tab[data-value="#inbox"] .unread-count');
+        const badgeEl = document.querySelector(
+            '#gmail-labels-as-tabs-bar .gmail-tab[data-value="#inbox"] .unread-count'
+        );
         const badge = badgeEl ? (badgeEl.textContent || '').trim() : null;
-        r.unread = { link: Boolean(link), row: Boolean(row), countEl: Boolean(count), gmail, badge, ok: Boolean(row && count) && (badge === null || badge === gmail) };
+        r.unread = {
+            link: Boolean(link),
+            row: Boolean(row),
+            countEl: Boolean(count),
+            gmail,
+            badge,
+            ok: Boolean(row && count) && (badge === null || badge === gmail),
+        };
     }
 
     // --- C1: read a label name with no class in sight -----------------------
@@ -541,8 +587,7 @@ const PROBE = async () => {
 
     if (ourItem) {
         const ownHover = hoverProbe(ourItem);
-        r.ours.highlights =
-            ownHover.during.cls !== ownHover.before || ownHover.during.style !== ownHover.styleBefore;
+        r.ours.highlights = ownHover.during.cls !== ownHover.before || ownHover.during.style !== ownHover.styleBefore;
     }
 
     // --- C4: a clone of the model renders identically -----------------------
@@ -610,7 +655,10 @@ function readSenderFallbacks() {
  */
 function readFaviconProviders() {
     const src = fs.readFileSync(path.join(REPO, 'src', 'modules', 'senderIcons.ts'), 'utf8');
-    const block = src.slice(src.indexOf('const FAVICON_PROVIDERS'), src.indexOf('];', src.indexOf('const FAVICON_PROVIDERS')));
+    const block = src.slice(
+        src.indexOf('const FAVICON_PROVIDERS'),
+        src.indexOf('];', src.indexOf('const FAVICON_PROVIDERS'))
+    );
     return [...block.matchAll(/'(https:\/\/[^']+)'/g)].map((m) => m[1]);
 }
 
@@ -673,18 +721,32 @@ const SENDER_PROBE = async ({ fallbacks, providers }) => {
 
     const aria = [...main.querySelectorAll('tr[role="row"][id]')].filter(hasSender);
     const anyRows = [...main.querySelectorAll('tr[id]')].filter(hasSender);
-    r.s1 = { ok: aria.length > 0, aria: aria.length, anyStructure: anyRows.length, senders: main.querySelectorAll('[email], [data-hovercard-id]').length };
+    r.s1 = {
+        ok: aria.length > 0,
+        aria: aria.length,
+        anyStructure: anyRows.length,
+        senders: main.querySelectorAll('[email], [data-hovercard-id]').length,
+    };
 
     const withEmail = aria.filter((row) => row.querySelector('[email]'));
-    r.s2 = { ok: aria.length > 0 && withEmail.length === aria.length, withEmail: withEmail.length, hovercardOnly: aria.length - withEmail.length };
+    r.s2 = {
+        ok: aria.length > 0 && withEmail.length === aria.length,
+        withEmail: withEmail.length,
+        hovercardOnly: aria.length - withEmail.length,
+    };
 
     const anchors = aria.map((row) => row.querySelector('[role="link"]')?.firstElementChild).filter(Boolean);
     r.s3 = { ok: aria.length > 0 && anchors.length === aria.length, anchored: anchors.length };
 
-    const chips = [...document.querySelectorAll('[data-glt-sender]')].filter((c) => c.getBoundingClientRect().height > 0);
+    const chips = [...document.querySelectorAll('[data-glt-sender]')].filter(
+        (c) => c.getBoundingClientRect().height > 0
+    );
     const heights = aria.map((row) => Math.round(row.getBoundingClientRect().height)).filter((h) => h > 0);
     r.s4 = {
-        ok: aria.length > 0 && chips.length >= Math.ceil(aria.length * 0.9) && Math.max(...heights) - Math.min(...heights) <= 1,
+        ok:
+            aria.length > 0 &&
+            chips.length >= Math.ceil(aria.length * 0.9) &&
+            Math.max(...heights) - Math.min(...heights) <= 1,
         chips: chips.length,
         icons: chips.filter((c) => c.getAttribute('data-glt-kind') === 'icon').length,
         rowHeights: [...new Set(heights)],
@@ -693,9 +755,19 @@ const SENDER_PROBE = async ({ fallbacks, providers }) => {
 
     // W1/W2: would the shipped fallbacks find the same elements?
     const rowMatch = fallbacks.row ? aria.filter((row) => row.matches(fallbacks.row)).length : 0;
-    r.w1 = { ok: aria.length > 0 && rowMatch === aria.length, selector: fallbacks.row, matched: rowMatch, of: aria.length };
+    r.w1 = {
+        ok: aria.length > 0 && rowMatch === aria.length,
+        selector: fallbacks.row,
+        matched: rowMatch,
+        of: aria.length,
+    };
     const subjMatch = fallbacks.subject ? anchors.filter((a) => a.matches(fallbacks.subject)).length : 0;
-    r.w2 = { ok: anchors.length > 0 && subjMatch === anchors.length, selector: fallbacks.subject, matched: subjMatch, of: anchors.length };
+    r.w2 = {
+        ok: anchors.length > 0 && subjMatch === anchors.length,
+        selector: fallbacks.subject,
+        matched: subjMatch,
+        of: anchors.length,
+    };
     r.observed.rowClass = shared(aria);
     r.observed.subjectClass = shared(anchors);
 
@@ -705,8 +777,14 @@ const SENDER_PROBE = async ({ fallbacks, providers }) => {
             const img = new Image();
             const t = setTimeout(() => res({ ok: false, why: 'timeout' }), 10000);
             img.referrerPolicy = 'no-referrer';
-            img.onload = () => { clearTimeout(t); res({ ok: img.naturalWidth >= 24, why: `${img.naturalWidth}px` }); };
-            img.onerror = () => { clearTimeout(t); res({ ok: false, why: 'error' }); };
+            img.onload = () => {
+                clearTimeout(t);
+                res({ ok: img.naturalWidth >= 24, why: `${img.naturalWidth}px` });
+            };
+            img.onerror = () => {
+                clearTimeout(t);
+                res({ ok: false, why: 'error' });
+            };
             img.src = url;
         });
     r.w3.providers = [];
@@ -738,13 +816,24 @@ let tmpProfile = null;
 function stopChrome() {
     return new Promise((resolve) => {
         if (!chromeProc || chromeProc.exitCode !== null || chromeProc.killed) return resolve();
-        const done = () => { clearTimeout(hard); resolve(); };
+        const done = () => {
+            clearTimeout(hard);
+            resolve();
+        };
         chromeProc.once('exit', done);
         const hard = setTimeout(() => {
-            try { chromeProc.kill('SIGKILL'); } catch { /* already gone */ }
+            try {
+                chromeProc.kill('SIGKILL');
+            } catch {
+                /* already gone */
+            }
             setTimeout(done, 300);
         }, 4000);
-        try { chromeProc.kill('SIGTERM'); } catch { done(); }
+        try {
+            chromeProc.kill('SIGTERM');
+        } catch {
+            done();
+        }
     });
 }
 
@@ -752,7 +841,11 @@ function stopChrome() {
 async function cleanupAsync() {
     await stopChrome();
     if (tmpProfile && !KEEP) {
-        try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch { /* backstop below */ }
+        try {
+            fs.rmSync(tmpProfile, { recursive: true, force: true });
+        } catch {
+            /* backstop below */
+        }
     }
 }
 
@@ -764,15 +857,29 @@ async function cleanupAsync() {
  */
 function cleanup() {
     if (chromeProc && !chromeProc.killed) {
-        try { chromeProc.kill('SIGKILL'); } catch { /* already gone */ }
+        try {
+            chromeProc.kill('SIGKILL');
+        } catch {
+            /* already gone */
+        }
     }
     if (tmpProfile && !KEEP) {
-        try { fs.rmSync(tmpProfile, { recursive: true, force: true }); } catch { /* best effort */ }
+        try {
+            fs.rmSync(tmpProfile, { recursive: true, force: true });
+        } catch {
+            /* best effort */
+        }
     }
 }
 process.on('exit', cleanup);
-process.on('SIGINT', () => { cleanup(); process.exit(EXIT.ERROR); });
-process.on('SIGTERM', () => { cleanup(); process.exit(EXIT.ERROR); });
+process.on('SIGINT', () => {
+    cleanup();
+    process.exit(EXIT.ERROR);
+});
+process.on('SIGTERM', () => {
+    cleanup();
+    process.exit(EXIT.ERROR);
+});
 
 /**
  * The extension's own ceiling for how long it waits for a menu, read from the
@@ -833,7 +940,9 @@ function record(result, verdict, failures, probe) {
             // Whether the badge's source is where ADR-030 reads it. Never the
             // count itself: this file is public.
             U1: probe?.unread?.ok ?? null,
-            B1: probe?.barPlacement ? Boolean(probe.barPlacement.inbox?.ok && probe.barPlacement.afterSearch?.ok) : 'n/a',
+            B1: probe?.barPlacement
+                ? Boolean(probe.barPlacement.inbox?.ok && probe.barPlacement.afterSearch?.ok)
+                : 'n/a',
             D1: probe?.drop ? probe.drop.ok : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
@@ -871,7 +980,9 @@ function record(result, verdict, failures, probe) {
         if (lines.length > 500) {
             fs.writeFileSync(historyPath, lines.slice(-500).join('\n') + '\n');
         }
-    } catch { /* non-fatal */ }
+    } catch {
+        /* non-fatal */
+    }
 
     // The committed fingerprint records what Gmail looks like when everything
     // works, so only a PASS may write it. A failing run that overwrote it
@@ -898,7 +1009,9 @@ function record(result, verdict, failures, probe) {
                 return JSON.stringify(c);
             };
             changed = strip(prev) !== strip(fp);
-        } catch { changed = true; }
+        } catch {
+            changed = true;
+        }
     }
     // DEGRADED is a working state, so it may record what working looks like.
     if (changed && (verdict === 'PASS' || verdict === 'DEGRADED')) {
@@ -1034,9 +1147,17 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
             // Last, because it navigates: every check above is judged on the
             // inbox exactly as it first loaded.
             const placement = { inbox: await page.evaluate(BAR_PLACEMENT).catch(() => null), afterSearch: null };
-            await page.evaluate(() => { location.hash = '#search/in%3Ainbox'; }).catch(() => {});
+            await page
+                .evaluate(() => {
+                    location.hash = '#search/in%3Ainbox';
+                })
+                .catch(() => {});
             await page.waitForTimeout(4000);
-            await page.evaluate(() => { location.hash = '#inbox'; }).catch(() => {});
+            await page
+                .evaluate(() => {
+                    location.hash = '#inbox';
+                })
+                .catch(() => {});
             await page.waitForTimeout(4000);
             placement.afterSearch = await page.evaluate(BAR_PLACEMENT).catch(() => null);
             probe.barPlacement = placement;
@@ -1072,7 +1193,9 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     let shipsOwnItem = false;
     try {
         shipsOwnItem = fs.readFileSync(path.join(DIST, 'js', 'content.js'), 'utf8').includes('glt-show-as-tabs');
-    } catch { /* treated as not shipped */ }
+    } catch {
+        /* treated as not shipped */
+    }
     probe.ours.applicable = shipsOwnItem;
 
     // An extension that never injected cannot be judged on whether its menu
@@ -1099,10 +1222,18 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     }
 
     const checks = [
-        ['C1', probe.c1.ok, `label name readable without classes (via ${probe.c1.source}, ${probe.c1.userLabels > 0 ? "user labels found" : "no user labels"})`],
+        [
+            'C1',
+            probe.c1.ok,
+            `label name readable without classes (via ${probe.c1.source}, ${probe.c1.userLabels > 0 ? 'user labels found' : 'no user labels'})`,
+        ],
         ['C2', probe.c2.ok, `exactly one [role="menu"] became visible (saw ${probe.c2.visibleMenus})`],
         ['C3', probe.c3.ok, `a plain [role="menuitem"] exists to clone (model: ${probe.c3.modelText})`],
-        ['C4', probe.c4.ok, `a clone renders identically (h ${probe.c4.height} vs ${probe.c4.modelHeight}, font ${probe.c4.font}, padding ${probe.c4.padding}, colour ${probe.c4.colour})`],
+        [
+            'C4',
+            probe.c4.ok,
+            `a clone renders identically (h ${probe.c4.height} vs ${probe.c4.modelHeight}, font ${probe.c4.font}, padding ${probe.c4.padding}, colour ${probe.c4.colour})`,
+        ],
     ];
     // The extension stops waiting for a menu after MENU_WAIT_MS. Read out of
     // the source rather than copied, because a copy of a constant is a copy
@@ -1141,7 +1272,9 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     let shipsSenderIcons = false;
     try {
         shipsSenderIcons = fs.readFileSync(path.join(DIST, 'js', 'content.js'), 'utf8').includes('data-glt-sender');
-    } catch { /* treated as not shipped */ }
+    } catch {
+        /* treated as not shipped */
+    }
     const degradations = [];
     let proposal = null;
     if (shipsSenderIcons && !senderEnabled) {
@@ -1153,25 +1286,59 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         // someone on the day they reached inbox zero. W3 needs no rows.
         say('note: the inbox shows no senders at all (empty, or not an inbox); S1 to W2 not judged this run');
         const sp = senderProbe;
-        const w3 = ['W3', sp.w3.ok, `favicon providers answer with a real icon (${sp.w3.providers.map((p) => `${p.host} ${p.ok ? 'ok' : p.why}`).join(', ')})`, 'weak'];
+        const w3 = [
+            'W3',
+            sp.w3.ok,
+            `favicon providers answer with a real icon (${sp.w3.providers.map((p) => `${p.host} ${p.ok ? 'ok' : p.why}`).join(', ')})`,
+            'weak',
+        ];
         checks.push(w3);
         if (!sp.w3.ok) degradations.push(`W3: ${w3[2]}`);
     } else if (shipsSenderIcons) {
         const sp = senderProbe;
         checks.push(
-            ['S1', sp.s1.ok, `inbox rows found by ARIA (${sp.s1.aria} rows; ${sp.s1.anyStructure} rows by structure, ${sp.s1.senders} sender attributes on the page)`],
-            ['S2', sp.s2.ok, `rows name the sender in an email attribute (${sp.s2.withEmail} of ${sp.s1.aria}; ${sp.s2.hovercardOnly} only via the hovercard fallback)`],
-            ['S3', sp.s3.ok, `each row's [role="link"] has a first child for the chip (${sp.s3.anchored} of ${sp.s1.aria})`],
-            ['S4', sp.s4.ok, `our chips are drawn and rows keep their height (${sp.s4.chips} chips, ${sp.s4.icons} with icons, ${sp.s4.inAnchor} in the ARIA anchor, row heights ${JSON.stringify(sp.s4.rowHeights)})`]
+            [
+                'S1',
+                sp.s1.ok,
+                `inbox rows found by ARIA (${sp.s1.aria} rows; ${sp.s1.anyStructure} rows by structure, ${sp.s1.senders} sender attributes on the page)`,
+            ],
+            [
+                'S2',
+                sp.s2.ok,
+                `rows name the sender in an email attribute (${sp.s2.withEmail} of ${sp.s1.aria}; ${sp.s2.hovercardOnly} only via the hovercard fallback)`,
+            ],
+            [
+                'S3',
+                sp.s3.ok,
+                `each row's [role="link"] has a first child for the chip (${sp.s3.anchored} of ${sp.s1.aria})`,
+            ],
+            [
+                'S4',
+                sp.s4.ok,
+                `our chips are drawn and rows keep their height (${sp.s4.chips} chips, ${sp.s4.icons} with icons, ${sp.s4.inAnchor} in the ARIA anchor, row heights ${JSON.stringify(sp.s4.rowHeights)})`,
+            ]
         );
         const weak = [
-            ['W1', sp.w1.ok, `the shipped row fallback ${JSON.stringify(sp.w1.selector)} matches ${sp.w1.matched} of ${sp.w1.of} rows (Gmail's shared row class today: ${JSON.stringify(sp.observed.rowClass)})`],
-            ['W2', sp.w2.ok, `the shipped subject fallback ${JSON.stringify(sp.w2.selector)} matches ${sp.w2.matched} of ${sp.w2.of} chip containers (today: ${JSON.stringify(sp.observed.subjectClass)})`],
-            ['W3', sp.w3.ok, `favicon providers answer with a real icon (${sp.w3.providers.map((p) => `${p.host} ${p.ok ? 'ok' : p.why}`).join(', ')})`],
+            [
+                'W1',
+                sp.w1.ok,
+                `the shipped row fallback ${JSON.stringify(sp.w1.selector)} matches ${sp.w1.matched} of ${sp.w1.of} rows (Gmail's shared row class today: ${JSON.stringify(sp.observed.rowClass)})`,
+            ],
+            [
+                'W2',
+                sp.w2.ok,
+                `the shipped subject fallback ${JSON.stringify(sp.w2.selector)} matches ${sp.w2.matched} of ${sp.w2.of} chip containers (today: ${JSON.stringify(sp.observed.subjectClass)})`,
+            ],
+            [
+                'W3',
+                sp.w3.ok,
+                `favicon providers answer with a real icon (${sp.w3.providers.map((p) => `${p.host} ${p.ok ? 'ok' : p.why}`).join(', ')})`,
+            ],
         ];
         checks.push(...weak.map(([id, ok, why]) => [id, ok, why, 'weak']));
         for (const [id, ok, why] of weak) if (!ok) degradations.push(`${id}: ${why}`);
-        if (sp.s2.hovercardOnly > 0) degradations.push(`S2: ${sp.s2.hovercardOnly} rows name their sender only through the hovercard fallback`);
+        if (sp.s2.hovercardOnly > 0)
+            degradations.push(`S2: ${sp.s2.hovercardOnly} rows name their sender only through the hovercard fallback`);
 
         // A fallback that has rotted while the primary path still works is
         // the one case where the right new value is known exactly: it is
@@ -1191,7 +1358,12 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
 
     if (probe.unread) {
         const u = probe.unread;
-        const u1 = ['U1', u.ok, `the inbox count sits in a .TO row as .bsU beside the link, and our inbox badge copies it (row ${u.row}, count ${u.countEl}, badge matches ${u.badge === null ? 'n/a, no inbox tab' : u.badge === u.gmail})`, 'weak'];
+        const u1 = [
+            'U1',
+            u.ok,
+            `the inbox count sits in a .TO row as .bsU beside the link, and our inbox badge copies it (row ${u.row}, count ${u.countEl}, badge matches ${u.badge === null ? 'n/a, no inbox tab' : u.badge === u.gmail})`,
+            'weak',
+        ];
         checks.push(u1);
         if (!u.ok) degradations.push(`U1: ${u1[2]}`);
     }
@@ -1208,7 +1380,10 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     }
     if (probe.barPlacement) {
         const { inbox, afterSearch } = probe.barPlacement;
-        const show = (p) => (p ? `under toolbar ${p.underToolbar ?? false}, visible ${p.visible ?? false}, in main ${p.inMain ?? false}, gap ${p.gap ?? 'n/a'}px` : 'not measured');
+        const show = (p) =>
+            p
+                ? `under toolbar ${p.underToolbar ?? false}, visible ${p.visible ?? false}, in main ${p.inMain ?? false}, gap ${p.gap ?? 'n/a'}px`
+                : 'not measured';
         checks.push([
             'B1',
             Boolean(inbox?.ok && afterSearch?.ok),
@@ -1225,7 +1400,8 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         console.log(JSON.stringify(fp, null, 2));
     } else {
         say('');
-        for (const [id, ok, why, kind] of checks) say(`  ${ok ? 'ok  ' : kind === 'weak' ? 'WEAK' : 'FAIL'} ${id}  ${why}`);
+        for (const [id, ok, why, kind] of checks)
+            say(`  ${ok ? 'ok  ' : kind === 'weak' ? 'WEAK' : 'FAIL'} ${id}  ${why}`);
         say('');
         say(
             `Gmail build ${probe.gmailBuild}, ${probe.labelRows > 0 ? 'label rows present' : 'no label rows'}, extension ` +
@@ -1377,7 +1553,10 @@ function readAccounts() {
 }
 
 main()
-    .then(async (code) => { await cleanupAsync(); process.exit(code); })
+    .then(async (code) => {
+        await cleanupAsync();
+        process.exit(code);
+    })
     .catch(async (err) => {
         console.error('canary error:', err);
         await cleanupAsync();

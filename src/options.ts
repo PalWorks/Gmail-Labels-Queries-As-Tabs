@@ -90,7 +90,6 @@ function navigateToSection(sectionId: SectionId): void {
         const el = document.getElementById(`section-${id}`);
         if (el) el.classList.toggle('hidden', id !== sectionId);
     });
-
 }
 
 function handleHashChange(): void {
@@ -866,7 +865,8 @@ function renderRulesList(tabs: Tab[], rules: Rule[]): void {
                         <span class="toggle-slider"></span>
                     </label>
                 </div>
-                ${action === 'moveToLabel'
+                ${
+                    action === 'moveToLabel'
                         ? `
                     <div class="rule-target-row" data-tab-id="${escapeHtml(tab.id)}-target">
                         <span class="label">\u21b3 Target label:</span>
@@ -874,7 +874,7 @@ function renderRulesList(tabs: Tab[], rules: Rule[]): void {
                     </div>
                 `
                         : ''
-                    }
+                }
             `;
             })
             .join('')}
@@ -1123,7 +1123,7 @@ function setupAccountSwitcher(): void {
             if (select.value !== newAccountId) return;
             console.error('Options: could not load the selected account', e);
             select.value = currentAccountId ?? '';
-            alert('That account\'s settings could not be loaded. Please try again.');
+            alert("That account's settings could not be loaded. Please try again.");
             return;
         }
         // A switch made while this account's settings were loading has the

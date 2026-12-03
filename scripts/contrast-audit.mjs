@@ -118,7 +118,9 @@ for (const theme of ['light', 'dark']) {
         const rows = await p.evaluate(AUDIT);
         const bad = rows.filter((r) => r.ratio !== null);
         failures += bad.length;
-        console.log(`${page}/${theme}: ${bad.length} below AA, ${rows.length - bad.length} gradient-backed (check by hand)`);
+        console.log(
+            `${page}/${theme}: ${bad.length} below AA, ${rows.length - bad.length} gradient-backed (check by hand)`
+        );
         bad.forEach((r) => console.log(`   ${r.ratio} (needs ${r.need}) ${r.sel} ${r.fg} on ${r.bg} "${r.text}"`));
         await p.close();
     }

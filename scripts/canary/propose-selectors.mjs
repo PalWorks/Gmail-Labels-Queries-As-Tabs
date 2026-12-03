@@ -57,7 +57,8 @@ export function validateProposal(proposal) {
     }
     for (const [key, value] of Object.entries(selectors)) {
         if (!(key in ALLOWED)) problems.push(`${key} is not a selector this script may change`);
-        else if (typeof value !== 'string' || !ALLOWED[key].test(value)) problems.push(`${key}: ${JSON.stringify(value)} is not a plain class selector`);
+        else if (typeof value !== 'string' || !ALLOWED[key].test(value))
+            problems.push(`${key}: ${JSON.stringify(value)} is not a plain class selector`);
     }
     return problems;
 }
@@ -80,7 +81,11 @@ export function applyProposal(source, selectors) {
 
 /** One branch per distinct proposal, so a persisting drift opens one PR, not one a day. */
 export function branchFor(selectors) {
-    const canonical = JSON.stringify(Object.keys(selectors).sort().map((k) => [k, selectors[k]]));
+    const canonical = JSON.stringify(
+        Object.keys(selectors)
+            .sort()
+            .map((k) => [k, selectors[k]])
+    );
     return `canary/sender-selectors-${crypto.createHash('sha256').update(canonical).digest('hex').slice(0, 10)}`;
 }
 
@@ -99,7 +104,20 @@ function openPullRequest(branch, proposal, detail) {
     ].join('\n');
     return execFileSync(
         'gh',
-        ['pr', 'create', '--repo', REMOTE_REPO, '--base', 'main', '--head', branch, '--title', 'Refresh sender icon fallbacks (drift canary)', '--body', body],
+        [
+            'pr',
+            'create',
+            '--repo',
+            REMOTE_REPO,
+            '--base',
+            'main',
+            '--head',
+            branch,
+            '--title',
+            'Refresh sender icon fallbacks (drift canary)',
+            '--body',
+            body,
+        ],
         { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
     ).trim();
 }
@@ -136,7 +154,20 @@ async function main() {
         try {
             existing = execFileSync(
                 'gh',
-                ['pr', 'list', '--repo', REMOTE_REPO, '--head', branch, '--state', 'all', '--json', 'url,state', '--limit', '1'],
+                [
+                    'pr',
+                    'list',
+                    '--repo',
+                    REMOTE_REPO,
+                    '--head',
+                    branch,
+                    '--state',
+                    'all',
+                    '--json',
+                    'url,state',
+                    '--limit',
+                    '1',
+                ],
                 { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
             );
         } catch {
@@ -210,9 +241,19 @@ async function main() {
             return code;
         }
 
-        const values = Object.entries(proposal.selectors).map(([k, v]) => `${k} = '${v}'`).join(', ');
+        const values = Object.entries(proposal.selectors)
+            .map(([k, v]) => `${k} = '${v}'`)
+            .join(', ');
         git(['add', REGISTRY], tree);
-        git(['commit', '--quiet', '-m', `fix(selectors): refresh sender icon fallbacks from the drift canary\n\n${values}`], tree);
+        git(
+            [
+                'commit',
+                '--quiet',
+                '-m',
+                `fix(selectors): refresh sender icon fallbacks from the drift canary\n\n${values}`,
+            ],
+            tree
+        );
         git(['push', '--quiet', '-u', 'origin', branch], tree);
         // Pushed: if opening the pull request fails now, the next run finds
         // the branch on origin and opens it then (see above).

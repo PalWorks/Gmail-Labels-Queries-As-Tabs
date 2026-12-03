@@ -55,6 +55,7 @@ describe('palette integrity', () => {
 describe('every token is drawn', () => {
     test.each(['src/ui/toolbar.css', 'src/options.css'])('%s gives every token an accent', (file) => {
         const css = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-        for (const c of TAB_COLORS) expect(css).toMatch(new RegExp(`\\.tab-color-${c} \\{ --tab-accent: #[0-9a-f]{6}; \\}`));
+        for (const c of TAB_COLORS)
+            expect(css).toMatch(new RegExp(`\\.tab-color-${c} \\{ --tab-accent: #[0-9a-f]{6}; \\}`));
     });
 });

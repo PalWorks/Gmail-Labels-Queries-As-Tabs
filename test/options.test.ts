@@ -21,8 +21,12 @@ import { flush } from './helpers/async';
 
 const mockGetSettings = jest.fn();
 const mockSaveSettings = jest.fn().mockResolvedValue(undefined);
-const mockSavePreferences = jest.fn().mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
-const mockPatchRule = jest.fn().mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
+const mockSavePreferences = jest
+    .fn()
+    .mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
+const mockPatchRule = jest
+    .fn()
+    .mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
 const mockGetAllAccounts = jest.fn();
 const mockGetGlobalTheme = jest.fn().mockResolvedValue('system');
 const mockSetGlobalTheme = jest.fn().mockResolvedValue(undefined);
@@ -92,9 +96,13 @@ jest.mock('../src/modules/state', () => {
     return {
         state: s,
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 
@@ -438,9 +446,7 @@ describe('account switching', () => {
             theme: 'dark' as const,
             tabs: [{ id: '3', title: 'Projects', value: 'Projects', type: 'label' as const }],
         };
-        mockGetSettings
-            .mockResolvedValueOnce({ ...DEFAULT_SETTINGS })
-            .mockResolvedValueOnce(personalSettings);
+        mockGetSettings.mockResolvedValueOnce({ ...DEFAULT_SETTINGS }).mockResolvedValueOnce(personalSettings);
 
         buildOptionsDOM();
         await loadOptionsPage();
@@ -453,7 +459,7 @@ describe('account switching', () => {
         expect(mockGetSettings).toHaveBeenCalledWith('personal@gmail.com');
     });
 
-    test("a slow account load does not draw over a later switch", async () => {
+    test('a slow account load does not draw over a later switch', async () => {
         mockGetAllAccounts.mockResolvedValue(['a@gmail.com', 'b@gmail.com', 'c@gmail.com']);
         buildOptionsDOM();
         await loadOptionsPage();
@@ -966,7 +972,12 @@ describe('rule edits', () => {
         await flush();
 
         const calls = mockPatchRule.mock.calls;
-        expect(calls).toContainEqual(['user@gmail.com', 'news', { daysOld: 14 }, expect.objectContaining({ tabId: 'news' })]);
+        expect(calls).toContainEqual([
+            'user@gmail.com',
+            'news',
+            { daysOld: 14 },
+            expect.objectContaining({ tabId: 'news' }),
+        ]);
         expect(calls).toContainEqual([
             'user@gmail.com',
             'news',
@@ -1151,7 +1162,7 @@ describe('following storage changes', () => {
         expect(mockGetSettings.mock.calls.length).toBeGreaterThan(readsBefore);
     });
 
-    test('an identical change, such as this page\'s own write, does not redraw', async () => {
+    test("an identical change, such as this page's own write, does not redraw", async () => {
         mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, rev: 7 });
         buildOptionsDOM();
         await loadOptionsPage();

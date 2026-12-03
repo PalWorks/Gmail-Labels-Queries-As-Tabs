@@ -32,9 +32,13 @@ jest.mock('../../src/modules/state', () => {
         state: s,
         MODAL_ID: 'gmail-tabs-settings-modal',
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 
@@ -67,7 +71,7 @@ describe('showPinModal', () => {
 
     it('should show alert if hash is #inbox', () => {
         window.location.hash = '#inbox';
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showPinModal();
 
@@ -78,7 +82,7 @@ describe('showPinModal', () => {
 
     it('should show alert if hash is empty', () => {
         window.location.hash = '';
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showPinModal();
 
@@ -167,12 +171,7 @@ describe('showPinModal', () => {
 
         await new Promise((resolve) => setTimeout(resolve, 10));
 
-        expect(addTab).toHaveBeenCalledWith(
-            'test@gmail.com',
-            expect.any(String),
-            '#label/Test',
-            'hash'
-        );
+        expect(addTab).toHaveBeenCalledWith('test@gmail.com', expect.any(String), '#label/Test', 'hash');
         expect(mockRenderTabs).toHaveBeenCalled();
     });
 

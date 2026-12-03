@@ -30,9 +30,13 @@ jest.mock('../../src/modules/state', () => {
         state: s,
         MODAL_ID: 'gmail-tabs-settings-modal',
         getAppSettings: () => s.currentSettings,
-        setAppSettings: (v: any) => { s.currentSettings = v; },
+        setAppSettings: (v: any) => {
+            s.currentSettings = v;
+        },
         getUserEmail: () => s.currentUserEmail,
-        setUserEmail: (v: any) => { s.currentUserEmail = v; },
+        setUserEmail: (v: any) => {
+            s.currentUserEmail = v;
+        },
     };
 });
 
@@ -133,7 +137,7 @@ describe('showImportModal', () => {
     });
 
     it('should alert when import clicked with empty textarea', () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showImportModal();
 
@@ -206,7 +210,7 @@ describe('exportSettings', () => {
         const originalEmail = stateModule.state.currentUserEmail;
         stateModule.state.currentUserEmail = null;
 
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => { });
+        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         await exportSettings();
 

@@ -99,14 +99,14 @@ describe('parseGmailJson', () => {
         expect(parseGmailJson('{"a":1}')).toEqual({ a: 1 });
     });
 
-    test('strips anti-hijacking prefix )]}\' followed by newline', () => {
-        const raw = ")]}'\n{\"inbox\":true}";
+    test("strips anti-hijacking prefix )]}' followed by newline", () => {
+        const raw = ')]}\'\n{"inbox":true}';
         expect(parseGmailJson(raw)).toEqual({ inbox: true });
     });
 
     test('parses array responses', () => {
-        const raw = ")]}'\n[[\"^i\", 5]]";
-        expect(parseGmailJson(raw)).toEqual([["^i", 5]]);
+        const raw = ')]}\'\n[["^i", 5]]';
+        expect(parseGmailJson(raw)).toEqual([['^i', 5]]);
     });
 
     test('returns null for invalid JSON', () => {
@@ -187,7 +187,14 @@ describe('isValidCount', () => {
 describe('findCounts count validation', () => {
     test('skips tuples with implausible counts', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts([['^i', 3.5], ['^t', -2], ['Work', 999999]], updates);
+        findCounts(
+            [
+                ['^i', 3.5],
+                ['^t', -2],
+                ['Work', 999999],
+            ],
+            updates
+        );
         expect(updates).toHaveLength(0);
     });
 });
@@ -195,14 +202,27 @@ describe('findCounts count validation', () => {
 describe('findCounts known-label filter', () => {
     test('accepts all valid labels when the known set is unset', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts([['^i', 3], ['Random', 9]], updates);
+        findCounts(
+            [
+                ['^i', 3],
+                ['Random', 9],
+            ],
+            updates
+        );
         expect(updates).toHaveLength(2);
     });
 
     test('reports only known labels when the set is populated', () => {
         setKnownLabels(['^i', 'Work']);
         const updates: UnreadUpdate[] = [];
-        findCounts([['^i', 3], ['Random', 9], ['Work', 2]], updates);
+        findCounts(
+            [
+                ['^i', 3],
+                ['Random', 9],
+                ['Work', 2],
+            ],
+            updates
+        );
         expect(updates).toContainEqual({ label: '^i', count: 3 });
         expect(updates).toContainEqual({ label: 'Work', count: 2 });
         expect(updates.find((u) => u.label === 'Random')).toBeUndefined();
@@ -219,26 +239,32 @@ describe('findCounts known-label filter', () => {
 describe('findCounts', () => {
     test('extracts label count tuples from flat array', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts([["^i", 3], ["^t", 1]], updates);
+        findCounts(
+            [
+                ['^i', 3],
+                ['^t', 1],
+            ],
+            updates
+        );
         expect(updates).toContainEqual({ label: '^i', count: 3 });
         expect(updates).toContainEqual({ label: '^t', count: 1 });
     });
 
     test('extracts counts from deeply nested arrays', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts([[[["Work", 2]]]], updates);
+        findCounts([[[['Work', 2]]]], updates);
         expect(updates).toContainEqual({ label: 'Work', count: 2 });
     });
 
     test('extracts counts from objects', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts({ data: { labels: ["^i", 5] } }, updates);
+        findCounts({ data: { labels: ['^i', 5] } }, updates);
         expect(updates).toContainEqual({ label: '^i', count: 5 });
     });
 
     test('skips tuples with invalid labels', () => {
         const updates: UnreadUpdate[] = [];
-        findCounts([["https://evil.com", 10]], updates);
+        findCounts([['https://evil.com', 10]], updates);
         expect(updates).toHaveLength(0);
     });
 
@@ -311,7 +337,7 @@ describe('processResponse flow', () => {
     }
 
     test('full pipeline: Gmail sync response with prefix', () => {
-        const raw = ")]}'\n[[\"^i\", 5], [\"custom-label\", 2]]";
+        const raw = ')]}\'\n[["^i", 5], ["custom-label", 2]]';
         const updates = processResponse(raw);
 
         expect(updates).toEqual([

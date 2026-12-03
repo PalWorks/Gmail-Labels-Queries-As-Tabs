@@ -98,10 +98,14 @@ async function installOverlay(page) {
         ptr.id = 'glt-ptr';
         ptr.style.left = '-50px';
         document.documentElement.append(cap, ptr);
-        addEventListener('mousemove', (e) => {
-            ptr.style.left = e.clientX + 'px';
-            ptr.style.top = e.clientY + 'px';
-        }, true);
+        addEventListener(
+            'mousemove',
+            (e) => {
+                ptr.style.left = e.clientX + 'px';
+                ptr.style.top = e.clientY + 'px';
+            },
+            true
+        );
         addEventListener('mousedown', () => ptr.classList.add('down'), true);
         addEventListener('mouseup', () => ptr.classList.remove('down'), true);
     });
@@ -151,7 +155,13 @@ async function scene(page, name, fn) {
             /* the session is closing */
         }
     });
-    await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 92, maxWidth: W, maxHeight: H, everyNthFrame: 1 });
+    await cdp.send('Page.startScreencast', {
+        format: 'jpeg',
+        quality: 92,
+        maxWidth: W,
+        maxHeight: H,
+        everyNthFrame: 1,
+    });
     const started = Date.now() / 1000;
     await fn();
     const ended = Date.now() / 1000;
@@ -169,12 +179,29 @@ async function scene(page, name, fn) {
     fs.writeFileSync(concat, list.join('\n') + `\nfile '${frames[frames.length - 1].file}'\n`);
     const clip = path.join(WORK, `clip-${String(clipIndex).padStart(2, '0')}.mp4`);
     execFileSync('ffmpeg', [
-        '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', concat,
-        '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=white,fps=30,format=yuv420p`,
-        '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', clip,
+        '-y',
+        '-loglevel',
+        'error',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        concat,
+        '-vf',
+        `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=white,fps=30,format=yuv420p`,
+        '-c:v',
+        'libx264',
+        '-preset',
+        'slow',
+        '-crf',
+        '18',
+        clip,
     ]);
     clips.push(clip);
-    console.log(`scene ${name}: ${frames.length} frames, ${(ended - started).toFixed(1)} s (lead ${lead.toFixed(2)} s)`);
+    console.log(
+        `scene ${name}: ${frames.length} frames, ${(ended - started).toFixed(1)} s (lead ${lead.toFixed(2)} s)`
+    );
 }
 
 const wait = (page, ms) => page.waitForTimeout(ms);
@@ -201,7 +228,8 @@ async function clickOn(page, locator, opts) {
 
 function cloneProfile(src, dst) {
     fs.mkdirSync(path.join(dst, 'Default', 'Network'), { recursive: true });
-    if (fs.existsSync(path.join(src, 'Local State'))) fs.copyFileSync(path.join(src, 'Local State'), path.join(dst, 'Local State'));
+    if (fs.existsSync(path.join(src, 'Local State')))
+        fs.copyFileSync(path.join(src, 'Local State'), path.join(dst, 'Local State'));
     for (const f of ['Cookies', 'Preferences', 'Secure Preferences', 'Web Data', 'Network Persistent State']) {
         const p = path.join(src, 'Default', f);
         if (fs.existsSync(p)) fs.copyFileSync(p, path.join(dst, 'Default', f));
@@ -225,19 +253,39 @@ const freePort = () =>
 
 cloneProfile(SRC, PROFILE);
 const port = await freePort();
-const proc = spawn('/usr/bin/google-chrome', [
-    '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${PROFILE}`, '--disable-sync',
-    '--no-first-run', '--no-default-browser-check', `--window-size=${W},${H}`, '--hide-scrollbars',
-    '--enable-unsafe-extension-debugging', '--force-device-scale-factor=1', 'about:blank',
-], { stdio: 'ignore' });
+const proc = spawn(
+    '/usr/bin/google-chrome',
+    [
+        '--headless=new',
+        `--remote-debugging-port=${port}`,
+        `--user-data-dir=${PROFILE}`,
+        '--disable-sync',
+        '--no-first-run',
+        '--no-default-browser-check',
+        `--window-size=${W},${H}`,
+        '--hide-scrollbars',
+        '--enable-unsafe-extension-debugging',
+        '--force-device-scale-factor=1',
+        'about:blank',
+    ],
+    { stdio: 'ignore' }
+);
 
 let cleaned = null;
 function cleanup() {
     // Once only: a Ctrl-C during the finally must not start a second pass.
     cleaned ??= (async () => {
-        try { proc.kill('SIGTERM'); } catch { /* gone */ }
+        try {
+            proc.kill('SIGTERM');
+        } catch {
+            /* gone */
+        }
         await new Promise((r) => setTimeout(r, 1500));
-        try { proc.kill('SIGKILL'); } catch { /* gone */ }
+        try {
+            proc.kill('SIGKILL');
+        } catch {
+            /* gone */
+        }
         // The copy holds the account's cookies: it never outlives the run.
         fs.rmSync(WORK, { recursive: true, force: true });
     })();
@@ -247,7 +295,10 @@ function cleanup() {
 // A finally does not run when the process is killed by a signal, and Ctrl-C
 // is the usual way a long recording is abandoned. Without these the profile
 // clone, cookies and all, would be left in the temporary directory.
-for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+for (const [signal, code] of [
+    ['SIGINT', 130],
+    ['SIGTERM', 143],
+]) {
     process.once(signal, () => {
         console.error(`\n${signal}: deleting the profile copy`);
         cleanup().finally(() => process.exit(code));
@@ -395,7 +446,14 @@ try {
     await scene(page, 'tour', async () => {
         const opt = await ctx.newPage();
         await opt.goto(`chrome-extension://${extId}/options.html`, { waitUntil: 'domcontentloaded' });
-        await opt.evaluate(() => new Promise((r) => chrome.tabs.query({ url: 'https://mail.google.com/*' }, (t) => chrome.tabs.sendMessage(t[t.length - 1].id, { action: 'SHOW_ONBOARDING' }, () => r()))));
+        await opt.evaluate(
+            () =>
+                new Promise((r) =>
+                    chrome.tabs.query({ url: 'https://mail.google.com/*' }, (t) =>
+                        chrome.tabs.sendMessage(t[t.length - 1].id, { action: 'SHOW_ONBOARDING' }, () => r())
+                    )
+                )
+        );
         await opt.close();
         await page.bringToFront();
         await page.waitForSelector('#gmail-labels-onboarding', { timeout: 10000 });
@@ -451,7 +509,22 @@ try {
     const list = path.join(WORK, 'clips.txt');
     fs.writeFileSync(list, order.map((c) => `file '${c}'`).join('\n') + '\n');
     const final = path.join(OUT, 'gmail-labels-as-tabs-demo-1080p.mp4');
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', '-movflags', '+faststart', final]);
+    execFileSync('ffmpeg', [
+        '-y',
+        '-loglevel',
+        'error',
+        '-f',
+        'concat',
+        '-safe',
+        '0',
+        '-i',
+        list,
+        '-c',
+        'copy',
+        '-movflags',
+        '+faststart',
+        final,
+    ]);
     console.log('wrote', final);
 } catch (err) {
     console.error('record-video failed:', err.message);
