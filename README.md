@@ -470,8 +470,9 @@ npx jest test/modals/
 | Rating ask | `ratingNudge.test.ts` | When it is due, "Not now" and "Don't ask again", malformed stored state, and other tabs following |
 | Drag & Drop | `dragdrop.test.ts` | Horizontal/vertical drag, reorder logic, edge cases |
 | Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation |
-| Theme | `theme.test.ts` | System/Light/Dark, Gmail dark mode detection, and the window where 'system' is still a guess |
+| Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
+| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, a selection left as it was, and every way it refuses (ambiguous selection, duplicate or missing label, no button) |
 | Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
 | Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only on opt-in, slow and blocked networks, the observer not looping |
@@ -490,7 +491,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 50 test files, 1183 test cases.**
+**Total: 51 test files, 1214 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -521,7 +522,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1183 tests across 50 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1214 tests across 51 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -730,7 +731,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1183 tests across 50 suites)
+npm test          # Jest (1214 tests across 51 suites)
 npm run build     # Verify production build
 ```
 

@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.9.0
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-03T07:25:35+00:00 (v1.10.0)
+**Last updated:** 2026-12-03T07:50:07+00:00 (v1.10.0)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -845,7 +845,7 @@ something, a single reading is worth nothing.
 
 ### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.10.0; 1183 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.10.0; 1214 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`.
 - [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included
       (2026-12-03).
@@ -861,6 +861,13 @@ something, a single reading is worth nothing.
       thread and back, no bar movement while idle; an advanced search pinned, added on the
       options page, and stored by 1.9.0, each opening the plain search; test tabs removed
       through the tab menu and the settings left as they were.
+- [x] Full live regression on the 1.10.0 build (2026-12-03T07:50:07+00:00) in the owner's browser with Hiver
+      (signed in), Mixmax and ClickUp: bar placement across nine Gmail views, Hiver's three
+      own views, a thread and back, one bar and no movement while idle; the options page shows
+      "Drop on a tab: Working"; an advanced search pinned and opened; tabs reordered in move
+      mode; drops from a search, Primary and Updates, repeat and refused drops; Gmail theme
+      previews Default, Dark and two photo themes. Test messages and tabs removed, settings
+      and Gmail's theme as they were.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 

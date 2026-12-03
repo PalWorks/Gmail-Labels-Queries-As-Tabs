@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
+Last updated: 2026-12-03T07:50:07+00:00 (v1.10.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1324,3 +1324,6 @@ Gmail's behaviour for its own button and is kept rather than second-guessed. Che
 account and deleted afterwards: a drop from a search, from Primary and from Updates; a repeat
 drop on a label the conversation already has; drops on a search tab and on the Inbox tab; an
 unselected row dragged while another was selected; and a press on the star dragged to a tab.
+Gmail does not start its drag on the first attempt after the page loads (measured three times
+in a row: no drag cursor on the first try, a drag on the second and third), so neither Gmail's
+sidebar nor a tab takes that first drop; that is Gmail's behaviour, and nothing is changed.
