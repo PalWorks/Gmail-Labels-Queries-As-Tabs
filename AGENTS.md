@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
+Last updated: 2026-12-03T09:32:28+00:00 (v1.10.0)
 
 ## What this project is
 
@@ -43,6 +43,10 @@ Orientation reading order for a new agent:
    [SECURITY.md](SECURITY.md), the in-extension privacy page and
    [STORE_LISTING.md](STORE_LISTING.md). The uninstall URL shipped undisclosed for four
    versions, which is why this is a gate and not a habit. See ADR-012 and ADR-014.
+   Pages and stylesheets count too: the options page loaded a font from
+   `fonts.googleapis.com` on every open until 1.10.0, which no guard read. A guard now fails
+   the build on any `<link>`, `<script>`, `<img>`, `url()` or `@import` pointing at another
+   origin under `src/` (ADR-038).
 2. **Escape user data for the language it lands in, not "for output".** Tab titles, label
    names, ids and imported config are user data, and this project writes them into four
    different languages: HTML, a JavaScript string literal, a JavaScript block comment, and
@@ -197,7 +201,7 @@ statement about the repository, not about a function:
 |---|---|
 | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | An unescaped value reaches `innerHTML` |
 | [test/contrast.test.ts](test/contrast.test.ts) | A palette value drops below AA, or a colour appears outside a stylesheet |
-| [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | A document contradicts the code, names a path that does not exist, omits a module, or a CSS rule outlives its component; an outbound host goes undisclosed; live documents disagree on the test count; anything links to the retired Pages site; a `website/` folder reappears; a workflow gains an automatic trigger; a module outside the selector registry hardcodes a Gmail class; the content script asks for a resource that is not web-accessible |
+| [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | An extension page or stylesheet loads anything from another origin (a web font did, until 1.10.0); a document contradicts the code, names a path that does not exist, omits a module, or a CSS rule outlives its component; an outbound host goes undisclosed; live documents disagree on the test count; anything links to the retired Pages site; a `website/` folder reappears; a workflow gains an automatic trigger; a module outside the selector registry hardcodes a Gmail class; the content script asks for a resource that is not web-accessible |
 | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | Generated Apps Script mis-escapes any of 1,000 hostile inputs |
 
 Four more exercise the drift canary's tooling as real processes, with stubs where a real

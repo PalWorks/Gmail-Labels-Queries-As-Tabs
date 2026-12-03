@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
+Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 
 ## Table of Contents
 
@@ -87,7 +87,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Toolbar menu** | Configure tabs, Show me around, All settings, Help & support, behind the extension icon |
 | **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode |
 | **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again". Its state stays on the device. See ADR-032 |
-| **Integration health** | Rows on the options page saying whether the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
+| **Integration health** | Rows on the options page saying whether the tab bar, the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
 | **Privacy First** | No background network requests, no telemetry; everything stays local. The one optional request is website icons, which you turn on yourself |
 | **Chromium browsers** | Tested in Chrome, Microsoft Edge, Opera and Chromium |
 
@@ -490,7 +490,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 51 test files, 1214 test cases.**
+**Total: 51 test files, 1243 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -521,7 +521,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1214 tests across 51 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1243 tests across 51 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -660,6 +660,7 @@ testing alongside Hiver, Mixmax and ClickUp.
 
 - Drag conversations onto a label tab to label them (ADR-037)
 - Photo themes: the bar follows Gmail's own text colour and lets Gmail's card show through (ADR-036)
+- A master audit before release, with its fixes: no web font from Google, one permission fewer, the tab bar's own health row, sturdier drops, contrast and focus fixes (ADR-038)
 
 - The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
 - A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
@@ -730,7 +731,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1214 tests across 51 suites)
+npm test          # Jest (1243 tests across 51 suites)
 npm run build     # Verify production build
 ```
 

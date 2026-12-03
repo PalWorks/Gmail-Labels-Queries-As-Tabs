@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T07:50:07+00:00 (v1.10.0)
+Last updated: 2026-12-03T09:31:08+00:00 (v1.10.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1329,3 +1329,42 @@ unselected row dragged while another was selected; and a press on the star dragg
 Gmail does not start its drag on the first attempt after the page loads (measured three times
 in a row: no drag cursor on the first try, a drag on the second and third), so neither Gmail's
 sidebar nor a tab takes that first drop; that is Gmail's behaviour, and nothing is changed.
+
+## ADR-038: What the 1.10.0 master audit fixed, and what it left as it is on purpose
+
+Decided 2026-12-03, before the 1.10.0 submission. Four specialist reviews (Gmail page runtime;
+in-Gmail features and dialogs; extension pages, storage and the relay; styles, markup,
+packaging and dead code), each verified against the code, then a live run in the owner's
+browser with Hiver, Mixmax and ClickUp signed in, slow-network reloads (400 ms and 2.5 s of
+latency), and the drift canary. Everything fixed is listed in CHANGELOG [1.10.0], "Found by a
+master audit".
+
+**Decisions that change how the code is shaped.**
+
+- **Styles injected into Gmail are scoped with zero added specificity.** Every generic class
+  rule in `toolbar.css` (`.modal-content`, `.primary-btn`, `.form-group` and the rest) is now
+  prefixed with `:where(.gmail-tabs-modal, .glt-ob-scrim)`. `:where` adds no specificity, so
+  the existing order of our own rules still decides between them; `:is` would have raised
+  every scoped rule above the overrides written after it.
+- **The page-world filter treats an empty label set as an answer**, and asks for the set when
+  it starts (`gmailTabs:interceptorReady`), because the content script's one broadcast could
+  reach nobody.
+- **A failed first load retries** after 2, 5, 15 and 60 seconds, and records
+  `tabBar: unavailable / no-settings` if it never succeeds; it never retries in an orphaned
+  copy or one that has stood down.
+- **A tug of war over the bar's place backs off**: more than six moves in three seconds and
+  the bar stays where it is for 30 seconds, recorded as `tabBar: degraded / contended`.
+- **One wording for a failed write**, in `storage.ts`, with a separate sentence for the
+  whole sync store being full, which removing tabs from one account may not fix.
+
+**Left as they are, on purpose.**
+
+| Finding | Why it stays |
+|---|---|
+| The CSS custom properties in `toolbar.css` (`--modal-bg`, `--primary-btn-bg` and so on) have generic names | Ours are set on `body.force-light` and `body.force-dark`, which outrank a `:root` value another extension might set; renaming them touches every stylesheet and the contrast guard for no observed conflict |
+| A page script can send this extension's page events | See SECURITY.md, "Found by the 1.10.0 audit": the page is not a trust boundary we can defend from inside it |
+| The legacy, pre-per-account migration can run in two tabs at once | Only an upgrade from before 1.2 with two Gmail accounts open at the same moment can trigger it, and the cost is one account receiving the other's old tabs, which it can remove |
+| The `downloads` permission could be replaced by a Blob download | It powers the export and the multi-account backup before uninstall, both working; the change is worth doing with its own testing, not in a release candidate |
+| The rating ask reads, then writes its record | The window is one storage round trip, and the worst case is the ask appearing once more after "Don't ask again" in another tab |
+| Drop on a tab from Gmail's split reading pane was not run live | Gmail's reading-pane setting could not be switched by automation without risking the account's settings; the logic follows the split-pane structure `senderIcons.ts` measured, and a unit test covers a drag from the second line |
+| The relay's line-break fix waits for a redeploy | The relay is deployed separately; the extension does not depend on it |

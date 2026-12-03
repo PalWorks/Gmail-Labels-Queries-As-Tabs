@@ -3,7 +3,7 @@
 Operational procedures for **Gmail Labels and Search Queries as Tabs**. Step-by-step
 recipes for building, testing, releasing, rolling back, and troubleshooting.
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 
 ## Local setup
 
@@ -59,6 +59,8 @@ Confirm `manifest.json` and `package.json` carry the same version.
    ```
    npm run package        # produces extension.zip from a clean build
    ```
+   It fails if the zip's `manifest.json` carries a version other than `package.json`'s, so a
+   stale zip left at the repository root cannot be uploaded by mistake (1.10.0).
 5. Re-read [STORE_LISTING.md](STORE_LISTING.md) and update the release notes, the version
    line and the pre-submission checklist. If permissions or outbound requests changed, the
    data-usage answers in the dashboard must change with them.
@@ -185,7 +187,9 @@ the menu than the extension waits means our item was correctly absent.
 
 | Symptom | Likely cause | Where to look |
 |---------|--------------|---------------|
-| Tab bar does not appear | Injection anchor not found or Gmail layout change | [src/content.ts](src/content.ts), [src/utils/selectors.ts](src/utils/selectors.ts) |
+| Tab bar does not appear | Gmail's toolbar (`.G-atb`, the only anchor since ADR-034) is not on screen, or settings could not be read | The options page's "Tab bar" row says which (`no-toolbar`, `no-settings`). Then [src/content.ts](src/content.ts), [src/utils/selectors.ts](src/utils/selectors.ts), and the canary's B1 |
+| Tab bar flickers or stays in an odd place next to another extension's strip | Another extension keeps moving its own element under Gmail's toolbar; the bar backs off for 30 s after six moves in three seconds | "Tab bar: Working: another extension keeps moving the tab bar" on the options page; [src/content.ts](src/content.ts) (`contendedForPlace`) |
+| Dropping a conversation on a tab does nothing | The tab is a search or a Gmail view (only label tabs take a drop), it was Gmail's first drag after the page loaded (Gmail does not start that one), another conversation was selected, or Gmail's menus changed | The options page's "Drop on a tab" row; the canary's D1; [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
 | Unread counts missing or different from Gmail's | Gmail's sidebar markup changed (`.TO` row, `.bsU` count; the canary's U1 says so), the label is hidden from the sidebar and its feed name is wrong, or a live XHR count was applied to a view the sidebar lists | [src/modules/unread.ts](src/modules/unread.ts) (`findSidebarLink`, `readSidebarCount`, `feedNameForLabel`), [src/utils/selectors.ts](src/utils/selectors.ts), [src/xhrInterceptor.ts](src/xhrInterceptor.ts) |
 | Settings open on the wrong account | The `?account=` in the options page address names an account not stored here, so it falls back to the first | [src/options.ts](src/options.ts) (`requestedAccount`), [src/background.ts](src/background.ts) (`openOptionsPage`) |
 | Theme not propagating across accounts | `storage.local` change listener not firing | [src/content.ts](src/content.ts), [src/utils/storage.ts](src/utils/storage.ts) |

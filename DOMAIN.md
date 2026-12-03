@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 
 ## The problem it solves
 
@@ -40,6 +40,12 @@ away, and it can automate routine cleanup of those labels.
 - **Rating ask.** One line at the end of the tab bar, after a week and 30 tab clicks on a
   device, asking for a rating on the Chrome Web Store. "Not now" waits 30 days, at most three
   times; "Rate it" and "Don't ask again" end it. See ADR-032.
+- **Drop on a tab.** Dragging conversations from Gmail's list onto a label tab gives them
+  that label, through Gmail's own "Move to" menu from the inbox itself and its "Labels" menu
+  everywhere else. Only tabs for user labels take a drop. See ADR-037.
+- **Integration health.** One verdict per Gmail-facing part (tab bar, label menu item, drop
+  on a tab, sender icons), stored on the device and shown on the options page, so a user on
+  a Gmail build the canary never sees can tell us what broke. See ADR-023 and ADR-038.
 - **Rule.** A per-tab automation instruction that becomes Google Apps Script. It targets
   a tab's label and applies an action to messages older than a threshold.
 - **Rule action.** One of `trash`, `archive`, `markRead`, `moveToLabel`. `moveToLabel`

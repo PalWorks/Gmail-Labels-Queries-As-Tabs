@@ -12,7 +12,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.10.0] - 2026-12-03
 
-_Updated 2026-12-03T07:25:35+00:00._
+_Updated 2026-12-03T09:31:08+00:00._
 
 ### Added
 
@@ -45,6 +45,55 @@ _Updated 2026-12-03T07:25:35+00:00._
   over a photo the bar lets Gmail's card show through. ADR-036.
 - **The bar follows a change of Gmail theme within seconds**, including one Gmail makes by
   rewriting a stylesheet in place, which went unnoticed before.
+- **Labels and headings are in sentence case throughout** ("Configure tabs", "Pin current
+  view", "Remove tab"), as the project's own convention asks. "Show as Tabs" in Gmail's label
+  menu keeps its name, which the store listing and website use for the feature.
+- **The feedback relay keeps line breaks in a message**, so numbered steps in a bug report
+  arrive as written (relay code; takes effect once the relay is redeployed).
+
+- **Found by a master audit before release** (2026-12-03: four specialist reviews of the whole
+  codebase, a live run with Hiver, Mixmax and ClickUp installed, and slow-network reloads), and
+  fixed:
+  - The options page loaded a web font from Google on every open, a request nobody had turned
+    on. It uses the system font now, and the build fails if any page or stylesheet loads from
+    another origin.
+  - Dropping on a tab: a conversation in the split reading pane, dragged by its second line,
+    is now found; nothing happens if the list was redrawn, the row now shows a different
+    conversation, or the view changed in the meantime; only Gmail's list toolbar is used, and
+    two matching buttons are refused; a tab typed in another case reaches its label; a second
+    drop made while the first is being applied waits its turn; and a label renamed since the
+    tab was made is no longer reported as a Gmail fault.
+  - Gmail's own "Labels" and "More" menus were taken for a label's menu, which could add
+    "Show as Tabs" there and record the label menu as broken. Seen live; fixed.
+  - The tab bar now reports its own health on the options page, backs off instead of fighting
+    another extension that keeps moving it, keeps a view tab lit while a conversation from it
+    is open, and lights a label tab whatever the case it was typed in.
+  - Badges for labels Gmail hides from its sidebar are counted again when mail moves, and get
+    another chance after a first count that timed out on a slow link.
+  - If loading settings fails for a moment, the tab bar tries again instead of staying empty,
+    and it no longer draws before its theme is known.
+  - A copy of the extension replaced by an update no longer redraws the bar from a leftover
+    listener.
+  - Labels containing "http" (`http-errors`) were stored as broken links; addresses outside
+    Gmail are now refused with a reason, and a pasted advanced search gets a readable title.
+  - Settings with a malformed tab entry no longer hang every page that reads them.
+  - Dark-theme red text, the selected theme button in dark, and the options page's red text in
+    light now meet WCAG AA; toggles and selects show keyboard focus; the drop line in the
+    options tab list shows where the tab will land; row buttons have spoken names and keep
+    focus after a change; the tour keeps focus when Back disappears.
+  - Styles injected into Gmail no longer reach other extensions' elements that share common
+    class names such as `.primary-btn`.
+  - Export reports a blocked download, import explains when no account is open yet, uninstall
+    ignores a double click, an all-space title is refused, pinning while a conversation is open
+    pins the view, and a quick click in Settings is not undone by a slow first read.
+  - A full Chrome sync store across all accounts has its own message, separate from one full
+    account.
+
+### Removed
+
+- **The `management` permission.** The "Uninstall extension" button uses
+  `chrome.management.uninstallSelf()`, which needs no permission, so the install prompt no
+  longer says the extension can manage your apps and extensions.
 
 ### Changed
 

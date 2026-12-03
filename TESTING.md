@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
+Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 
 ## Philosophy
 
@@ -44,7 +44,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 51 suites, 1214 tests as of v1.10.0.
+- 51 suites, 1243 tests as of v1.10.0.
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -93,6 +93,7 @@ test.
 | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | An unescaped value is interpolated into `innerHTML` anywhere in `src/` | 22 sites were reviewed by eye and pronounced fine; one was a stored XSS reachable from an imported backup |
 | [test/contrast.test.ts](test/contrast.test.ts) | A palette token drops below AA, or any colour literal appears in a `.ts` or `.html` file | Two failing colours shipped inside TypeScript template strings, invisible to guards that only read `.css` |
 | [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | A live document contradicts the code, names a path that does not exist, omits a module from CONTEXT_MAP, or a CSS rule outlives its component | Five documents once claimed a network behaviour the code had not had for months, including the rule an agent reads first |
+| ... also: an extension page or stylesheet under `src/` loads anything from another origin (`<link>`, `<script>`, `<img>`, `url()`, `@import`) | The options page loaded a web font from `fonts.googleapis.com` on every open until 1.10.0, and the host guard below only read the two scripts that make requests |
 | ... also: an outbound host in `background.ts` or `senderIcons.ts` is missing from SECURITY.md, the privacy page or STORE_LISTING | The uninstall URL opened a third-party form for four versions, disclosed nowhere. Sender icons made the content script a second place that can name a host |
 | ... also: live documents (AUDIT, ARCHITECTURE, TESTING, README, STORE_LISTING) disagree on the test count | Four of them stated four different totals inside one release, each correct when written |
 | ... also: anything links to the Pages site retired in v1.5.0, the shipped Help link names a route that does not exist, the listing names the wrong site, or a `website/` folder reappears | Two sites served two privacy policies, and the one the listing named was the stale one. See ADR-016 |

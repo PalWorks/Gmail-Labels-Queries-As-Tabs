@@ -2,7 +2,7 @@
 
 Security and privacy policy for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T09:30:26+00:00 (v1.10.0)
 
 ## Privacy promise
 
@@ -52,7 +52,8 @@ device only, and the Chrome Web Store reviews page opens only when the user clic
 
 v1.7.1 added a record of whether the "Show as Tabs" item is working, in
 `chrome.storage.local`, since 1.8.0 one key per component (`integrationHealth.labelMenu`,
-`integrationHealth.senderIcons`). It is worth being explicit about what it
+`integrationHealth.senderIcons`, and since 1.10.0 `integrationHealth.tabBar` and
+`integrationHealth.dropToTab`). It is worth being explicit about what it
 is not: it is written only when the verdict changes, it is read only by the options page,
 it holds a status, a reason and a timestamp, and **it is never transmitted**. The options
 page can copy a short diagnostic to the clipboard if you want to send one; where it goes
@@ -185,3 +186,27 @@ four versions because the copy step globbed a directory; CI now fails if `dist/i
 a file `manifest.json` does not name. Anything that is not loaded by a page or named by the
 manifest does not belong in the zip: it is bytes every user downloads and a reviewer has to
 account for.
+
+## Found by the 1.10.0 audit
+
+Added 2026-12-03T09:30:26+00:00.
+
+- **The options page loaded a web font from Google** (`fonts.googleapis.com`,
+  `fonts.gstatic.com`) on every open, a request nobody turned on and none of these documents
+  disclosed. Removed in 1.10.0; the page uses the system font. `test/repoConsistency.test.ts`
+  now fails the build if any extension page or stylesheet loads anything from another origin,
+  because the outbound-host guard read only the two scripts that make requests.
+- **The `management` permission is gone.** `chrome.management.uninstallSelf()`, the only call
+  that used it, needs no permission. The install prompt no longer says the extension can
+  manage apps and extensions.
+- **A script in the Gmail page can send this extension's page events** (`gmailTabs:standDown`,
+  `gmailTabs:rerender`, `gmailTabs:tourHandover`, `gmailTabs:interceptorReady`). The worst it can
+  do is hide the tab bar until Gmail is reloaded, or reopen the tour; it cannot read settings,
+  write them or reach the network, because none of those paths carry data the content script
+  acts on beyond a signal. Accepted: Gmail's own scripts and any other extension's injected
+  scripts already run with full control of that page, and a shared secret would have to live
+  where the old and new copies of the content script can both read it, which the page can too.
+- **Settings stored on the page's side are not trusted to be well formed.** A malformed tab or
+  rule entry is now dropped when settings are read, instead of hanging every surface that
+  waited on that account.
+

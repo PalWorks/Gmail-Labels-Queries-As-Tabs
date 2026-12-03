@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.9.0
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-03T07:50:07+00:00 (v1.10.0)
+**Last updated:** 2026-12-03T09:31:30+00:00 (v1.10.0)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -118,7 +118,7 @@ Gmail labels and searches as tabs above your inbox: one click per view, live unr
 
 ### 1.4 Description (detailed, 16,000 characters max)
 
-8,243 characters, counting each emoji as one; the dashboard may count some emoji as
+8,251 characters, counting each emoji as one; the dashboard may count some emoji as
 two, which still leaves about half the 16,000 allowed. Plain text: the store renders no
 markdown, so the structure is made of characters. Each section opens with a heavy rule
 (`━`) above and below an emoji heading, each feature starts with its own emoji, and each
@@ -147,6 +147,7 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 🔢 Live unread counts on every tab, the same numbers Gmail shows in its sidebar
 🎨 Twelve tab colors, so the views that matter stand out
 ↕️ Drag to reorder, across as many rows as you need
+📥 Drag emails onto a label tab to label them, with Gmail's own Undo
 🔄 Your tabs sync to every Chrome you sign into
 👤 Multi-account: each Gmail account keeps its own tabs, colors, order and rules
 🌓 Light, Dark and System themes, where System follows Gmail's own theme and not your desktop
@@ -179,7 +180,7 @@ Sender icons are off until you turn them on, and even then they draw a coloured 
 
 One page opens after you have already left: uninstalling opens a one-question page on our own website, so we can learn why. The link carries the extension version and nothing else, nothing is sent from the extension, and closing the tab answers nothing.
 
-🛡️ Four permissions, one use each. Storage saves your tabs. Downloads writes the backup file when you press Export. Management lets the Uninstall button inside Settings remove the extension cleanly. Scripting starts the extension in a Gmail tab you already had open, so installing or updating it does not make you reload Gmail by hand. All four work only on mail.google.com.
+🛡️ Three permissions, one use each. Storage saves your tabs. Downloads writes the backup file when you press Export. Scripting starts the extension in a Gmail tab you already had open, so installing or updating it does not make you reload Gmail by hand. All three work only on mail.google.com.
 
 ━━━━━━━━━━━━━━━━━━━━
 ❓ QUESTIONS PEOPLE ASK
@@ -402,7 +403,7 @@ without having to ask.
 https://palworks.github.io/Gmail-Labels-As-Tabs/privacy/
 ```
 
-This page states the storage model, both outbound paths in full, all four permissions, the
+This page states the storage model, both outbound paths in full, all three permissions (four until 1.10.0, which dropped `management`; update the page when 1.10.0 goes live), the
 Apps Script boundary, and separately that the marketing site itself runs Google Analytics
 and Microsoft Clarity while the extension runs neither.
 
@@ -505,9 +506,19 @@ month, so the results no longer shift between visits.
 Changed: the tab bar now takes the colour Gmail uses behind it, so in dark mode it matches
 Gmail's own dark theme instead of showing a slightly different grey, and over a photo theme
 it lets Gmail's own card show through.
+
+Changed: one fewer permission. The extension no longer asks to manage your apps and
+extensions; the uninstall button in Settings works without it.
+
+Fixed: many smaller things found in a full review before this release, including a font the
+settings page loaded from Google (it now uses your system font), tabs for labels whose
+names contain "http", badges for hidden labels that stopped updating, and keyboard focus
+and colour contrast in the dialogs.
 ```
 
-**No new permission, no new host and no new data usage answer.**
+**One permission fewer (`management`), no new host and no new data usage answer.** In the
+dashboard's Privacy tab, delete the `management` justification; Chrome will not ask existing
+users for anything, because removing a permission never prompts.
 
 ### Release notes for 1.9.0
 
@@ -758,8 +769,8 @@ actually type still resolves to the same entity. The repository directory is sti
 `Gmail-Labels-Queries-As-Tabs`, which is a URL rather than a name and is not worth
 breaking inbound links over.
 
-**2. Checkable numbers.** Models reproduce specifics far more readily than adjectives: 1082
-automated tests, four permissions, no request the user did not ask for, 30 days in Trash, five starter
+**2. Checkable numbers.** Models reproduce specifics far more readily than adjectives: more
+than twelve hundred automated tests, three permissions, no request the user did not ask for, 30 days in Trash, five starter
 templates, 1,280 by 800 screenshots. Every number in the listing is true and verifiable
 from the public repository, which is the point: a number that survives checking gets
 repeated.
@@ -841,8 +852,9 @@ something, a single reading is worth nothing.
 
 ### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.10.0; 1214 tests pass, serially too;
-      coverage thresholds met; lint has no errors; the build has no `console.log`.
+- [x] `manifest.json` and `package.json` both read 1.10.0; 1243 tests pass, serially too;
+      coverage thresholds met; lint has no errors; the build has no `console.log`; the
+      package step checks the zip's version.
 - [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included
       (2026-12-03).
 - [x] Advanced search links checked against live Gmail: the converted searches run as plain
@@ -864,7 +876,22 @@ something, a single reading is worth nothing.
       mode; drops from a search, Primary and Updates, repeat and refused drops; Gmail theme
       previews Default, Dark and two photo themes. Test messages and tabs removed, settings
       and Gmail's theme as they were.
+- [x] Master audit of the whole codebase (2026-12-03, ADR-038) and its fixes, then a live
+      regression on the audited build in the owner's browser with Hiver, Mixmax and ClickUp:
+      the options page made no outside request, `uninstallSelf` is available without the
+      `management` permission, all four health rows read Working after use, "Show as Tabs"
+      appears in a sidebar label's menu and not in Gmail's toolbar "Labels" menu, placement
+      across Gmail and Hiver views, a view tab lit inside an opened conversation, a drop on a
+      tab typed in another case, a drop from the inbox (moved, with Gmail's Undo). Slow-network
+      reloads at 400 ms and 2.5 s latency: the bar appeared within 2 s of Gmail's main view.
+      Drift canary PASS, B1 and D1 included. Test messages, tabs and settings restored.
+- [ ] Privacy tab: the `management` justification deleted. Description: paste section 1.4
+      again, which now says three permissions.
+- [ ] After approval: the website's privacy page lists three permissions, not four (website
+      repository), and its "Twelve colours" and version are current.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [ ] Optional, separate from the store: redeploy the feedback relay so messages keep their
+      line breaks (`cd worker && npx wrangler deploy`).
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 
 ### For 1.9.0, verified on 2026-11-26

@@ -1,6 +1,6 @@
 # Feedback worker
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 
 Relays the extension's in-product feedback form to email via Resend.
 
@@ -36,7 +36,10 @@ own Resend key and KV. Nothing here deploys or configures it.
 }
 ```
 
-It validates, rate limits per network, sends one email, and stores no message content.
+It validates, rate limits per network, sends one email, and stores no message content. The
+message keeps its line breaks (normalised, at most one blank line in a row) so steps in a bug
+report arrive as written; the subject stays on one line. That change (1.10.0 audit) takes
+effect on the next `npx wrangler deploy`.
 `GET /health` returns `{ ok: true }`.
 
 Protections: JSON only, a 16KB body cap checked twice (first against the declared

@@ -4,7 +4,8 @@
 > notes up to v1.8.1, kept as a record. It does not describe 1.9.0. For the codebase as it
 > is, read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTEXT_MAP.md](CONTEXT_MAP.md); for what
 > the full pre-release audit of 1.9.0 found and fixed, read [CHANGELOG.md](CHANGELOG.md)
-> under [1.9.0].
+> under [1.9.0]; for the 1.10.0 master audit, CHANGELOG [1.10.0] and ADR-038 in
+> [DECISIONS.md](DECISIONS.md).
 
 > **Version Analyzed:** 1.2.1 (Manifest V3)
 > **Stack:** TypeScript, esbuild, Chrome Extension APIs (no third-party library in the shipped bundle since InboxSDK was removed after v1.6.2; see section 7)

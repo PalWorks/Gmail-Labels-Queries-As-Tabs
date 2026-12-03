@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
+Last updated: 2026-12-03T09:30:26+00:00 (v1.10.0)
 
 ## Storage areas
 
@@ -17,7 +17,7 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | Global theme, key `globalTheme` | Browser-wide, per-window appearance; deliberately not device-synced so all accounts in one window match |
 | `chrome.storage.local` | Last theme Gmail was seen in, key `detectedGmailTheme` | The options page and the toolbar menu have no Gmail DOM to sample, so they read what the content script saw. Only ever written from a real reading, never from a guess |
 | `chrome.storage.local` | A pending first-run tour, key `pendingOnboarding` | Set on install, read and cleared by the first Gmail tab to finish initialising |
-| `chrome.storage.local` | Whether the Gmail integrations are working, one key per component: `integrationHealth.labelMenu`, `integrationHealth.senderIcons` | The options page has no Gmail DOM to test against, and the drift canary only ever sees one account in one A/B bucket. A Gmail tab records its verdict here; the options page shows it. Written only when the verdict changes, and never transmitted. Before v1.8.0 this was one shared object under `integrationHealth`, which is still read but no longer written |
+| `chrome.storage.local` | Whether the Gmail integrations are working, one key per component: `integrationHealth.tabBar`, `integrationHealth.labelMenu`, `integrationHealth.dropToTab`, `integrationHealth.senderIcons` | The options page has no Gmail DOM to test against, and the drift canary only ever sees one account in one A/B bucket. A Gmail tab records its verdict here; the options page shows it. Written only when the verdict changes, and never transmitted. Before v1.8.0 this was one shared object under `integrationHealth`, which is still read but no longer written |
 | `chrome.storage.local` | What Gmail called its inbox rows and subject containers the last time sender icons found them by ARIA, key `senderIconsLearned` | A fresher fallback than the one a release shipped with, for the day an ARIA attribute goes missing. Two class tokens and a timestamp, written only on change, never transmitted. See ADR-028 |
 | `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows }` | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
@@ -70,7 +70,9 @@ Three properties hold it in place:
 ```ts
 // One key per component, each written with a single set and no read first,
 // so two components recording at once cannot erase each other (ADR-023, as amended).
+'integrationHealth.tabBar' = ComponentHealth      // since 1.10.0
 'integrationHealth.labelMenu' = ComponentHealth
+'integrationHealth.dropToTab' = ComponentHealth   // since 1.10.0
 'integrationHealth.senderIcons' = ComponentHealth
 
 interface ComponentHealth {
@@ -82,6 +84,12 @@ interface ComponentHealth {
     | 'fallback-rows' | 'fallback-anchor' | 'fallback-sender' | 'favicon-unreachable'
     // sender icons: unavailable
     | 'no-sender' | 'no-anchor'
+    // tab bar (1.10.0): no Gmail toolbar to sit under; settings unreadable;
+    // degraded while another extension keeps moving it
+    | 'no-toolbar' | 'no-settings' | 'contended'
+    // drop on a tab (1.10.0): found Gmail's button only by its English name
+    // (degraded); could not tick the row; Gmail's menu did not close
+    | 'fallback-button' | 'no-checkbox' | 'menu-stuck'
     // any component: its own settings write failed (usually a full sync item)
     | 'write-failed',
   at: number   // epoch ms
