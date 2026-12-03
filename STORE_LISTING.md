@@ -493,7 +493,7 @@ published item sends the listing back to review, so they waited for a version su
 
 ## 5. Release notes for 1.9.1
 
-Paste this one when 1.9.1 is submitted. The 1.9.0 notes follow below.
+Paste this one when 1.9.1 is submitted. 1.9.0 is live; its notes follow below.
 
 ```
 Fixed: the tab bar stays at the top of your inbox. In some Gmail layouts it could end up
@@ -844,8 +844,8 @@ something, a single reading is worth nothing.
       (2026-12-03).
 - [x] Advanced search links checked against live Gmail: the converted searches run as plain
       searches with no form open (2026-12-03, ADR-035).
-- [ ] 1.9.0 approved and live, confirmed with `node scripts/cws-upload.mjs`, before 1.9.1 is
-      uploaded.
+- [x] 1.9.0 approved and live: PUBLISHED at 100%, nothing in review, read with
+      `node scripts/cws-upload.mjs` at 2026-12-03T04:49:55+00:00.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 

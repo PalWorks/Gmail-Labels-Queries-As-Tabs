@@ -639,7 +639,7 @@ save failures, a clean handover between two copies of the script).
 - Sender icons, off by default, with optional website icons (1.8.0)
 - Canary alerts in Google Chat, with proposed selector refreshes (1.8.0)
 
-### v1.9: Submitted 2026-11-26, resubmitted the same day with the audit fixes; in review
+### v1.9: Live (1.9.0, confirmed published 2026-12-03)
 
 Driven by the first user feedback: issue #1 and two messages through the in-product form.
 
@@ -651,7 +651,7 @@ Driven by the first user feedback: issue #1 and two messages through the in-prod
 - Everything a full pre-release audit found, fixed: one hash decoder, drag by tab id, unknown colours kept, page events validated, the phone layout, sentence-case labels
 - Licensed under AGPL-3.0 plus a commercial licence, from MIT
 
-### v1.9.1: Built 2026-12-03, waiting for 1.9.0 to be approved
+### v1.9.1: Built 2026-12-03, not yet submitted
 
 Driven by a user's screen recording and screenshot (2026-12-02).
 
