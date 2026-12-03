@@ -654,7 +654,8 @@ describe('matchBarToGmailSurface', () => {
     /** surface > wrapper (transparent) > bar, with controlled computed styles. */
     function setup(
         surface: { backgroundColor: string; backgroundImage?: string },
-        text: Record<string, string>
+        text: Record<string, string>,
+        bodyBackground = 'rgb(255, 255, 255)'
     ): HTMLElement {
         document.body.innerHTML = '';
         document.body.className = '';
@@ -668,7 +669,7 @@ describe('matchBarToGmailSurface', () => {
         const styles = new Map<Element, Partial<CSSStyleDeclaration>>([
             [surfaceEl, { backgroundColor: surface.backgroundColor, backgroundImage: surface.backgroundImage ?? 'none' }],
             [wrapper, { backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none' }],
-            [document.body, { backgroundColor: 'rgb(255, 255, 255)', backgroundImage: 'none' }],
+            [document.body, { backgroundColor: bodyBackground, backgroundImage: 'none' }],
         ]);
         window.getComputedStyle = jest.fn((el: Element) => {
             if (el === bar) return { getPropertyValue: (name: string) => text[name] ?? '' } as CSSStyleDeclaration;
@@ -705,8 +706,23 @@ describe('matchBarToGmailSurface', () => {
         expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
     });
 
-    test('keeps the token over a translucent surface', () => {
-        const bar = setup({ backgroundColor: 'rgba(31, 31, 31, 0.6)' }, DARK_TEXT);
+    // Gmail's own Dark theme, as measured on 2026-12-03: a translucent grey
+    // over a near-black body. The bar must take the blend, rgb(44, 44, 44),
+    // which is what the eye sees around it, not keep #202124.
+    test("blends Gmail's translucent dark surface over the layer beneath it", () => {
+        const bar = setup({ backgroundColor: 'rgba(51, 51, 51, 0.8)' }, DARK_TEXT, 'rgb(17, 17, 17)');
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(44, 44, 44)');
+    });
+
+    test('keeps the token when nothing opaque lies under a translucent surface', () => {
+        const bar = setup({ backgroundColor: 'rgba(31, 31, 31, 0.6)' }, DARK_TEXT, 'rgba(0, 0, 0, 0)');
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('keeps the token when the blend is too light for the text', () => {
+        const bar = setup({ backgroundColor: 'rgba(31, 31, 31, 0.6)' }, DARK_TEXT, 'rgb(255, 255, 255)');
         matchBarToGmailSurface(bar);
         expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
     });
@@ -717,5 +733,33 @@ describe('matchBarToGmailSurface', () => {
         document.body.classList.add(THEME_UNRESOLVED_CLASS);
         matchBarToGmailSurface(bar);
         expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+});
+
+describe('watchGmailTheme re-samples the bar when the user picked a theme', () => {
+    const realGetComputedStyle = window.getComputedStyle;
+    afterEach(() => {
+        window.getComputedStyle = realGetComputedStyle;
+        document.body.innerHTML = '';
+        document.body.className = '';
+    });
+
+    test('a Gmail theme change reaches the bar in forced dark mode, without re-applying the theme', () => {
+        document.body.className = 'force-dark';
+        const bar = document.createElement('div');
+        bar.className = 'gmail-tabs-bar';
+        document.body.appendChild(bar);
+        window.getComputedStyle = jest.fn((el: Element) => {
+            if (el === bar) return { getPropertyValue: () => '#9aa0a6' } as unknown as CSSStyleDeclaration;
+            if (el === document.body) return { backgroundColor: 'rgb(17, 17, 17)', backgroundImage: 'none' } as CSSStyleDeclaration;
+            return { backgroundColor: '', backgroundImage: 'none' } as CSSStyleDeclaration;
+        });
+
+        const stop = watchGmailTheme(() => 'dark');
+
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(17, 17, 17)');
+        // The user's choice stands: no switch to what Gmail shows.
+        expect(document.body.classList.contains('force-dark')).toBe(true);
+        stop();
     });
 });

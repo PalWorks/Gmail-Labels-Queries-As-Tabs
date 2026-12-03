@@ -188,9 +188,10 @@ function contrastRatio(a: { r: number; g: number; b: number }, b: { r: number; g
  * Only when that is safe. The tabs' text colours come from the stylesheet and
  * were checked against the token; a sampled colour is used only if every text
  * colour on the bar still reaches AA against it, which also rejects a surface
- * of the opposite lightness (a dark theme chosen over a light Gmail). An
- * ancestor with a background image or a translucent colour stops the search:
- * the colour behind the bar is then not one colour, and the token stays.
+ * of the opposite lightness (a dark theme chosen over a light Gmail). A
+ * translucent layer is blended over the layers beneath it; an ancestor with a
+ * background image stops the search, because the colour behind the bar is
+ * then not one colour, and the token stays.
  * While the theme is still a guess nothing is sampled, and the bar stays
  * transparent as before (ADR-020).
  */
@@ -198,19 +199,28 @@ export function matchBarToGmailSurface(bar: HTMLElement): void {
     bar.style.removeProperty('--gmail-tabs-bg');
     if (document.body.classList.contains(THEME_UNRESOLVED_CLASS)) return;
 
-    let surface: { r: number; g: number; b: number } | null = null;
-    let surfaceText = '';
+    // Gmail's own Dark theme paints rgba(51, 51, 51, 0.8) over rgb(17, 17, 17)
+    // (measured 2026-12-03), so a translucent layer is composited over the
+    // ones under it, down to the first opaque one. An image anywhere on the way
+    // means the colour behind the bar is not one colour.
+    const layers: Array<{ r: number; g: number; b: number; a: number }> = [];
     for (let el = bar.parentElement; el && el !== document.documentElement; el = el.parentElement) {
         const style = getComputedStyle(el);
         if (style.backgroundImage && style.backgroundImage !== 'none') return;
         if (isTransparent(style.backgroundColor)) continue;
         const parsed = parseColor(style.backgroundColor);
-        if (!parsed || parsed.a < 1) return;
-        surface = parsed;
-        surfaceText = style.backgroundColor;
-        break;
+        if (!parsed) return;
+        layers.push(parsed);
+        if (parsed.a >= 1) break;
     }
-    if (!surface) return;
+    if (layers.length === 0 || layers[layers.length - 1].a < 1) return;
+    const surface = layers.reduceRight((under, over) => ({
+        r: Math.round(over.r * over.a + under.r * (1 - over.a)),
+        g: Math.round(over.g * over.a + under.g * (1 - over.a)),
+        b: Math.round(over.b * over.a + under.b * (1 - over.a)),
+        a: 1,
+    }));
+    const surfaceText = `rgb(${surface.r}, ${surface.g}, ${surface.b})`;
 
     const barStyle = getComputedStyle(bar);
     for (const token of BAR_TEXT_TOKENS) {
@@ -347,13 +357,15 @@ export function watchGmailTheme(getCurrentTheme: () => ThemeMode): () => void {
 
     const check = (): void => {
         if (disposed) return;
-        if (getCurrentTheme() !== 'system') return;
         const detected = detectGmailTheme();
         if (!detected) return;
         everDetected = true;
         if (detected === lastResolved) return;
         lastResolved = detected;
-        applyTheme('system');
+        // A Gmail theme change moves the surface behind the bar even when the
+        // user picked the bar's theme, so the colour is sampled again either way.
+        if (getCurrentTheme() === 'system') applyTheme('system');
+        else rematchBar();
     };
 
     const timers = SETTLE_DELAYS_MS.map((ms) => setTimeout(check, ms));
