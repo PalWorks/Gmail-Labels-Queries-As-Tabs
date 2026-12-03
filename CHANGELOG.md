@@ -34,8 +34,10 @@ _Updated 2026-12-03T04:46:55+00:00._
   did not match Gmail's own dark theme). The bar's background was a fixed grey per theme,
   #202124 in dark, which is not the colour of Gmail's dark surfaces. It now copies the colour
   of the surface it sits on, but only when every text colour on the bar still reaches WCAG AA
-  against it; over a background image, a translucent surface, or a surface of the opposite
-  lightness, it keeps the fixed colour. ADR-036.
+  against it. Gmail's Dark theme is a translucent grey over near-black, so the layers are
+  blended into the one colour you see; over a background image, or a surface of the opposite
+  lightness, the bar keeps its fixed colour. Checked live against Gmail's Default and Dark
+  themes. ADR-036.
 
 ## [1.9.0] - 2026-11-26
 

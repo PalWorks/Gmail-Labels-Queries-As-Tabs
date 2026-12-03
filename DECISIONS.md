@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T04:55:31+00:00 (v1.9.1)
+Last updated: 2026-12-03T05:54:26+00:00 (v1.9.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1247,13 +1247,23 @@ alone. It runs when the bar is placed or moved and whenever the theme is applied
 token, by setting nothing, when:
 
 - the theme is still a guess (ADR-020: never paint a guess);
-- an ancestor has a background image, or a translucent colour, so the colour behind the bar
-  is not one colour;
+- an ancestor has a background image, so the colour behind the bar is not one colour. A
+  translucent layer is blended over the layers beneath it, down to the first opaque one:
+  Gmail's own Dark theme paints `rgba(51, 51, 51, 0.8)` over `rgb(17, 17, 17)`, which the eye
+  sees as `rgb(44, 44, 44)`, and the first build of this decision, which treated a translucent
+  layer like an image, kept #202124 there, the very mismatch that was reported;
 - any text colour that sits on the bar (`--gmail-tab-text`, `--gmail-add-btn-text`) would
   fall below WCAG AA, 4.5:1, against the sampled colour. This is also what keeps a dark
   theme chosen over a light Gmail on the dark token.
 
+The colour is sampled again when Gmail's own theme changes, also when the user picked the
+bar's theme, because Gmail's surface moves either way.
+
 **Consequences.** The contrast guard in `test/contrast.test.ts` cannot see a sampled colour,
-so the runtime check stands in for it, against the same tokens. Checked live on a light Gmail
-(the bar took Gmail's white); a Gmail dark theme was not available to test against without
-changing a real account's theme, so the dark case rests on unit tests until it is seen live.
+so the runtime check stands in for it, against the same tokens. Checked live on 2026-12-03
+with Hiver installed alongside: Gmail Default (the bar took white), Gmail Dark (the bar took
+`rgb(44, 44, 44)` and is seamless with Gmail's toolbar), switching Gmail between the two while
+the page stayed open, and each of the extension's three theme settings. Over a Gmail photo
+theme the bar keeps its token by design, and 'system' then reads the theme as dark although
+Gmail draws a light frosted card behind the toolbar: a dark slab on a light card. That
+predates this decision and is recorded for a later fix.

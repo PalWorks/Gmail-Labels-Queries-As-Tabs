@@ -841,7 +841,7 @@ something, a single reading is worth nothing.
 
 ### For 1.9.1
 
-- [x] `manifest.json` and `package.json` both read 1.9.1; 1180 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.9.1; 1183 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`.
 - [x] The drift canary passes against live Gmail with the 1.9.1 build, B1 included
       (2026-12-03).
@@ -850,7 +850,13 @@ something, a single reading is worth nothing.
 - [x] 1.9.0 approved and live: PUBLISHED at 100%, nothing in review, read with
       `node scripts/cws-upload.mjs` at 2026-12-03T04:49:55+00:00.
 - [x] The bar's colour checked against live Gmail in the light theme (it took Gmail's white).
-- [ ] The bar's colour seen against a Gmail dark theme (ADR-036 rests on unit tests for it).
+- [x] The bar's colour seen against Gmail's Dark theme, live, with Hiver installed: it takes
+      `rgb(44, 44, 44)`, seamless with Gmail's toolbar; also followed a Gmail theme switch
+      while the page stayed open (2026-12-03T05:54:26+00:00).
+- [x] End to end in the owner's browser on 2026-12-03: bar placement across ten views plus a
+      thread and back, no bar movement while idle; an advanced search pinned, added on the
+      options page, and stored by 1.9.0, each opening the plain search; test tabs removed
+      through the tab menu and the settings left as they were.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 

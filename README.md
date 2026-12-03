@@ -488,7 +488,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 50 test files, 1180 test cases.**
+**Total: 50 test files, 1183 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -519,7 +519,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1180 tests across 50 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1183 tests across 50 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -662,7 +662,7 @@ Driven by a user's screen recording and screenshot (2026-12-02).
 
 ### Planned
 
-- [ ] Drag emails onto a tab to label them (requested 2026-12-02; a Gmail drag over a tab can be detected, applying the label is still open: [.planning/SPIKE-drag-emails-to-tabs.md](.planning/SPIKE-drag-emails-to-tabs.md))
+- [ ] Drag emails onto a tab to label them (requested 2026-12-02; both halves proven in a live test, design and a canary check remain: [.planning/SPIKE-drag-emails-to-tabs.md](.planning/SPIKE-drag-emails-to-tabs.md))
 - [ ] Keyboard shortcuts for tab switching (<kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>, etc.)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
@@ -725,7 +725,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1180 tests across 50 suites)
+npm test          # Jest (1183 tests across 50 suites)
 npm run build     # Verify production build
 ```
 

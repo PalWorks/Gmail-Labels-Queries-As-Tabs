@@ -1,6 +1,6 @@
 # Spike: dragging emails onto a tab
 
-Last updated: 2026-12-03T04:58:38+00:00
+Last updated: 2026-12-03T05:54:42+00:00
 
 Requested 2026-12-02 in the uninstall survey (Brazil): "Faltou permitir mover/arrastar os
 emails para o Tab" (it lacked moving or dragging emails onto a tab).
@@ -17,12 +17,32 @@ a Gmail label, so no mail changed: 53 rows before and after, still on `#inbox`.
 | Question | Answer |
 |---|---|
 | Is Gmail's row drag HTML5 drag and drop? | No. Rows carry `draggable="false"` and no `dragstart`, `dragover` or `drop` fired anywhere. Gmail drives the drag from mouse events itself |
-| Can we tell a Gmail drag is in progress? | Yes. Gmail appends a proxy to `<body>` reading "Move 1 conversation", and sets a closed-hand cursor on `<body>` |
+| Can we tell a Gmail drag is in progress? | Yes. Gmail appends a proxy to `<body>` and sets a closed-hand cursor on `<body>`. The proxy's words change with the view ("Move 1 conversation" in the inbox, "Label 1 conversation" in a search) and with the language, so the cursor is the signal to use, not the text |
 | Does our tab see the pointer during the drag? | Yes: `mouseover`, `mouseenter` and `mousemove` reach it, so it can light up as a target |
-| Does our tab see the release? | Not on the tab: Gmail takes the `mouseup`. [Unverified] A capture-phase listener on `window` should see it first; not yet measured |
+| Does our tab see the release? | Not on the tab: Gmail takes the `mouseup`. A capture-phase listener on `window` does see it, with the pointer over the tab (measured 2026-12-03, second run) |
 | Does releasing over our tab do anything today? | No. Gmail treats it as a drop on nothing |
 
-## What is not known yet
+## Second run, 2026-12-03, in the owner's browser
+
+The owner's Chrome, with the 1.9.1 build and Hiver loaded, driven through CDP without taking
+focus. A throwaway message was mailed to the account for the test and deleted afterwards.
+
+**Table SP3: Applying the label with dispatched events**
+
+| Step | Event source | Result |
+|---|---|---|
+| Tick the conversation's checkbox | Dispatched `mousedown`, `mouseup`, `click` | Ticked |
+| Open the toolbar's "Labels" menu | Same | Opened, listing every label as a `menuitemcheckbox` |
+| Click "Bills/Finance" in it | Same | Gmail applied the label at once and closed the menu; a `label:bills-finance` search found the message |
+| The reverse, to clean up | Same | Label removed; the message then deleted |
+
+So the open question below is answered: a content script can apply a label through Gmail's
+own menu, with no API and no new host. What remains is design: whether a drop on a tab means
+"add this label" (the Labels menu) or "move here" (the "Move to" menu, which also takes the
+conversation out of the inbox, as a drop on Gmail's own sidebar does), and a canary check for
+the menu, which Gmail could change.
+
+## What was not known at the first run
 
 How to apply the label once the drop is detected. The extension has no Gmail API and must not
 gain a new host (AGENTS.md constraint 1), so it would have to drive Gmail's own "Move to" or
@@ -41,5 +61,7 @@ answering it means labelling a real message in a test account and then removing 
 | Treat the drop as "open this tab with the conversation selected" | No menu driving at all | Not what the user asked for |
 | Do not build it | Nothing to break | The request stays open |
 
-**Recommendation:** run the menu-driving test on a throwaway message in the canary account,
-with the owner's go-ahead, before any build work.
+**Recommendation (updated after the second run):** build it as "Move to", matching what a
+drop on Gmail's own sidebar does, for label tabs only (a search tab has no single label to
+apply), with Undo from Gmail's own snackbar, and a canary check that the Labels and Move to
+menus still list labels as `menuitemcheckbox` and `menuitem`.
