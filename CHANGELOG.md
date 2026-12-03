@@ -10,9 +10,21 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 - **The feedback worker counts delivered messages for the maintainer's ops dashboard** (2026-11-29T20:18:18+00:00). After a message is sent, it writes one key to the shared `palworks-feedback-log` KV namespace (binding `FEEDBACK_LOG`) naming the product (`gmail-tabs`), the category and the time; never the message, the reply address or the diagnostics. Best-effort, after the reply through `waitUntil`; keys expire after 400 days. Failed sends and honeypot hits are not counted. The extension is unchanged.
 
-## [1.9.1] - 2026-12-03
+## [1.10.0] - 2026-12-03
 
-_Updated 2026-12-03T04:46:55+00:00._
+_Updated 2026-12-03T07:25:35+00:00._
+
+### Added
+
+- **Drop conversations on a label tab to label them** (requested 2026-12-02). Drag one or
+  more conversations from the list onto a tab for a label and they get it, exactly as a drop
+  on the label in Gmail's sidebar would do: from the inbox they move there, elsewhere the
+  label is added. It works through Gmail's own "Move to" and "Labels" menus, found the same
+  way in every language, so Gmail shows its own confirmation and Undo. A tab lights up while
+  it can take the drop; search tabs and Gmail's own views do not. When the drop is ambiguous
+  (an unselected conversation dragged while others are selected, or two labels with the same
+  name) nothing changes. A new row on the options page says whether it is working, and the
+  drift canary checks Gmail's menus every day (D1). ADR-037.
 
 ### Fixed
 
@@ -27,6 +39,12 @@ _Updated 2026-12-03T04:46:55+00:00._
   date, so the results drifted between visits. The tab now opens the search the form ran,
   for tabs saved before this version too. "Date within 1 month" becomes "newer than 1 month",
   a window that moves with today. ADR-035.
+- **Photo themes** (found in live testing). Over a Gmail photo theme the 'System' setting
+  read the theme as dark, from the grey Gmail paints behind the photo, and drew a dark bar on
+  Gmail's light card. The theme is now read from the colour Gmail writes its own text in, and
+  over a photo the bar lets Gmail's card show through. ADR-036.
+- **The bar follows a change of Gmail theme within seconds**, including one Gmail makes by
+  rewriting a stylesheet in place, which went unnoticed before.
 
 ### Changed
 

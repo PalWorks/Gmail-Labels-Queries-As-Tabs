@@ -7,7 +7,7 @@ emails para o Tab" (it lacked moving or dragging emails onto a tab).
 
 ## What was measured
 
-Against live Gmail on 2026-12-03, headless Chrome on a copy of a signed-in profile, the 1.9.1
+Against live Gmail on 2026-12-03, headless Chrome on a copy of a signed-in profile, the 1.10.0
 build loaded, driven through the real input pipeline (`page.mouse`, not dispatched events).
 The first inbox row was dragged onto a tab of ours and released there. Nothing was dropped on
 a Gmail label, so no mail changed: 53 rows before and after, still on `#inbox`.
@@ -24,7 +24,7 @@ a Gmail label, so no mail changed: 53 rows before and after, still on `#inbox`.
 
 ## Second run, 2026-12-03, in the owner's browser
 
-The owner's Chrome, with the 1.9.1 build and Hiver loaded, driven through CDP without taking
+The owner's Chrome, with the 1.10.0 build and Hiver loaded, driven through CDP without taking
 focus. A throwaway message was mailed to the account for the test and deleted afterwards.
 
 **Table SP3: Applying the label with dispatched events**

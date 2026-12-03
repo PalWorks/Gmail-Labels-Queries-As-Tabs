@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs — Complete Repository Analysis
 
-Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
+Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 ## 1. High-Level Overview
 
@@ -57,6 +57,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── extensionContext.ts # ★ Is this content script still attached to the extension?
 │   │   ├── messages.ts        # Message names, in a leaf so they drag no code
 │   │   ├── labelMenu.ts       # "Show as Tabs" in Gmail's own label menu
+│   │   ├── dropToTab.ts       # Conversations dropped on a label tab get the label (ADR-037)
 │   │   ├── health.ts          # Per-component integration health, for the options page
 │   │   ├── handover.ts        # A second copy of the content script arriving, the first standing down
 │   │   ├── onboarding/        # ★ The tour: one wizard, two hosts
@@ -309,6 +310,7 @@ promise-form `sendMessage` never settles, which is how a stale worker can hang a
 ```
 content.ts ──imports──▶ storage.ts
 content.ts ──imports──▶ modules/labelMenu.ts ──imports──▶ modules/health.ts
+content.ts ──imports──▶ modules/dropToTab.ts ──imports──▶ modules/health.ts, utils/selectors.ts, utils/gmailHash.ts
 content.ts ──imports──▶ modules/senderIcons.ts ──imports──▶ modules/health.ts, utils/domain.ts, utils/selectors.ts
 xhrInterceptor.ts ──(standalone, no imports)──
 welcome.ts ──(standalone, uses chrome.* APIs)──
@@ -422,11 +424,12 @@ The marketing site is not in this repository. It lives in [PalWorks/Gmail-Labels
 
 | Issue | Impact | Location |
 |---|---|---|
-| **Gmail theme detection is heuristic** | Reads painted background colors; a Gmail redesign could defeat it, falling back to the OS preference. Since 1.6.2 that fallback is marked rather than painted, so a wrong guess shows as no background rather than the wrong one, and is committed only once the settle ladder gives up. Since 1.9.1 the bar also copies the colour Gmail paints behind it, only where every text colour on it still reaches AA (ADR-036) | `src/modules/theme.ts` |
+| **Gmail theme detection is heuristic** | Reads painted background colors; a Gmail redesign could defeat it, falling back to the OS preference. Since 1.6.2 that fallback is marked rather than painted, so a wrong guess shows as no background rather than the wrong one, and is committed only once the settle ladder gives up. Since 1.10.0 the bar also copies the colour Gmail paints behind it, only where every text colour on it still reaches AA (ADR-036) | `src/modules/theme.ts` |
 | **The first-frame theme is a cache, and one writer cannot reach it** | `localStorage` is per-origin, so the Gmail content script cannot update it. Change the theme in the in-Gmail modal and the next extension page can open in the previous theme for one frame. Costs a frame, never a final state | `src/modules/themeMirror.ts` |
 | **Hardcoded selectors** | `.G-atb`, `.nH`, the sidebar's `.TO`, `.aim` and `.bsU` that unread badges copy from (ADR-030), and the sender icon fallbacks `tr.zA` and `.xT`, are Gmail's obfuscated class names and can change. They are confined to `src/utils/selectors.ts` by a guard. `labelMenu.ts` uses none of them: it finds elements by ARIA role and clones one to inherit Gmail's own classes. `senderIcons.ts` uses its two only after ARIA fails. See ADR-022 | `src/utils/selectors.ts` |
 | **The label menu depends on structure Gmail owns** | ARIA roles on Gmail's menu and a readable label name. If either goes, the item does not appear and Gmail is untouched, which is the designed behaviour rather than a fault. Watched daily by `scripts/canary/`, and reported per user by the options page's integration row. See ADR-023 | `src/modules/labelMenu.ts` |
 | **Sender icons depend on structure Gmail owns** | `tr[role="row"]` rows, an `email` attribute on the sender, and a `[role="link"]` around the subject. Each has a fallback (a class learned at runtime, the two registry fallbacks, `data-hovercard-id`, the sender's own cell), a fallback that held is recorded as `degraded`, and the canary checks the chain daily and proposes a new fallback value when one rots. Website icons come from an undocumented Google endpoint, so a second provider stands behind it and the badge is always drawn first. See ADR-027 and ADR-028 | `src/modules/senderIcons.ts` |
+| **Drop on a tab depends on Gmail's menus** | Gmail's "Move to" and "Labels" buttons, found by the `jslog` ids Gmail logs for them, and menus that list labels by `title`. Driven with dispatched events, which Gmail answers today. If any of it goes, nothing changes and the options page row says why. Watched daily by the canary's D1. See ADR-037 | `src/modules/dropToTab.ts` |
 | **The item's highlight depends on Gmail's own handler** | Gmail lights up a hovered item by adding a class from `jsaction`, not by a `:hover` rule, so the class is learned at runtime and applied to our item. If it cannot be learned, the item paints a translucent wash read from the menu's own background instead, so it always reacts. See ADR-024 | `src/modules/labelMenu.ts` |
 | **An orphaned copy of the content script keeps running after an update** | Chrome leaves it in the page with its `chrome.*` calls dead. The new copy announces itself on a DOM event and the old one stands down, but a copy from before 1.7.3 cannot hear that announcement. Measured on the real 1.7.2 upgrade: one tab bar, populated, and one menu item, not two. It is gone the moment that tab is reloaded. See ADR-025 | `src/modules/handover.ts` |
 | **No error boundary** | If init throws, the bar silently does not appear; failures are logged, not surfaced | `src/content.ts` |

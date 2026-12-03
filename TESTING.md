@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
+Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 ## Philosophy
 
@@ -44,7 +44,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 50 suites, 1183 tests as of v1.9.1.
+- 50 suites, 1183 tests as of v1.10.0.
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and

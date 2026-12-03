@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.9.0
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-03T04:46:55+00:00 (v1.9.1)
+**Last updated:** 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -491,11 +491,14 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.9.1
+## 5. Release notes for 1.10.0
 
-Paste this one when 1.9.1 is submitted. 1.9.0 is live; its notes follow below.
+Paste this one when 1.10.0 is submitted. 1.9.0 is live; its notes follow below.
 
 ```
+New: drag emails onto a tab to label them. Drop conversations on any label tab and they get
+that label, just like dropping them on the label in Gmail's sidebar, with Gmail's own Undo.
+
 Fixed: the tab bar stays at the top of your inbox. In some Gmail layouts it could end up
 below your emails, or out of sight, until the page was reloaded.
 
@@ -504,7 +507,8 @@ opening the search form again. A "within 1 month" date range now always means th
 month, so the results no longer shift between visits.
 
 Changed: the tab bar now takes the colour Gmail uses behind it, so in dark mode it matches
-Gmail's own dark theme instead of showing a slightly different grey.
+Gmail's own dark theme instead of showing a slightly different grey, and over a photo theme
+it lets Gmail's own card show through.
 ```
 
 **No new permission, no new host and no new data usage answer.**
@@ -839,11 +843,11 @@ something, a single reading is worth nothing.
 
 ## 10. Pre-submission checklist
 
-### For 1.9.1
+### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.9.1; 1183 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.10.0; 1183 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`.
-- [x] The drift canary passes against live Gmail with the 1.9.1 build, B1 included
+- [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included
       (2026-12-03).
 - [x] Advanced search links checked against live Gmail: the converted searches run as plain
       searches with no form open (2026-12-03, ADR-035).

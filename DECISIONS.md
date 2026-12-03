@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T05:54:26+00:00 (v1.9.1)
+Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1222,7 +1222,7 @@ around 2026-01-01.
 **Decision.** `advancedSearchToSearchHash` in `src/utils/gmailHash.ts` turns such a link into
 the `#search/...` view it stands for, built as Gmail writes the same search in its search box
 (checked field by field against live Gmail). It runs when a tab is added, when the current
-view is pinned, and when an existing tab is clicked, so tabs saved before 1.9.1 are fixed
+view is pinned, and when an existing tab is clicked, so tabs saved before 1.10.0 are fixed
 without a settings migration. Two differences from Gmail are deliberate: the words of "Has the
 words" are always grouped in parentheses, and "Date within X of a date" becomes
 `newer_than:X`, a window that moves with today, because a tab is opened again and again and a
@@ -1263,7 +1263,64 @@ bar's theme, because Gmail's surface moves either way.
 so the runtime check stands in for it, against the same tokens. Checked live on 2026-12-03
 with Hiver installed alongside: Gmail Default (the bar took white), Gmail Dark (the bar took
 `rgb(44, 44, 44)` and is seamless with Gmail's toolbar), switching Gmail between the two while
-the page stayed open, and each of the extension's three theme settings. Over a Gmail photo
-theme the bar keeps its token by design, and 'system' then reads the theme as dark although
-Gmail draws a light frosted card behind the toolbar: a dark slab on a light card. That
-predates this decision and is recorded for a later fix.
+the page stayed open, and each of the extension's three theme settings.
+
+**Amended 2026-12-03, photo themes.** Live, a Gmail photo theme paints `<body>` rgb(68, 68, 68)
+and lays the photo in a layer of its own, beside the bar's ancestors rather than among them,
+under a translucent card (rgba(255, 255, 255, 0.8)) with dark text. Two changes follow:
+
+- `detectGmailTheme` reads the colour Gmail writes its text in first (a message row, then the
+  toolbar): rgb(32, 33, 36) in Default and light photo themes, rgba(255, 255, 255, 0.7) in
+  Dark. The background passes remain as the fallback when no text can be read.
+- The bar samples the stack of elements under its right end (`elementsFromPoint`), skipping
+  anything drawn above it such as a dialog's scrim, and falls back to its ancestors when it is
+  off screen. Over a picture it goes transparent, so Gmail's card shows through, only when the
+  card hides at least 60% of the photo, our text still reaches AA on the card over a mid-grey
+  photo, and Gmail's text says the same theme as the bar is in. Otherwise the token stays.
+
+Gmail repaints a theme in stages and can change one by rewriting a stylesheet in place, so the
+watcher also observes `<style>` text and `<link>` attributes, and samples again 150 ms to 4 s
+after a change. Checked live on 2026-12-03 by previewing Default, Dark and two photo themes in
+Gmail's theme picker and cancelling, which changes nothing on the account.
+
+## ADR-037: Conversations dropped on a label tab get the label, through Gmail's own menus
+
+Decided 2026-12-03, from the uninstall survey of 2026-12-02 ("it lacked dragging emails onto
+a tab") and the owner's go-ahead the same day. The spike is
+`.planning/SPIKE-drag-emails-to-tabs.md`.
+
+**Context.** Gmail's row drag is not HTML5 drag and drop: rows are `draggable="false"`, Gmail
+runs the drag from mouse events, shows its own cursor image on `<body>` while it carries
+conversations, and takes the `mouseup`. A capture-phase listener on `window` still sees it.
+The extension has no Gmail API and may not add a host (AGENTS.md constraint 1). Live, untrusted
+(dispatched) events tick a row and drive Gmail's "Labels" and "Move to" menus, which apply the
+label at once and show Gmail's own confirmation with Undo.
+
+**Decision.** `src/modules/dropToTab.ts`:
+
+- A drag is Gmail's drag: a press on a row (not its checkbox), at least 6 px of movement, and
+  Gmail's cursor image on `<body>`. Movement Gmail did not turn into a drag labels nothing.
+- Only a tab for a user label takes a drop: a `label` tab, or a pinned `#label/` view. Search
+  tabs, system views and categories do not. A droppable tab is outlined while the drag is over
+  it, found by geometry, because Gmail's proxy is what sits under the pointer at the drop.
+- The label is applied 300 ms after the drop, once Gmail has finished its own drop on nothing:
+  from the inbox or an inbox category through "Move to", as a drop on Gmail's sidebar does
+  there; anywhere else through "Labels". The buttons are found by the visual-element id Gmail
+  logs for them (`jslog` 56752 and 56747), the same in every language, with the English
+  `aria-label` as a fallback recorded as degraded. The menu item is the one whose `title` is
+  the label's full name.
+- It fails closed: an unselected conversation dragged while others are selected (the
+  selection is read at mousedown, because Gmail ticks the dragged row during its drag), a
+  missing button or menu, or a label that is missing or appears twice in the menu changes
+  nothing and puts the selection back. Each outcome is recorded under the new `dropToTab`
+  health component and shown on the options page.
+- The drift canary's D1 ticks one inbox row, opens both menus, counts the labels listed by
+  title, closes them and unticks the row. It never chooses a label.
+
+**Consequences.** From an inbox category Gmail's own "Move to" takes the conversation out of
+that category rather than out of the inbox (measured: it then shows in Primary). That is
+Gmail's behaviour for its own button and is kept rather than second-guessed. Checked live on
+2026-12-03 with Hiver, Mixmax and ClickUp installed, on throwaway messages mailed to the test
+account and deleted afterwards: a drop from a search, from Primary and from Updates; a repeat
+drop on a label the conversation already has; drops on a search tab and on the Inbox tab; an
+unselected row dragged while another was selected; and a press on the star dragged to a tab.

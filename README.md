@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
+Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 ## Table of Contents
 
@@ -75,6 +75,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
+| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox) or "Labels" menu, so Gmail shows its own confirmation and Undo. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 |
 | **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed. See ADR-030 |
 | **Theme Support** | Light (default), Dark, and a System theme that follows **Gmail's own theme**, not the desktop's; browser-wide across all accounts. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
 | **Multi-Account** | Per-account tab configurations namespaced by email address. Settings opened from Gmail open on that Gmail account |
@@ -86,7 +87,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Toolbar menu** | Configure tabs, Show me around, All settings, Help & support, behind the extension icon |
 | **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode |
 | **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again". Its state stays on the device. See ADR-032 |
-| **Integration health** | Rows on the options page saying whether the Gmail menu item and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
+| **Integration health** | Rows on the options page saying whether the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
 | **Privacy First** | No background network requests, no telemetry; everything stays local. The one optional request is website icons, which you turn on yourself |
 | **Chromium browsers** | Tested in Chrome, Microsoft Edge, Opera and Chromium |
 
@@ -366,6 +367,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── theme.ts                  # Theme management & Gmail dark detection
 │   │   ├── themeMirror.ts            # The last painted theme, readable without yielding
 │   │   ├── labelMenu.ts              # "Show as Tabs" inside Gmail's own label menu
+│   │   ├── dropToTab.ts              # Conversations dropped on a label tab get the label
 │   │   ├── senderIcons.ts            # Sender chips in the inbox list (opt-in)
 │   │   ├── health.ts                 # Whether the Gmail integrations are working, locally
 │   │   ├── unread.ts                 # Unread count (Gmail's sidebar, then the Atom feed)
@@ -651,9 +653,13 @@ Driven by the first user feedback: issue #1 and two messages through the in-prod
 - Everything a full pre-release audit found, fixed: one hash decoder, drag by tab id, unknown colours kept, page events validated, the phone layout, sentence-case labels
 - Licensed under AGPL-3.0 plus a commercial licence, from MIT
 
-### v1.9.1: Built 2026-12-03, not yet submitted
+### v1.10.0: Built 2026-12-03, not yet submitted
 
-Driven by a user's screen recording and screenshot (2026-12-02).
+Driven by a user's screen recording and screenshot (2026-12-02), two feature requests, and live
+testing alongside Hiver, Mixmax and ClickUp.
+
+- Drag conversations onto a label tab to label them (ADR-037)
+- Photo themes: the bar follows Gmail's own text colour and lets Gmail's card show through (ADR-036)
 
 - The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
 - A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
@@ -662,7 +668,6 @@ Driven by a user's screen recording and screenshot (2026-12-02).
 
 ### Planned
 
-- [ ] Drag emails onto a tab to label them (requested 2026-12-02; both halves proven in a live test, design and a canary check remain: [.planning/SPIKE-drag-emails-to-tabs.md](.planning/SPIKE-drag-emails-to-tabs.md))
 - [ ] Keyboard shortcuts for tab switching (<kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>, etc.)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons

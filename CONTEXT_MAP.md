@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
+Last updated: 2026-12-03T07:25:35+00:00 (v1.10.0)
 
 ## Documentation index
 
@@ -78,6 +78,7 @@ Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 | Why an extension page opens in the right colour on its first frame | [src/modules/themeMirror.ts](src/modules/themeMirror.ts) |
 | Whether the Gmail integrations are working, and how a user reports that they are not | [src/modules/health.ts](src/modules/health.ts) |
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |
+| Conversations dropped on a label tab getting the label through Gmail's own menus (ADR-037) | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
 | Sender icons in the inbox list: ARIA first, a fallback behind every step, opt-in website icons | [src/modules/senderIcons.ts](src/modules/senderIcons.ts) |
 | From a sender's address to the organisation's domain (`email.mashreq.com` → `mashreq.com`) | [src/utils/domain.ts](src/utils/domain.ts) |
 | The script that stamps that theme before any content is parsed | [src/themeBoot.ts](src/themeBoot.ts) |
