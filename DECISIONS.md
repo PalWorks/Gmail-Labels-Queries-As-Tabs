@@ -1304,8 +1304,8 @@ label at once and show Gmail's own confirmation with Undo.
   tabs, system views and categories do not. A droppable tab is outlined while the drag is over
   it, found by geometry, because Gmail's proxy is what sits under the pointer at the drop.
 - The label is applied 300 ms after the drop, once Gmail has finished its own drop on nothing:
-  from the inbox or an inbox category through "Move to", as a drop on Gmail's sidebar does
-  there; anywhere else through "Labels". The buttons are found by the visual-element id Gmail
+  from the inbox itself through "Move to", as a drop on Gmail's sidebar does there;
+  anywhere else, the inbox's category tabs included, through "Labels". The buttons are found by the visual-element id Gmail
   logs for them (`jslog` 56752 and 56747), the same in every language, with the English
   `aria-label` as a fallback recorded as degraded. The menu item is the one whose `title` is
   the label's full name.
@@ -1317,9 +1317,11 @@ label at once and show Gmail's own confirmation with Undo.
 - The drift canary's D1 ticks one inbox row, opens both menus, counts the labels listed by
   title, closes them and unticks the row. It never chooses a label.
 
-**Consequences.** From an inbox category Gmail's own "Move to" takes the conversation out of
-that category rather than out of the inbox (measured: it then shows in Primary). That is
-Gmail's behaviour for its own button and is kept rather than second-guessed. Checked live on
+**Consequences.** From an inbox category tab Gmail's own "Move to" takes the conversation out
+of that category rather than out of the inbox (measured: it then showed in Primary). The first
+build kept that; the owner chose on 2026-12-03 to add the label there instead, which is the
+predictable result of dropping on a tab, and that is what ships ("Conversation added to
+'GastroDoxs'", the conversation staying in Updates, checked live). Checked live on
 2026-12-03 with Hiver, Mixmax and ClickUp installed, on throwaway messages mailed to the test
 account and deleted afterwards: a drop from a search, from Primary and from Updates; a repeat
 drop on a label the conversation already has; drops on a search tab and on the Inbox tab; an

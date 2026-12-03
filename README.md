@@ -75,7 +75,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
-| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox) or "Labels" menu, so Gmail shows its own confirmation and Undo. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 |
+| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox itself) or "Labels" menu (everywhere else, category tabs included), so Gmail shows its own confirmation and Undo. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 |
 | **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed. See ADR-030 |
 | **Theme Support** | Light (default), Dark, and a System theme that follows **Gmail's own theme**, not the desktop's; browser-wide across all accounts. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
 | **Multi-Account** | Per-account tab configurations namespaced by email address. Settings opened from Gmail open on that Gmail account |

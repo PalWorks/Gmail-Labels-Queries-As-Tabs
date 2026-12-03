@@ -13,8 +13,9 @@
  *
  * The label is applied through Gmail's own menus, the only route there is
  * without an API or a new host (AGENTS.md constraint 1): tick the dragged
- * conversation, open "Move to" (from the inbox, which is what a sidebar drop
- * does there) or "Labels" (anywhere else), and choose the label. Gmail then
+ * conversation, open "Move to" (from the inbox itself, which is what a
+ * sidebar drop does there) or "Labels" (anywhere else, inbox categories
+ * included), and choose the label. Gmail then
  * shows its own confirmation and its own Undo.
  *
  * It fails closed. If the dragged conversation is not selected while others
@@ -231,9 +232,17 @@ export async function applyLabelThroughGmail(
     return true;
 }
 
-/** Moving out of the inbox is what a drop on Gmail's own sidebar does there; elsewhere it labels. */
-function modeForView(hash: string): Mode {
-    return /^#(inbox|category\/)/.test(hash) ? 'move' : 'label';
+/**
+ * "Move to" from the inbox itself, which is what a drop on Gmail's own sidebar
+ * does there; "Labels" everywhere else. Including the inbox's category tabs
+ * (Updates, Promotions and the rest): there Gmail's "Move to" takes the
+ * conversation out of the category rather than out of the inbox, so it turned
+ * up in Primary (measured 2026-12-03), which nobody dropping it on a tab
+ * means. Adding the label is the predictable result. Decided by the owner on
+ * 2026-12-03.
+ */
+export function modeForView(hash: string): Mode {
+    return /^#inbox(\/|$)/.test(hash) ? 'move' : 'label';
 }
 
 function onMouseDown(e: MouseEvent): void {

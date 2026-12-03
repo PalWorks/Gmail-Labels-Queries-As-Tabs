@@ -18,8 +18,8 @@ _Updated 2026-12-03T07:25:35+00:00._
 
 - **Drop conversations on a label tab to label them** (requested 2026-12-02). Drag one or
   more conversations from the list onto a tab for a label and they get it, exactly as a drop
-  on the label in Gmail's sidebar would do: from the inbox they move there, elsewhere the
-  label is added. It works through Gmail's own "Move to" and "Labels" menus, found the same
+  on the label in Gmail's sidebar would do: from the inbox itself they move there; elsewhere,
+  the inbox's category tabs included, the label is added and they stay where they are. It works through Gmail's own "Move to" and "Labels" menus, found the same
   way in every language, so Gmail shows its own confirmation and Undo. A tab lights up while
   it can take the drop; search tabs and Gmail's own views do not. When the drop is ambiguous
   (an unselected conversation dragged while others are selected, or two labels with the same

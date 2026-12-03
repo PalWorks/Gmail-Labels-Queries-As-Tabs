@@ -17,7 +17,13 @@ jest.mock('../src/modules/health', () => ({
     recordIntegrationHealth: (...args: unknown[]) => mockRecord(...args),
 }));
 
-import { applyLabelThroughGmail, installDropToTab, labelForTab, DROP_TARGET_CLASS } from '../src/modules/dropToTab';
+import {
+    applyLabelThroughGmail,
+    installDropToTab,
+    labelForTab,
+    modeForView,
+    DROP_TARGET_CLASS,
+} from '../src/modules/dropToTab';
 
 const visibleRect = (top = 0, left = 0, width = 100, height = 20): DOMRect =>
     ({
@@ -157,6 +163,21 @@ describe('labelForTab', () => {
         ['hash', '#category/social'],
     ])('a %s tab for %s takes no drop', (type, value) => {
         expect(labelForTab(tab(type, value))).toBeNull();
+    });
+});
+
+describe('modeForView', () => {
+    test.each([
+        ['#inbox', 'move'],
+        ['#inbox/FMfcgzQbgClcJBgG', 'move'],
+        ['#category/updates', 'label'],
+        ['#category/promotions', 'label'],
+        ['#search/is%3Aunread', 'label'],
+        ['#label/Work', 'label'],
+        ['#starred', 'label'],
+        ['#inboxes', 'label'],
+    ])('%s uses %s', (hash, mode) => {
+        expect(modeForView(hash)).toBe(mode);
     });
 });
 
