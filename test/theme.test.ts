@@ -763,3 +763,100 @@ describe('watchGmailTheme re-samples the bar when the user picked a theme', () =
         stop();
     });
 });
+
+// ---------------------------------------------------------------------------
+// Photo themes (2026-12-03): Gmail's text decides the theme, and the stack
+// under the bar, not its ancestors, holds the photo.
+// ---------------------------------------------------------------------------
+
+describe('photo themes', () => {
+    const realGetComputedStyle = window.getComputedStyle;
+    const realElementsFromPoint = (document as any).elementsFromPoint;
+
+    type Style = Partial<CSSStyleDeclaration> & { getPropertyValue?: (n: string) => string };
+
+    function build(gmailText: string, theme: 'force-light' | 'force-dark') {
+        document.body.innerHTML = '';
+        document.body.className = theme;
+        const main = document.createElement('div');
+        main.setAttribute('role', 'main');
+        main.innerHTML = '<table><tbody><tr role="row"><td><span id="sender">Alice</span></td></tr></tbody></table>';
+        const bar = document.createElement('div');
+        bar.className = 'gmail-tabs-bar';
+        main.appendChild(bar);
+        document.body.appendChild(main);
+        bar.getBoundingClientRect = () =>
+            ({ top: 112, bottom: 177, left: 324, right: 1800, height: 65, width: 1476, x: 324, y: 112, toJSON: () => ({}) }) as DOMRect;
+        const styles = new Map<Element, Style>();
+        styles.set(document.getElementById('sender')!, { color: gmailText });
+        styles.set(document.body, { backgroundColor: 'rgb(68, 68, 68)', backgroundImage: 'none' });
+        const text = theme === 'force-dark' ? '#9aa0a6' : '#5f6368';
+        styles.set(bar, { getPropertyValue: (n: string) => (n.startsWith('--gmail-') ? text : '') });
+        window.getComputedStyle = jest.fn(
+            (el: Element) => (styles.get(el) ?? { backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none', color: '' }) as CSSStyleDeclaration
+        );
+        const layer = (bg: string, image = 'none'): HTMLElement => {
+            const el = document.createElement('div');
+            styles.set(el, { backgroundColor: bg, backgroundImage: image });
+            return el;
+        };
+        const stack = (...below: Element[]) => {
+            (document as any).elementsFromPoint = jest.fn(() => [bar, ...below]);
+        };
+        return { bar, layer, stack };
+    }
+
+    afterEach(() => {
+        window.getComputedStyle = realGetComputedStyle;
+        (document as any).elementsFromPoint = realElementsFromPoint;
+        document.body.innerHTML = '';
+        document.body.className = '';
+    });
+
+    test("Gmail's dark text means a light theme, whatever the body is painted", () => {
+        build('rgb(32, 33, 36)', 'force-light');
+        expect(detectGmailTheme()).toBe('light');
+    });
+
+    test("Gmail's light text means a dark theme", () => {
+        build('rgba(255, 255, 255, 0.7)', 'force-dark');
+        expect(detectGmailTheme()).toBe('dark');
+    });
+
+    test('over a photo with a light card, the bar lets the card show through', () => {
+        const { bar, layer, stack } = build('rgb(32, 33, 36)', 'force-light');
+        stack(layer('rgba(0, 0, 0, 0)'), layer('rgba(255, 255, 255, 0.8)'), layer('rgba(0, 0, 0, 0)', 'url("photo.jpg")'));
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('transparent');
+    });
+
+    test('keeps the token over a photo when the bar is in the other theme', () => {
+        const { bar, layer, stack } = build('rgb(32, 33, 36)', 'force-dark');
+        stack(layer('rgba(255, 255, 255, 0.8)'), layer('rgba(0, 0, 0, 0)', 'url("photo.jpg")'));
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('keeps the token over a photo with no card to speak of', () => {
+        const { bar, layer, stack } = build('rgb(32, 33, 36)', 'force-light');
+        stack(layer('rgba(255, 255, 255, 0.3)'), layer('rgba(0, 0, 0, 0)', 'url("photo.jpg")'));
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('blends the stack under the bar in the Dark theme', () => {
+        const { bar, layer, stack } = build('rgba(255, 255, 255, 0.7)', 'force-dark');
+        stack(layer('rgba(51, 51, 51, 0.8)'), layer('rgb(17, 17, 17)'));
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(44, 44, 44)');
+    });
+
+    test('ignores whatever sits on top of the bar, such as a dialog scrim', () => {
+        const { bar, layer } = build('rgb(32, 33, 36)', 'force-light');
+        const scrim = layer('rgba(0, 0, 0, 0.32)');
+        const white = layer('rgb(255, 255, 255)');
+        (document as any).elementsFromPoint = jest.fn(() => [scrim, bar, white]);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(255, 255, 255)');
+    });
+});
