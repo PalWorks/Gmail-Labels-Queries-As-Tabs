@@ -11,12 +11,12 @@ import { getUserEmail, setAppSettings } from '../state';
 import { getRenderCallback } from './index';
 import { guardModalAction } from './contextNotice';
 import { makeDialog } from './dialogA11y';
-import { decodeGmailHashSegment, hashTabTarget } from '../../utils/gmailHash';
+import { decodeGmailHashSegment, hashTabTarget, viewOfHash } from '../../utils/gmailHash';
 
 export function showPinModal(): void {
     // An advanced search is pinned as the search it ran, so the tab does not
     // reopen Gmail's search form (see advancedSearchToSearchHash).
-    const currentHash = hashTabTarget(window.location.hash);
+    const currentHash = hashTabTarget(viewOfHash(window.location.hash));
     if (!currentHash || currentHash === '#inbox') {
         alert('Cannot pin the Inbox. Navigate to a label or search first.');
         return;
@@ -40,7 +40,7 @@ export function showPinModal(): void {
     const header = document.createElement('div');
     header.className = 'modal-header';
     const h3 = document.createElement('h3');
-    h3.textContent = 'Pin Current View';
+    h3.textContent = 'Pin current view';
     const closeBtn = document.createElement('button');
     closeBtn.className = 'close-btn';
     closeBtn.textContent = '✕';
@@ -64,7 +64,7 @@ export function showPinModal(): void {
     const titleGroup = document.createElement('div');
     titleGroup.className = 'form-group';
     const titleLabel = document.createElement('label');
-    titleLabel.textContent = 'Tab Title:';
+    titleLabel.textContent = 'Tab title:';
     const titleInput = document.createElement('input');
     titleInput.type = 'text';
     titleInput.id = 'pin-title';
@@ -76,7 +76,7 @@ export function showPinModal(): void {
     const saveBtn = document.createElement('button');
     saveBtn.id = 'pin-save-btn';
     saveBtn.className = 'primary-btn';
-    saveBtn.textContent = 'Pin Tab';
+    saveBtn.textContent = 'Pin tab';
     actions.appendChild(saveBtn);
 
     body.append(hashGroup, titleGroup, actions);
@@ -102,8 +102,13 @@ export function showPinModal(): void {
     });
 
     saveBtn.addEventListener('click', () => {
-        const title = titleInput.value;
-        if (!title || !getUserEmail()) return;
+        // Storage trims the title, so an all-space title must be refused here,
+        // not saved as an empty one (1.10.0 audit).
+        const title = titleInput.value.trim();
+        if (!title || !getUserEmail()) {
+            titleInput.focus();
+            return;
+        }
 
         // The modal closes only once the tab is saved, so a failed write
         // leaves the title the user typed on screen, ready to retry.

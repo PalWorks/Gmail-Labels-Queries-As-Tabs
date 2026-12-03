@@ -189,8 +189,15 @@ describe('renderTabListItems', () => {
 
         renderTabListItems(container, dangerousTabs, cbs);
 
-        expect(container.innerHTML).not.toContain('<script>');
-        expect(container.innerHTML).toContain('&lt;script&gt;');
+        // No element was created from the title, it shows as text, and in an
+        // attribute it stays inside its quotes (the browser serialises `<`
+        // in an attribute value unescaped, which is not markup).
+        expect(container.querySelector('script')).toBeNull();
+        expect(container.querySelector('.tab-info-text')!.textContent).toContain('<script>alert("xss")</script>');
+        expect(container.querySelector('.remove-btn')!.getAttribute('aria-label')).toBe(
+            'Remove <script>alert("xss")</script>'
+        );
+        expect(container.querySelectorAll('button')).toHaveLength(1);
     });
 
     it('should not interpolate an unknown color token into the markup', () => {

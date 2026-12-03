@@ -3,7 +3,7 @@
 // never called: global fetch is replaced for each test.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buildEmail, ipKey } from '../src/index.ts';
+import worker, { buildEmail, cleanMessage, ipKey } from '../src/index.ts';
 
 function memoryKv() {
     const store = new Map<string, string>();
@@ -224,4 +224,13 @@ test('the counter never changes the reply: failing KV, no binding, failed send, 
     const refused = await worker.fetch(post(good), env({ FEEDBACK_LOG: log }));
     assert.equal(refused.status, 502);
     assert.equal(log.puts.length, 0);
+});
+
+test('a message keeps its line breaks, and the subject stays on one line (1.10.0 audit)', () => {
+    const raw = 'Steps:\r\n1. Open Gmail\r\n2.   Click a tab\n\n\n\nThen it breaks\u0007';
+    const message = cleanMessage(raw, 1000);
+    assert.equal(message, 'Steps:\n1. Open Gmail\n2. Click a tab\n\nThen it breaks');
+    const { subject, html } = buildEmail({ category: 'bug', message, replyTo: '', diagnostics: {} } as never);
+    assert.ok(!/[\r\n]/.test(subject));
+    assert.ok(html.includes('1. Open Gmail\n2. Click a tab'));
 });

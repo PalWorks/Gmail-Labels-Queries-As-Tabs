@@ -29,7 +29,7 @@ export function showDeleteModal(tab: Tab): void {
 
     const h3 = document.createElement('h3');
     h3.style.cssText = 'margin: 16px 0 8px 0; font-size: 20px; font-weight: 500;';
-    h3.textContent = 'Remove Tab?';
+    h3.textContent = 'Remove tab?';
 
     const p = document.createElement('p');
     p.style.cssText = 'color: var(--gmail-tab-text); margin-bottom: 24px; font-size: 14px; line-height: 1.5;';

@@ -213,14 +213,21 @@ function isValidCount(count: number): boolean {
 /**
  * When the content script has told us which labels the user actually has tabs
  * for, only those are reported. Before that set arrives, accept anything that
- * passed the structural checks.
+ * passed the structural checks. An empty set is an answer, not silence: no tab
+ * wants a live count, so nothing is reported (1.10.0 audit; it used to report
+ * every tuple of every response).
  */
 function isKnownLabel(labelId: string): boolean {
-    if (!knownLabels || knownLabels.size === 0) return true;
+    if (!knownLabels) return true;
     return knownLabels.has(normalizeToken(labelId));
 }
 
 // Start interception, or take over the interception already in place.
 hook.process = processResponse;
 if (!alreadyWrapped) interceptXHR();
+
+// Ask for the label set. The content script can finish loading settings before
+// this script has run, and its one broadcast then reached nobody, leaving the
+// filter off for the session (1.10.0 audit).
+document.dispatchEvent(new CustomEvent('gmailTabs:interceptorReady'));
 console.log('Gmail Tabs: xhrInterceptor loaded and intercepting XHR');

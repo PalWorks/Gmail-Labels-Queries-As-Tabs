@@ -47,7 +47,7 @@ import {
     refreshCountsFromSidebar,
     watchSidebarCounts,
 } from './modules/unread';
-import { renderTabs, createTabsBar, updateActiveTab, setModalCallbacks } from './modules/tabs';
+import { disposeTabs, renderTabs, createTabsBar, updateActiveTab, setModalCallbacks } from './modules/tabs';
 import {
     showPinModal,
     showEditModal,
@@ -58,6 +58,8 @@ import {
 } from './modules/modals';
 import { installLabelMenu, uninstallLabelMenu } from './modules/labelMenu';
 import { installDropToTab } from './modules/dropToTab';
+import { recordIntegrationHealth } from './modules/health';
+import { isExtensionContextAlive } from './modules/extensionContext';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
 import { claimPage, removeOurPageFurniture } from './modules/handover';
 import { initRatingNudge } from './modules/ratingNudge';
@@ -74,6 +76,18 @@ let currentGlobalTheme: Theme = 'light';
 // Content-script lifecycle primitives (private to this module).
 let observer: MutationObserver | null = null;
 let initPromise: Promise<void> | null = null;
+
+// True once finalizeInit has loaded this account's settings and applied the
+// theme. Until then a storage change (our own ensureAccountRegistered write
+// among them) must not render the tabs: they would paint before the theme
+// class exists (1.10.0 audit).
+let settingsReady = false;
+
+// finalizeInit retries after a transient storage failure; it used to log and
+// leave the bar empty for the life of the tab (1.10.0 audit).
+const INIT_RETRY_DELAYS_MS = [2000, 5000, 15000, 60000];
+let initAttempt = 0;
+let initRetryTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Set once another copy of this script has taken the page over. Everything
 // that could put something back on screen checks it, because a copy that has
@@ -113,6 +127,12 @@ setModalCallbacks({
     showEditModal,
     showDeleteModal,
     toggleSettingsModal,
+});
+
+// The page-world interceptor asks for the label set when it starts, which can
+// be after this copy's settings broadcast has already gone out.
+listen(document, 'gmailTabs:interceptorReady', () => {
+    if (!standingDown) broadcastKnownLabels();
 });
 
 // Listen for re-render events from dragdrop smart-drop handler
@@ -161,7 +181,14 @@ let injectionRetries = 0;
 function scheduleInjectionRetry(): void {
     if (standingDown) return;
     if (injectionRetryTimer) return; // single-flight: never stack timers
-    if (injectionRetries >= MAX_INJECTION_RETRIES) return; // bounded: stop polling, rely on observer
+    if (injectionRetries >= MAX_INJECTION_RETRIES) {
+        // Bounded: stop polling and rely on the observer, and say so. With the
+        // toolbar as the only anchor (ADR-034), a Gmail that stops drawing it
+        // means no bar at all, and the options page is where users can tell
+        // (constraint 18). A later successful insert records it working again.
+        recordIntegrationHealth('tabBar', 'unavailable', 'no-toolbar');
+        return;
+    }
     injectionRetryTimer = setTimeout(() => {
         injectionRetryTimer = null;
         injectionRetries++;
@@ -188,6 +215,32 @@ function findVisibleToolbar(): Element | null {
         }
     }
     return anyVisible;
+}
+
+// Another extension that also pins something directly under Gmail's toolbar,
+// and puts it back whenever it moves, would swap places with the bar about ten
+// times a second. Past a few moves in a short window the bar stays where it is
+// for a while instead, and says so (1.10.0 audit; not seen with Hiver, Mixmax
+// or ClickUp, but nothing stops an extension from doing it).
+const CONTENTION_WINDOW_MS = 3000;
+const CONTENTION_MAX_MOVES = 6;
+const CONTENTION_BACKOFF_MS = 30000;
+let recentMoves: number[] = [];
+let yieldUntil = 0;
+
+/** True when moving the bar now would be one more round of a tug of war. */
+function contendedForPlace(): boolean {
+    const now = Date.now();
+    if (now < yieldUntil) return true;
+    recentMoves = recentMoves.filter((t) => now - t < CONTENTION_WINDOW_MS);
+    recentMoves.push(now);
+    if (recentMoves.length > CONTENTION_MAX_MOVES) {
+        yieldUntil = now + CONTENTION_BACKOFF_MS;
+        recentMoves = [];
+        recordIntegrationHealth('tabBar', 'degraded', 'contended');
+        return true;
+    }
+    return false;
 }
 
 /**
@@ -217,6 +270,7 @@ function attemptInjection(): void {
             renderTabs();
             matchBarToGmailSurface(tabsBar);
         } else if (existingBar.previousElementSibling !== injectionPoint) {
+            if (contendedForPlace()) return;
             injectionPoint.insertAdjacentElement('afterend', existingBar);
             // A different view can sit on a different surface.
             matchBarToGmailSurface(existingBar);
@@ -226,6 +280,7 @@ function attemptInjection(): void {
         // Injection succeeded: reset the retry budget and cancel any pending
         // timer so a later Gmail re-render can trigger a fresh round if needed.
         injectionRetries = 0;
+        recordIntegrationHealth('tabBar', 'active');
         if (injectionRetryTimer) {
             clearTimeout(injectionRetryTimer);
             injectionRetryTimer = null;
@@ -256,11 +311,12 @@ function extractEmailFromDOM(): string | null {
         return titleMatches[titleMatches.length - 1];
     }
 
-    const accountElement = document.querySelector(
-        '[aria-label*="@"][aria-label*="Google Account"], a[aria-label*="@"]'
-    );
-    if (accountElement) {
-        const emailMatch = accountElement.getAttribute('aria-label')?.match(emailRegex);
+    // The account button first, then any link naming an address. One
+    // querySelector with both returns whichever comes first in the page, which
+    // let an earlier link (another extension's, a sender's) name the account
+    // (1.10.0 audit).
+    for (const selector of ['[aria-label*="@"][aria-label*="Google Account"]', 'a[aria-label*="@"]']) {
+        const emailMatch = document.querySelector(selector)?.getAttribute('aria-label')?.match(emailRegex);
         if (emailMatch) return emailMatch[1];
     }
 
@@ -301,6 +357,7 @@ async function finalizeInit(email: string): Promise<void> {
         currentGlobalTheme = await getGlobalTheme();
         if (standingDown) return;
         applyTheme(currentGlobalTheme);
+        settingsReady = true;
 
         renderTabs();
         broadcastKnownLabels();
@@ -328,6 +385,19 @@ async function finalizeInit(email: string): Promise<void> {
         installSenderIcons({ getAccountId: () => getUserEmail(), getPrefs: senderIconPrefs });
     } catch (e) {
         console.error('Gmail Tabs: Error in finalizeInit', e);
+        // A failure before the settings arrived leaves an empty bar. Try again
+        // a few times, unless this copy is orphaned or has stood down, where
+        // trying again cannot help.
+        if (!settingsReady && !standingDown && isExtensionContextAlive() && initAttempt < INIT_RETRY_DELAYS_MS.length) {
+            const delay = INIT_RETRY_DELAYS_MS[initAttempt++];
+            initRetryTimer = setTimeout(() => {
+                initRetryTimer = null;
+                if (standingDown) return;
+                finalizeInit(email).catch((err) => console.error('Gmail Tabs: retrying initialization failed', err));
+            }, delay);
+        } else if (!settingsReady) {
+            recordIntegrationHealth('tabBar', 'unavailable', 'no-settings');
+        }
     }
 }
 
@@ -505,7 +575,12 @@ function standDown(): void {
         clearTimeout(injectionRetryTimer);
         injectionRetryTimer = null;
     }
+    if (initRetryTimer) {
+        clearTimeout(initRetryTimer);
+        initRetryTimer = null;
+    }
     stopAccountPolling();
+    disposeTabs();
     while (disposers.length) {
         try {
             disposers.pop()!();
@@ -575,7 +650,7 @@ async function init(): Promise<void> {
         if (area === 'sync') {
             console.log('Gmail Tabs: Storage changed', changes);
 
-            if (getUserEmail()) {
+            if (getUserEmail() && settingsReady) {
                 const accountKey = `account_${getUserEmail()}`;
                 const relevantKeys = [accountKey, 'tabs', 'labels'];
                 const hasRelevantChange = Object.keys(changes).some((k) => relevantKeys.includes(k));
@@ -583,6 +658,9 @@ async function init(): Promise<void> {
                 if (hasRelevantChange) {
                     getSettings(getUserEmail()!)
                         .then((settings) => {
+                            // Stood down while the read was in flight: the
+                            // live copy owns the bar now (1.10.0 audit).
+                            if (standingDown) return;
                             setAppSettings(settings);
                             console.log('Gmail Tabs: Reloaded settings for', getUserEmail(), getAppSettings());
                             renderTabs();

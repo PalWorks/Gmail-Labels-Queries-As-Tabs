@@ -140,6 +140,16 @@ export function advancedSearchToSearchHash(hash: string): string | null {
     return `#search/${encodeURIComponent(parts.join(' ')).replace(/%20/g, '+')}`;
 }
 
+/**
+ * The view an address shows, without the conversation or page opened in it:
+ * `#label/Work/FMfcgz...` is the Work view, `#search/x/p2` is the search.
+ * Pinning while a conversation was open saved that one conversation as the
+ * tab (1.10.0 audit).
+ */
+export function viewOfHash(hash: string): string {
+    return hash.replace(/\/(?:FMfcg[A-Za-z0-9_-]+|[0-9a-f]{16}|p\d+)$/, '');
+}
+
 /** Where a hash tab actually goes: its own address, or the search an advanced search link stands for. */
 export function hashTabTarget(value: string): string {
     return advancedSearchToSearchHash(value) ?? value;

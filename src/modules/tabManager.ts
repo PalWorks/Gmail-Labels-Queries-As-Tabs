@@ -21,13 +21,36 @@ import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
 // Add-tab input parsing (pure)
 // ---------------------------------------------------------------------------
 
-/** True when the raw input looks like a URL or hash route rather than a bare label. */
+/**
+ * True when the raw input is an address or a hash route rather than a label.
+ * Only by its shape: a label may contain "http" (`http-errors`, `GitHub/http`),
+ * and the earlier substring test turned such a label into a broken hash tab
+ * (found by the 1.10.0 audit).
+ */
 export function isUrlLikeInput(raw: string): boolean {
-    return raw.includes('http') || raw.includes('mail.google.com') || raw.startsWith('#');
+    const value = raw.trim();
+    return value.startsWith('#') || /^https?:\/\//i.test(value) || /^(www\.)?mail\.google\.com\//i.test(value);
+}
+
+/**
+ * Why an add-tab input cannot become a tab, or null when it can. An address
+ * from outside Gmail, or one with no view after the `#`, names nothing a tab
+ * could open.
+ */
+export function tabInputError(raw: string): string | null {
+    const value = raw.trim();
+    if (!isUrlLikeInput(value) || value.startsWith('#')) return null;
+    if (!/mail\.google\.com\//i.test(value)) {
+        return 'That address is not a Gmail page. Paste the address of a Gmail view, or type a label name.';
+    }
+    return null;
 }
 
 /** Derive a human title from a Gmail search/label hash, or '' when none applies. */
 export function deriveTitleFromUrl(raw: string): string {
+    // An advanced search link names its search only once converted (ADR-035).
+    const hash = raw.includes('#') ? hashTabTarget('#' + raw.split('#')[1]) : raw;
+    if (hash !== raw) return deriveTitleFromUrl(hash);
     if (raw.includes('#search/')) {
         return decodeGmailHashSegment(raw.split('#search/')[1] || '');
     }
@@ -50,7 +73,8 @@ export interface ParsedTabInput {
 export function parseTabInput(raw: string): ParsedTabInput {
     const value = raw.trim();
     if (isUrlLikeInput(value)) {
-        const finalValue = value.includes('#') ? '#' + value.split('#')[1] : value;
+        // A Gmail address with no view after it opens the inbox.
+        const finalValue = value.includes('#') ? '#' + value.split('#')[1] : '#inbox';
         return { type: 'hash', value: hashTabTarget(finalValue) };
     }
     const finalValue = value.toLowerCase().startsWith('label:') ? value.substring(6).trim() : value;
@@ -124,13 +148,27 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
         work().catch(onError);
     };
 
+    /**
+     * Rebuilding the list destroys the button that had focus, and focus fell
+     * to the page (1.10.0 audit). Put it back on the same control for the
+     * moved tab, or on the row now at that place after a removal.
+     */
+    const refocus = (tabId: string | null, index: number, selector: string): void => {
+        const rows = Array.from(listEl.querySelectorAll<HTMLElement>('li'));
+        const row = (tabId && rows.find((li) => li.dataset.tabId === tabId)) || rows[Math.min(index, rows.length - 1)];
+        const target = row?.querySelector<HTMLElement>(selector) ?? row?.querySelector<HTMLElement>('button');
+        target?.focus();
+    };
+
     const callbacks: TabListCallbacks = {
         onRemove: (tabId) =>
             run(async () => {
                 const account = getAccountId();
                 if (!account) return;
+                const index = tabs.findIndex((t) => t.id === tabId);
                 await removeTab(account, tabId);
                 await reRender();
+                refocus(null, index, '.remove-btn');
             }),
         onMoveUp: (index) =>
             run(async () => {
@@ -140,6 +178,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 [reordered[index - 1], reordered[index]] = [reordered[index], reordered[index - 1]];
                 await updateTabOrder(account, reordered);
                 await reRender();
+                refocus(tabs[index].id, index - 1, '.up-btn');
             }),
         onMoveDown: (index) =>
             run(async () => {
@@ -149,6 +188,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 [reordered[index + 1], reordered[index]] = [reordered[index], reordered[index + 1]];
                 await updateTabOrder(account, reordered);
                 await reRender();
+                refocus(tabs[index].id, index + 1, '.down-btn');
             }),
     };
 

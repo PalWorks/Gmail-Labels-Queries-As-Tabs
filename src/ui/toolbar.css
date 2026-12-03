@@ -215,10 +215,6 @@ body.theme-unresolved .gmail-tabs-bar {
     border-bottom-color: transparent;
 }
 
-.gmail-tabs-bar::-webkit-scrollbar {
-    display: none;
-}
-
 .gmail-tab {
     display: inline-flex;
     align-items: center;
@@ -268,7 +264,7 @@ body.theme-unresolved .gmail-tabs-bar {
     z-index: 9999;
 }
 
-.modal-content {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-content {
     background: var(--modal-bg);
     width: 400px;
     border-radius: 8px;
@@ -277,7 +273,7 @@ body.theme-unresolved .gmail-tabs-bar {
     color: var(--modal-text);
 }
 
-.modal-header {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-header {
     padding: 16px 24px;
     border-bottom: 1px solid var(--modal-header-border);
     display: flex;
@@ -285,7 +281,7 @@ body.theme-unresolved .gmail-tabs-bar {
     align-items: center;
 }
 
-.modal-header h3 {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-header h3 {
     margin: 0;
     font-size: 18px;
     font-weight: 400;
@@ -303,13 +299,13 @@ body.theme-unresolved .gmail-tabs-bar {
     line-height: 1.5;
 }
 
-.modal-header-actions {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-header-actions {
     display: flex;
     align-items: center;
     gap: 2px;
 }
 
-.close-btn {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .close-btn {
     background: none;
     border: none;
     font-size: 20px;
@@ -349,17 +345,17 @@ body.theme-unresolved .gmail-tabs-bar {
     outline-offset: 1px;
 }
 
-.modal-body {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-body {
     padding: 24px;
 }
 
-.input-group {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-group {
     display: flex;
     gap: 10px;
     margin-bottom: 20px;
 }
 
-.input-group input {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-group input {
     flex: 1;
     padding: 8px 12px;
     border: 1px solid var(--input-border);
@@ -369,7 +365,7 @@ body.theme-unresolved .gmail-tabs-bar {
     color: var(--input-text);
 }
 
-.input-group button {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-group button {
     background-color: var(--primary-btn-bg);
     color: var(--primary-btn-text);
     border: none;
@@ -490,7 +486,8 @@ body.theme-unresolved .gmail-tabs-bar {
 
 .gmail-tab-dropdown-item.delete-item:hover {
     background-color: rgba(217, 48, 37, 0.1);
-    color: #d93025;
+    /* A token, so the dark theme gets its own red: #d93025 on #202124 was 3.4:1 (1.10.0 audit). */
+    color: var(--remove-btn-hover);
 }
 
 /* Move Mode Styles */
@@ -569,11 +566,11 @@ body.theme-unresolved .gmail-tabs-bar {
     width: 350px;
 }
 
-.form-group {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .form-group {
     margin-bottom: 16px;
 }
 
-.form-group label {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .form-group label {
     display: block;
     margin-bottom: 6px;
     font-weight: 500;
@@ -581,7 +578,7 @@ body.theme-unresolved .gmail-tabs-bar {
     font-size: 14px;
 }
 
-.form-group input[type="text"] {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .form-group input[type="text"] {
     width: 100%;
     padding: 8px 12px;
     border: 1px solid var(--input-border);
@@ -592,19 +589,19 @@ body.theme-unresolved .gmail-tabs-bar {
     color: var(--input-text);
 }
 
-.disabled-input {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .disabled-input {
     background-color: var(--disabled-input-bg) !important;
     color: var(--disabled-input-text) !important;
 }
 
-.modal-actions {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .modal-actions {
     display: flex;
     justify-content: flex-end;
     margin-top: 24px;
     gap: 12px;
 }
 
-.primary-btn {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .primary-btn {
     background-color: var(--primary-btn-bg);
     color: var(--primary-btn-text);
     border: none;
@@ -614,11 +611,11 @@ body.theme-unresolved .gmail-tabs-bar {
     font-weight: 500;
 }
 
-.primary-btn:hover {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .primary-btn:hover {
     background-color: var(--primary-btn-hover-bg);
 }
 
-.primary-btn:disabled {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .primary-btn:disabled {
     background-color: var(--disabled-input-bg);
     color: var(--disabled-input-text);
     cursor: not-allowed;
@@ -815,7 +812,7 @@ body.theme-unresolved .gmail-tabs-bar {
     padding: 2px;
 }
 
-.theme-btn {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .theme-btn {
     flex: 1;
     background: none;
     border: none;
@@ -832,34 +829,35 @@ body.theme-unresolved .gmail-tabs-bar {
     z-index: 10001;
 }
 
-.theme-btn:hover {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .theme-btn:hover {
     color: var(--gmail-tab-hover-text);
 }
 
-.theme-btn.active {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .theme-btn.active {
     background-color: var(--modal-bg);
     color: var(--primary-btn-bg);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
     font-weight: 500;
 }
 
-.force-dark .theme-btn.active {
-    color: var(--primary-btn-text);
+.force-dark :where(.gmail-tabs-modal, .glt-ob-scrim) .theme-btn.active {
+    /* Light text on the grey: dark text there was 2.7:1 (1.10.0 audit). */
+    color: var(--modal-text);
     background-color: #5f6368;
     /* Lighter grey for active in dark mode */
 }
 
 /* Error States */
-.input-error {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-error {
     border-color: #d93025 !important;
 }
 
-.input-error:focus {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-error:focus {
     box-shadow: 0 0 0 2px rgba(217, 48, 37, 0.2);
 }
 
-.input-error-msg {
-    color: #d93025;
+:where(.gmail-tabs-modal, .glt-ob-scrim) .input-error-msg {
+    color: var(--remove-btn-hover);
     font-size: 12px;
     margin-top: -16px;
     /* Pull it up closer to input */
@@ -882,7 +880,7 @@ body.theme-unresolved .gmail-tabs-bar {
 }
 
 /* Checkbox Toggle */
-.checkbox-group {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .checkbox-group {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -891,7 +889,7 @@ body.theme-unresolved .gmail-tabs-bar {
     cursor: pointer;
 }
 
-.checkbox-group label {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .checkbox-group label {
     margin-bottom: 0;
     cursor: pointer;
     margin-left: 8px;
@@ -899,7 +897,7 @@ body.theme-unresolved .gmail-tabs-bar {
     flex: 1;
 }
 
-.checkbox-group input[type="checkbox"] {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .checkbox-group input[type="checkbox"] {
     width: 16px;
     height: 16px;
     cursor: pointer;
@@ -924,7 +922,7 @@ body.theme-unresolved .gmail-tabs-bar {
     align-items: center;
     justify-content: center;
     margin: 0 auto;
-    color: #d93025;
+    color: var(--remove-btn-hover);
 }
 
 .delete-icon-wrapper svg {
@@ -933,16 +931,16 @@ body.theme-unresolved .gmail-tabs-bar {
     fill: currentColor;
 }
 
-.danger-btn {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .danger-btn {
     background-color: #d93025 !important;
     color: #fff !important;
 }
 
-.danger-btn:hover {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .danger-btn:hover {
     background-color: #b31412 !important;
 }
 
-.secondary-btn {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .secondary-btn {
     background-color: transparent;
     color: var(--gmail-tab-text);
     border: 1px solid var(--input-border);
@@ -953,7 +951,7 @@ body.theme-unresolved .gmail-tabs-bar {
     transition: all 0.2s;
 }
 
-.secondary-btn:hover {
+:where(.gmail-tabs-modal, .glt-ob-scrim) .secondary-btn:hover {
     background-color: var(--gmail-tab-hover-bg);
     color: var(--gmail-tab-hover-text);
 }
@@ -964,12 +962,12 @@ body.theme-unresolved .gmail-tabs-bar {
     color: #f28b82;
 }
 
-.force-dark .danger-btn {
+.force-dark :where(.gmail-tabs-modal, .glt-ob-scrim) .danger-btn {
     background-color: #f28b82 !important;
     color: #202124 !important;
 }
 
-.force-dark .danger-btn:hover {
+.force-dark :where(.gmail-tabs-modal, .glt-ob-scrim) .danger-btn:hover {
     background-color: #e07b73 !important;
 }
 

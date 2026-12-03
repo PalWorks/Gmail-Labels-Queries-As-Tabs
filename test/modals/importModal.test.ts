@@ -42,6 +42,7 @@ jest.mock('../../src/modules/state', () => {
 
 // Mock storage
 jest.mock('../../src/utils/storage', () => ({
+    describeWriteFailure: jest.requireActual('../../src/utils/storage').describeWriteFailure,
     getSettings: jest.fn().mockResolvedValue({
         tabs: [{ id: '1', title: 'Inbox', type: 'hash', value: '#inbox' }],
         rules: [],
@@ -88,11 +89,11 @@ describe('showImportModal', () => {
         expect(modal).not.toBeNull();
     });
 
-    it('should display "Import Configuration" header', () => {
+    it('should display "Import configuration" header', () => {
         showImportModal();
 
         const h3 = document.querySelector('.gmail-tabs-modal h3');
-        expect(h3?.textContent).toBe('Import Configuration');
+        expect(h3?.textContent).toBe('Import configuration');
     });
 
     it('should contain textarea for JSON input', () => {

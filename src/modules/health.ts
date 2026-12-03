@@ -43,10 +43,15 @@
 import { isExtensionContextAlive } from './extensionContext';
 
 /** Parts of the extension that depend on Gmail's own markup. */
-export type IntegrationComponent = 'labelMenu' | 'senderIcons' | 'dropToTab';
+export type IntegrationComponent = 'tabBar' | 'labelMenu' | 'senderIcons' | 'dropToTab';
 
 /** Every component, so a reader can ask for all of their keys at once. */
-export const INTEGRATION_COMPONENTS: readonly IntegrationComponent[] = ['labelMenu', 'senderIcons', 'dropToTab'];
+export const INTEGRATION_COMPONENTS: readonly IntegrationComponent[] = [
+    'tabBar',
+    'labelMenu',
+    'senderIcons',
+    'dropToTab',
+];
 
 /**
  * `not-attempted` is not a failure: it is the honest answer before the user
@@ -77,8 +82,14 @@ export type HealthReason =
     | 'favicon-unreachable'
     | 'no-sender'
     | 'no-anchor'
-    // Drop on a tab: Gmail's button was found only by its English name
-    | 'fallback-button';
+    // Drop on a tab
+    | 'fallback-button'
+    | 'no-checkbox'
+    | 'menu-stuck'
+    // Tab bar
+    | 'no-toolbar'
+    | 'no-settings'
+    | 'contended';
 
 export interface ComponentHealth {
     status: HealthStatus;
@@ -237,6 +248,10 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
                 return 'Working, on a fallback: Gmail changed how it marks up sender addresses';
             case 'favicon-unreachable':
                 return 'Working, without website icons: this browser is not loading them';
+            case 'contended':
+                return 'Working: another extension keeps moving the tab bar, so it stays put for a while';
+            case 'fallback-button':
+                return 'Working, on a fallback: Gmail’s buttons were found only by their English names';
             default:
                 return 'Working, on a fallback';
         }
@@ -256,6 +271,14 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail is not exposing sender addresses in the list';
         case 'no-anchor':
             return 'Unavailable: there is no place in the row to show the icon';
+        case 'no-checkbox':
+            return 'Unavailable: Gmail did not let the dropped conversation be selected';
+        case 'menu-stuck':
+            return 'Unavailable: Gmail’s menu did not close after the label was chosen';
+        case 'no-toolbar':
+            return 'Unavailable: Gmail is not showing the toolbar the tab bar sits under';
+        case 'no-settings':
+            return 'Unavailable: your tab settings could not be read; reloading Gmail usually helps';
         case 'write-failed':
             return 'Could not save: settings storage may be full';
         default:

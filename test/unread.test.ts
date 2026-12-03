@@ -4,7 +4,7 @@ export {};
  * unread.test.ts
  *
  * Unit tests for the unread count module.
- * Covers normalizeLabel(), buildLabelMapFromDOM(), handleUnreadUpdates(),
+ * Covers buildLabelMapFromDOM(), handleUnreadUpdates(),
  * the sidebar reader that badges follow, and the Atom feed fallback.
  */
 
@@ -17,7 +17,6 @@ jest.mock('../src/modules/state', () => ({
 }));
 
 import {
-    normalizeLabel,
     buildLabelMapFromDOM,
     handleUnreadUpdates,
     findSidebarLink,
@@ -96,44 +95,6 @@ function gmailRow(href: string, count: string | null, aria?: string): string {
 
 beforeEach(() => {
     document.body.innerHTML = '';
-});
-
-// ---------------------------------------------------------------------------
-// normalizeLabel
-// ---------------------------------------------------------------------------
-
-describe('normalizeLabel', () => {
-    test('normalizes slashes to spaces', () => {
-        expect(normalizeLabel('Work/Tasks')).toBe('work tasks');
-    });
-
-    test('normalizes dashes to spaces', () => {
-        expect(normalizeLabel('my-label')).toBe('my label');
-    });
-
-    test('normalizes underscores to spaces', () => {
-        expect(normalizeLabel('my_label')).toBe('my label');
-    });
-
-    test('handles mixed case', () => {
-        expect(normalizeLabel('My Label')).toBe('my label');
-    });
-
-    test('decodes URI encoded strings', () => {
-        expect(normalizeLabel('My%20Label')).toBe('my label');
-    });
-
-    test('collapses multiple whitespace characters', () => {
-        expect(normalizeLabel('my   label')).toBe('my label');
-    });
-
-    test('trims leading and trailing whitespace', () => {
-        expect(normalizeLabel('  work  ')).toBe('work');
-    });
-
-    test('handles combined separators', () => {
-        expect(normalizeLabel('Work/Sub_Task-Item')).toBe('work sub task item');
-    });
 });
 
 // ---------------------------------------------------------------------------
@@ -720,13 +681,6 @@ describe('pinned #label/ hash tabs fetch the right feed', () => {
     });
 });
 
-describe('normalizeLabel with a literal percent sign', () => {
-    test('does not throw and matches on the raw name', () => {
-        expect(() => normalizeLabel('100% Done')).not.toThrow();
-        expect(normalizeLabel('100% Done')).toBe('100% done');
-    });
-});
-
 describe('the Atom feed fallback', () => {
     test('names a label the way the feed does: every slash and space is a dash', () => {
         expect(feedNameForLabel('Delete/Professional Newsletters')).toBe('Delete-Professional-Newsletters');
@@ -811,5 +765,24 @@ describe('the sidebar watcher under constant churn', () => {
         } finally {
             jest.useRealTimers();
         }
+    });
+});
+
+describe('a label Gmail hides from its sidebar (1.10.0 audit)', () => {
+    test('is counted again from the feed when the sidebar changes', async () => {
+        document.body.innerHTML = gmailRow('inbox', '9');
+        createMockTabBar([
+            { value: '#inbox', type: 'hash' },
+            { value: 'Hidden', type: 'label' },
+        ]);
+        const fetchMock = jest.fn().mockResolvedValue({
+            ok: true,
+            text: async () => '<feed><fullcount>5</fullcount></feed>',
+        });
+        (global as any).fetch = fetchMock;
+        refreshCountsFromSidebar();
+        await new Promise((r) => setTimeout(r, 50));
+        expect(fetchMock).toHaveBeenCalled();
+        expect(String(fetchMock.mock.calls[0][0])).toContain('Hidden');
     });
 });

@@ -26,6 +26,7 @@ import {
 // ---------------------------------------------------------------------------
 
 jest.mock('../src/utils/storage', () => ({
+    describeWriteFailure: jest.requireActual('../src/utils/storage').describeWriteFailure,
     updateTabOrder: jest.fn().mockResolvedValue(undefined),
     getSettings: jest.fn().mockResolvedValue({
         tabs: [
@@ -336,11 +337,25 @@ describe('createModalDragHandlers', () => {
         const item = document.createElement('li');
         item.classList.add('drag-over', 'drop-above', 'drop-below');
 
-        handlers.handleModalDragLeave.call(item);
+        handlers.handleModalDragLeave.call(item, new Event('dragleave') as DragEvent);
 
         expect(item.classList.contains('drag-over')).toBe(false);
         expect(item.classList.contains('drop-above')).toBe(false);
         expect(item.classList.contains('drop-below')).toBe(false);
+    });
+
+    test("moving onto the row's own children keeps the indicator (1.10.0 audit)", () => {
+        const list = document.createElement('ul');
+        const handlers = createModalDragHandlers(list, jest.fn(), jest.fn());
+        const item = document.createElement('li');
+        const child = document.createElement('span');
+        item.appendChild(child);
+        item.classList.add('drag-over', 'drop-below');
+        const leave = new MouseEvent('dragleave', { relatedTarget: child }) as unknown as DragEvent;
+
+        handlers.handleModalDragLeave.call(item, leave);
+
+        expect(item.classList.contains('drop-below')).toBe(true);
     });
 
     test('handleModalDragEnd clears all drag classes from list items', () => {

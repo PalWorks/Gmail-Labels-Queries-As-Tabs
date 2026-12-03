@@ -24,7 +24,7 @@
  * reason is recorded in the integration health row (constraint 18).
  */
 
-import { LABELS_BUTTON_SELECTORS, MOVE_TO_BUTTON_SELECTORS } from '../utils/selectors';
+import { LABELS_BUTTON_SELECTORS, MOVE_TO_BUTTON_SELECTORS, TOOLBAR_SELECTORS } from '../utils/selectors';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 import { recordIntegrationHealth } from './health';
 
@@ -54,13 +54,25 @@ const ROW_SELECTOR = '[role="main"] tr[role="row"]';
 
 type Mode = 'move' | 'label';
 
-let pressedRow: HTMLElement | null = null;
-/** The selection as the user left it, read at mousedown: Gmail ticks the dragged row itself during a drag. */
-let pressedSelection: { rowChecked: boolean; others: number } | null = null;
+/** What the drop is about, read at mousedown, before Gmail's drag touches anything. */
+export interface DropSubject {
+    row: HTMLElement;
+    /** The conversation, by Gmail's own id, so a re-rendered list cannot swap it for another. */
+    thread: string;
+    /** The view it was dragged from. */
+    hash: string;
+    /** The selection as the user left it: Gmail ticks the dragged row itself during a drag. */
+    rowChecked: boolean;
+    others: number;
+}
+
+let pressed: DropSubject | null = null;
 let pressX = 0;
 let pressY = 0;
 let dragging = false;
 let busy = false;
+/** One drop made while another was still being applied, run when that one finishes. */
+let queued: { subject: DropSubject; label: string; mode: Mode } | null = null;
 let litTab: HTMLElement | null = null;
 
 /** The user label a tab stands for, or null for a search, a system view or anything else. */
@@ -104,8 +116,7 @@ function light(tab: HTMLElement | null): void {
 }
 
 function reset(): void {
-    pressedRow = null;
-    pressedSelection = null;
+    pressed = null;
     dragging = false;
     light(null);
 }
@@ -127,13 +138,56 @@ function visible(el: Element | null | undefined): el is HTMLElement {
     return !!el && el.getBoundingClientRect().height > 0;
 }
 
-/** First visible match, and whether it came from the fallback selector. */
+/**
+ * The one visible match inside Gmail's list toolbar, and whether it came from
+ * the fallback selector. Only the toolbar: a conversation open in the reading
+ * pane can carry its own "Labels" button, which acts on that conversation and
+ * not on the ticked rows. Two visible matches are ambiguous, so neither is used.
+ */
 function findButton(selectors: string[]): { el: HTMLElement; fallback: boolean } | null {
+    const toolbars = TOOLBAR_SELECTORS.flatMap((sel) => Array.from(document.querySelectorAll(sel))).filter(visible);
     for (let i = 0; i < selectors.length; i++) {
-        const el = Array.from(document.querySelectorAll(selectors[i])).find(visible);
-        if (el) return { el, fallback: i > 0 };
+        const found = toolbars
+            .flatMap((bar) => Array.from(bar.querySelectorAll<HTMLElement>(selectors[i])))
+            .filter(visible);
+        if (found.length === 1) return { el: found[0], fallback: i > 0 };
+        if (found.length > 1) return null;
     }
     return null;
+}
+
+/** Gmail's own id for the conversation in a thread row, or the row's id when it has none. */
+function threadOf(row: Element): string {
+    return row.querySelector('[data-legacy-thread-id]')?.getAttribute('data-legacy-thread-id') ?? row.id;
+}
+
+/**
+ * The thread row a press landed in. In the split reading pane Gmail spreads
+ * one conversation over two or three rows and only the first has an id and
+ * the checkbox (see `threadGroup` in senderIcons.ts), so a press on the
+ * subject or snippet line is walked back to that first row.
+ */
+function threadRowFor(target: Element): HTMLElement | null {
+    let row = target.closest<HTMLElement>('[role="main"] tr');
+    while (
+        row &&
+        !row.id &&
+        row.previousElementSibling instanceof HTMLElement &&
+        row.previousElementSibling.tagName === 'TR'
+    ) {
+        row = row.previousElementSibling;
+    }
+    return row && row.id && row.matches(ROW_SELECTOR) ? row : null;
+}
+
+/** The thread rows on screen, one per conversation. */
+function threadRows(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>(ROW_SELECTOR)).filter((r) => !!r.id);
+}
+
+/** True while the row is still on the page, still the same conversation, and the view has not changed. */
+function stillSame(subject: DropSubject): boolean {
+    return subject.row.isConnected && threadOf(subject.row) === subject.thread && window.location.hash === subject.hash;
 }
 
 /** Resolves once `test` holds, or with false after `ms`. */
@@ -161,34 +215,37 @@ function closeMenu(): void {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
 }
 
-/** Apply `label` to the conversation in `row` through Gmail's own menu. */
-export async function applyLabelThroughGmail(
-    row: HTMLElement,
-    label: string,
-    mode: Mode,
-    selection: { rowChecked: boolean; others: number }
-): Promise<boolean> {
-    const box = row.querySelector('[role="checkbox"]');
-    if (!box) {
-        recordIntegrationHealth('dropToTab', 'unavailable', 'no-anchor');
-        return false;
-    }
-    const wasChecked = selection.rowChecked;
+/** Apply `label` to the dropped conversation through Gmail's own menu. */
+export async function applyLabelThroughGmail(subject: DropSubject, label: string, mode: Mode): Promise<boolean> {
+    const { row } = subject;
     // Gmail drags the selection only when the dragged row is part of it. A
     // drag of an unselected row while others are selected is ambiguous here,
-    // so nothing is done rather than labelling the wrong conversations.
-    if (!wasChecked && selection.others > 0) return false;
+    // so nothing is done rather than labelling the wrong conversations. That
+    // is a refusal, not a Gmail fault, so nothing is recorded.
+    if (!subject.rowChecked && subject.others > 0) return false;
+    // New mail can redraw the list between the drop and now: act only on the
+    // conversation that was dropped, in the view it was dropped from.
+    if (!stillSame(subject)) return false;
 
+    const box = row.querySelector('[role="checkbox"]');
+    if (!box) {
+        recordIntegrationHealth('dropToTab', 'unavailable', 'no-checkbox');
+        return false;
+    }
     const restore = (): void => {
-        if (!wasChecked && isChecked(box)) press(box);
+        if (!subject.rowChecked && box.isConnected && isChecked(box)) press(box);
     };
 
     if (!isChecked(box)) {
         press(box);
         if (!(await until(() => isChecked(box), 1500))) {
-            recordIntegrationHealth('dropToTab', 'unavailable', 'no-anchor');
+            recordIntegrationHealth('dropToTab', 'unavailable', 'no-checkbox');
             return false;
         }
+    }
+    if (!stillSame(subject)) {
+        restore();
+        return false;
     }
 
     const button = findButton(mode === 'move' ? MOVE_TO_BUTTON_SELECTORS : LABELS_BUTTON_SELECTORS);
@@ -205,14 +262,19 @@ export async function applyLabelThroughGmail(
     }
 
     const role = mode === 'move' ? 'menuitem' : 'menuitemcheckbox';
+    const wanted = label.toLowerCase();
+    // Gmail label names are case-insensitive, and a tab typed as "work" must
+    // reach the label "Work"; two matches are still never guessed between.
     const items = Array.from(openMenu()!.querySelectorAll<HTMLElement>(`[role="${role}"]`)).filter(
-        (item) => item.getAttribute('title') === label
+        (item) => (item.getAttribute('title') ?? '').toLowerCase() === wanted
     );
-    if (items.length !== 1) {
-        // Missing, or two labels Gmail shows under the same name: never guess.
+    if (items.length !== 1 || !stillSame(subject)) {
         closeMenu();
         restore();
-        recordIntegrationHealth('dropToTab', 'unavailable', 'no-model');
+        // The menu works; the label is missing (renamed or deleted since the
+        // tab was made) or named twice. That is the user's data, not Gmail
+        // drifting, so the integration is not marked as failing.
+        if (items.length === 0) recordIntegrationHealth('dropToTab', 'active');
         return false;
     }
     const item = items[0];
@@ -222,7 +284,13 @@ export async function applyLabelThroughGmail(
     } else {
         press(item);
     }
-    await until(() => !openMenu(), 1500);
+    const closed = await until(() => !openMenu(), 1500);
+    if (!closed) {
+        closeMenu();
+        restore();
+        recordIntegrationHealth('dropToTab', 'unavailable', 'menu-stuck');
+        return false;
+    }
     if (mode === 'label') restore();
     recordIntegrationHealth(
         'dropToTab',
@@ -247,27 +315,30 @@ export function modeForView(hash: string): Mode {
 
 function onMouseDown(e: MouseEvent): void {
     reset();
-    if (e.button !== 0 || busy) return;
-    const target = e.target as Element | null;
+    if (e.button !== 0) return;
+    // Not every mousedown comes from the page: labelMenu.ts dispatches one on
+    // the document itself, whose target has no `closest`.
+    const target = e.target;
+    if (!(target instanceof Element)) return;
     // The checkbox is a click, never a drag. Everything else on a row, label
     // chips included, can start Gmail's drag, and whether it did is read from
     // Gmail itself in onMouseMove.
-    if (!target || target.closest('[role="checkbox"], input')) return;
-    const row = target.closest<HTMLElement>(ROW_SELECTOR);
+    if (target.closest('[role="checkbox"], input')) return;
+    const row = threadRowFor(target);
     if (!row) return;
-    pressedRow = row;
-    pressedSelection = {
+    pressed = {
+        row,
+        thread: threadOf(row),
+        hash: window.location.hash,
         rowChecked: isChecked(row.querySelector('[role="checkbox"]')),
-        others: Array.from(document.querySelectorAll(ROW_SELECTOR)).filter(
-            (r) => r !== row && isChecked(r.querySelector('[role="checkbox"]'))
-        ).length,
+        others: threadRows().filter((r) => r !== row && isChecked(r.querySelector('[role="checkbox"]'))).length,
     };
     pressX = e.clientX;
     pressY = e.clientY;
 }
 
 function onMouseMove(e: MouseEvent): void {
-    if (!pressedRow) return;
+    if (!pressed) return;
     if ((e.buttons & 1) === 0) {
         reset();
         return;
@@ -282,25 +353,33 @@ function onMouseMove(e: MouseEvent): void {
     if (dragging) light(droppableTabAt(e.clientX, e.clientY));
 }
 
+function run(subject: DropSubject, label: string, mode: Mode): void {
+    busy = true;
+    applyLabelThroughGmail(subject, label, mode)
+        .catch((err: unknown) => console.error('Gmail Tabs: drop on a tab failed', err))
+        .finally(() => {
+            busy = false;
+            const next = queued;
+            queued = null;
+            if (next) run(next.subject, next.label, next.mode);
+        });
+}
+
 function onMouseUp(e: MouseEvent): void {
-    const row = pressedRow;
-    const selection = pressedSelection;
+    const subject = pressed;
     const wasDragging = dragging;
     reset();
-    if (!row || !selection || !wasDragging) return;
+    if (!subject || !wasDragging) return;
     const tab = droppableTabAt(e.clientX, e.clientY);
     const label = tab ? labelForTab(tab) : null;
     if (!label) return;
-    const mode = modeForView(window.location.hash);
-    busy = true;
+    const mode = modeForView(subject.hash);
     // After Gmail has finished its own drop, which lands on nothing here and
-    // puts its selection back as it was; acting sooner raced it.
+    // puts its selection back as it was; acting sooner raced it. A drop made
+    // while an earlier one is still being applied waits its turn.
     setTimeout(() => {
-        applyLabelThroughGmail(row, label, mode, selection)
-            .catch((err: unknown) => console.error('Gmail Tabs: drop on a tab failed', err))
-            .finally(() => {
-                busy = false;
-            });
+        if (busy) queued = { subject, label, mode };
+        else run(subject, label, mode);
     }, AFTER_GMAIL_DROP_MS);
 }
 

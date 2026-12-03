@@ -24,25 +24,6 @@ import {
 // Label Normalization
 // ---------------------------------------------------------------------------
 
-/**
- * Normalize label name for fuzzy matching.
- * Lowercase, replace separators with space, collapse whitespace.
- */
-export function normalizeLabel(name: string): string {
-    let decoded = name;
-    try {
-        decoded = decodeURIComponent(name);
-    } catch {
-        // A label name may contain a literal '%' ("100% done"), which is not
-        // a valid escape. Match on the raw name rather than throw.
-    }
-    return decoded
-        .toLowerCase()
-        .replace(/[/\-_]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-}
-
 // ---------------------------------------------------------------------------
 // DOM Label Map
 // ---------------------------------------------------------------------------
@@ -610,7 +591,21 @@ export function refreshCountsFromSidebar(): void {
         if (!countSpan || !value) return;
         const tab: Tab = { id: '', title: '', type: tabEl.dataset.type === 'label' ? 'label' : 'hash', value };
         const link = findSidebarLink(tab, index);
-        if (!link) return;
+        if (!link) {
+            // Only a label counted from the feed: any other view's badge is
+            // filled elsewhere (live counts) and must be left as it is.
+            if (resolveFeedLabel(tab) === null) return;
+            // A label Gmail hides from its sidebar is counted from the feed,
+            // which nothing else refreshes after the first render. A change
+            // in the sidebar means mail moved, so ask again; the feed cache
+            // and backoff keep this to one request per label per 30 s, and a
+            // first fetch that timed out on a slow link gets another chance.
+            // Found by the 1.10.0 audit.
+            updateUnreadCount(tab, tabEl).catch((e) => {
+                console.warn('Gmail Tabs: could not refresh the unread count for', value, e);
+            });
+            return;
+        }
         const text = readSidebarCount(link);
         if (countSpan.textContent !== text) countSpan.textContent = text;
     });
@@ -664,7 +659,16 @@ export function watchSidebarCounts(onChange: () => void): () => void {
     };
 
     const attach = () => {
-        if (stopped || (observed && observed.isConnected)) return;
+        if (stopped) return;
+        // Gmail draws its system rows before its label list, so a root found
+        // early can be too small to hold a label drawn later. Widen it when a
+        // sidebar link turns up outside it (1.10.0 audit).
+        if (observed && observed.isConnected) {
+            const outside = SIDEBAR_LINK_SELECTORS.some((sel) =>
+                Array.from(document.querySelectorAll(sel)).some((link) => !observed!.contains(link))
+            );
+            if (!outside) return;
+        }
         observer?.disconnect();
         observed = findSidebarRoot();
         if (!observed) return;

@@ -51,7 +51,7 @@ jest.mock('../src/utils/storage', () => ({
     describeWriteFailure: (e: unknown) =>
         /QUOTA_BYTES/.test(String((e as Error)?.message ?? e))
             ? 'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.'
-            : 'That change could not be saved. Please try again.',
+            : 'Could not save that change. Try again, or reload the page.',
     isQuotaError: (e: unknown) => /QUOTA_BYTES/.test(String((e as Error)?.message ?? e)),
     clampDaysOld: (v: unknown, fallback = 30) => {
         const n = typeof v === 'number' ? v : Number(v);
@@ -1058,7 +1058,7 @@ describe('rule edits', () => {
         toggle.dispatchEvent(new Event('change', { bubbles: true }));
         await flush(30);
 
-        expect(alertSpy).toHaveBeenCalledWith('That change could not be saved. Please try again.');
+        expect(alertSpy).toHaveBeenCalledWith('Could not save that change. Try again, or reload the page.');
         expect(mockGetSettings.mock.calls.length).toBeGreaterThan(readsBefore);
         error.mockRestore();
     });
@@ -1109,7 +1109,7 @@ describe('preference write failures', () => {
         checkbox.dispatchEvent(new Event('change'));
         await flush(30);
 
-        expect(alertSpy).toHaveBeenCalledWith('That change could not be saved. Please try again.');
+        expect(alertSpy).toHaveBeenCalledWith('Could not save that change. Try again, or reload the page.');
         expect(checkbox.checked).toBe(false);
         alertSpy.mockRestore();
         error.mockRestore();

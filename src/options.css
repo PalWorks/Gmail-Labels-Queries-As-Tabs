@@ -41,7 +41,7 @@ body.theme-light {
 }
 
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     /* The token, not the literal it used to duplicate. body.theme-light
        re-points --surface-page, so the page follows the theme by definition
        instead of by a second declaration somebody has to remember. */
@@ -512,7 +512,8 @@ input:checked+.toggle-slider::before {
 }
 
 .input-error {
-    color: #f56565;
+    /* The token, so the light theme gets its own red: #f56565 on white was 3.0:1 (1.10.0 audit). */
+    color: var(--text-danger);
     font-size: 12px;
     margin-top: 4px;
 }
@@ -564,8 +565,17 @@ input:checked+.toggle-slider::before {
     opacity: 0.4;
 }
 
-.settings-tab-list li.drag-over {
-    border-top: 2px solid #4fc3f7;
+/*
+ * Where a dragged tab will land: above or below the row under the pointer.
+ * The list used to draw a line at the top only, whichever half would take
+ * the drop, and lost it over the row's own buttons (1.10.0 audit).
+ */
+.settings-tab-list li.drop-above {
+    box-shadow: inset 0 2px 0 var(--text-accent);
+}
+
+.settings-tab-list li.drop-below {
+    box-shadow: inset 0 -2px 0 var(--text-accent);
 }
 
 .drag-handle {
@@ -616,7 +626,7 @@ input:checked+.toggle-slider::before {
 }
 
 .tab-action-btn.remove-btn:hover {
-    color: #f56565;
+    color: var(--text-danger);
 }
 
 /* ── Button Row & Danger ─────────────────────────────────── */
@@ -1646,6 +1656,8 @@ body.theme-light .feedback-status.is-success {
 .feedback-select:focus-visible,
 .feedback-textarea:focus-visible,
 .feedback-input:focus-visible,
+.input-select:focus-visible,
+.toggle-switch input:focus-visible + .toggle-slider,
 .color-swatch:focus-visible {
     outline: 2px solid var(--text-accent);
     outline-offset: 2px;

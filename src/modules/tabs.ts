@@ -116,6 +116,17 @@ function handleMoveModeKeydown(e: KeyboardEvent): void {
 }
 
 /**
+ * Take this module's document listeners off, for a copy that stands down. Left
+ * on, an Escape pressed later in move mode made the orphaned copy re-render
+ * the live copy's bar with stale settings (1.10.0 audit).
+ */
+export function disposeTabs(): void {
+    document.removeEventListener('keydown', handleMoveModeKeydown);
+    document.removeEventListener('click', closeDropdownOutside);
+    setMoveMode(false);
+}
+
+/**
  * Render all tabs into the tab bar based on current settings.
  */
 export function renderTabs(): void {
@@ -194,7 +205,7 @@ export function renderTabs(): void {
         menuBtn.className = 'gmail-tab-menu-btn';
         menuBtn.innerHTML =
             '<svg viewBox="0 0 24 24"><path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/></svg>';
-        menuBtn.title = 'Tab Options';
+        menuBtn.title = 'Tab options';
         menuBtn.setAttribute('role', 'button');
         menuBtn.setAttribute('tabindex', '0');
         menuBtn.setAttribute('aria-haspopup', 'menu');
@@ -235,7 +246,7 @@ export function renderTabs(): void {
     saveViewBtn.className = 'gmail-tab-btn save-view-btn';
     saveViewBtn.innerHTML =
         '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>';
-    saveViewBtn.title = 'Save Current View as Tab';
+    saveViewBtn.title = 'Save current view as tab';
     saveViewBtn.setAttribute('role', 'button');
     saveViewBtn.setAttribute('tabindex', '0');
     saveViewBtn.setAttribute('aria-label', 'Save current view as tab');
@@ -251,7 +262,7 @@ export function renderTabs(): void {
     manageBtn.className = 'gmail-tab-btn manage-btn';
     manageBtn.innerHTML =
         '<svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>';
-    manageBtn.title = 'Manage Tabs';
+    manageBtn.title = 'Manage tabs';
     manageBtn.setAttribute('role', 'button');
     manageBtn.setAttribute('tabindex', '0');
     manageBtn.setAttribute('aria-label', 'Manage tabs and settings');
@@ -327,11 +338,11 @@ function toggleDropdown(tab: Tab, triggerBtn: HTMLElement): void {
         dropdown.style.left = `${rect.left}px`;
     }
 
-    // Close Tab
+    // Remove tab (removes it from the bar; the label in Gmail is untouched)
     const closeItem = document.createElement('div');
     closeItem.className = 'gmail-tab-dropdown-item delete-item';
     closeItem.innerHTML =
-        '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg> Close Tab';
+        '<svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg> Remove tab';
     closeItem.addEventListener('click', () => {
         _showDeleteModal(tab);
         closeDropdown();
@@ -353,7 +364,7 @@ function toggleDropdown(tab: Tab, triggerBtn: HTMLElement): void {
     const moveItem = document.createElement('div');
     moveItem.className = 'gmail-tab-dropdown-item';
     moveItem.innerHTML =
-        '<svg viewBox="0 0 24 24"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg> Move Tab';
+        '<svg viewBox="0 0 24 24"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg> Move tab';
     moveItem.addEventListener('click', () => {
         setMoveMode(true);
         renderTabs();
@@ -470,13 +481,29 @@ export function updateActiveTab(): void {
         if (label !== null && covers(label)) longestMatch = Math.max(longestMatch, label.length);
     }
 
+    // A view tab (Inbox, a search) stays lit while a conversation opened from
+    // it is read: the address becomes `#inbox/FMfcg...` or `#search/x/FMfcg...`.
+    // It went dark there while label tabs stayed lit (1.10.0 audit). The
+    // longest view wins, as for labels.
+    const viewMatch = (value: string): number => {
+        const target = hashTabTarget(value);
+        return hash === target || hash.startsWith(`${target}/`) ? target.length : -1;
+    };
+    let longestView = -1;
+    for (const tabEl of tabs) {
+        const value = tabEl.dataset.value;
+        if (value && labelOf(tabEl) === null) longestView = Math.max(longestView, viewMatch(value));
+    }
+
     for (const tabEl of tabs) {
         const value = tabEl.dataset.value;
         if (!value) continue;
 
         const label = labelOf(tabEl);
         const isActive =
-            label === null ? hash === hashTabTarget(value) : covers(label) && label.length === longestMatch;
+            label === null
+                ? longestView >= 0 && viewMatch(value) === longestView
+                : covers(label) && label.length === longestMatch;
 
         const nameSpan = tabEl.querySelector('.tab-name');
         if (isActive) {

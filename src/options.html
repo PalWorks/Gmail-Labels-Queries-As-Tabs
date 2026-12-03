@@ -6,9 +6,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gmail Labels as Tabs: Settings</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/options.css">
 </head>
 
@@ -43,13 +40,13 @@
                 <li>
                     <a href="#rules" class="nav-item" data-section="rules">
                         <span class="nav-icon" aria-hidden="true">⚡</span>
-                        <span class="nav-label">Automation Rules</span>
+                        <span class="nav-label">Automation rules</span>
                     </a>
                 </li>
                 <li>
                     <a href="#guide" class="nav-item" data-section="guide">
                         <span class="nav-icon" aria-hidden="true">📖</span>
-                        <span class="nav-label">User Guide</span>
+                        <span class="nav-label">User guide</span>
                     </a>
                 </li>
                 <li>
@@ -61,13 +58,13 @@
                 <li>
                     <a href="#contact" class="nav-item" data-section="contact">
                         <span class="nav-icon" aria-hidden="true">💬</span>
-                        <span class="nav-label">Support &amp; Feedback</span>
+                        <span class="nav-label">Support &amp; feedback</span>
                     </a>
                 </li>
                 <li>
                     <a href="#logs" class="nav-item" data-section="logs">
                         <span class="nav-icon" aria-hidden="true">📋</span>
-                        <span class="nav-label">Logs / History</span>
+                        <span class="nav-label">Logs / history</span>
                     </a>
                 </li>
             </ul>
@@ -98,7 +95,7 @@
 
         <main class="content" id="content">
 
-            <!-- Account Selector (visible on Settings & Automation Rules) -->
+            <!-- Account Selector (visible on Settings & Automation rules) -->
             <div class="account-selector-bar" id="account-selector-bar">
                 <span class="account-chip-icon" aria-hidden="true">👤</span>
                 <div class="account-chip-body">
@@ -139,19 +136,20 @@
                         will detect the type automatically.</p>
                     <div class="add-tab-controls">
                         <input type="text" id="settings-add-input" class="input-text full-width"
-                            placeholder="Label Name or View URL">
+                            aria-label="Label name or view URL" aria-describedby="settings-add-error"
+                            placeholder="Label name or view URL">
                         <div id="settings-add-title-group" class="add-title-group hidden">
                             <input type="text" id="settings-add-title" class="input-text full-width"
-                                placeholder="Tab Title">
+                                aria-label="Tab title" placeholder="Tab title">
                         </div>
-                        <div id="settings-add-error" class="input-error hidden"></div>
+                        <div id="settings-add-error" class="input-error hidden" role="alert"></div>
                         <button type="button" id="settings-add-btn" class="btn-primary full-width" disabled>Add tab</button>
                     </div>
                 </div>
 
                 <!-- Tab List -->
                 <div class="card">
-                    <h3>Your Tabs</h3>
+                    <h3>Your tabs</h3>
                     <p class="muted">Drag to reorder. Changes save automatically.</p>
                     <ul id="settings-tab-list" class="settings-tab-list">
                         <li class="muted">Loading...</li>
@@ -162,7 +160,7 @@
                 <div class="card">
                     <h3>Preferences</h3>
                     <div class="pref-row">
-                        <span id="pref-unread-label">Show Unread Count</span>
+                        <span id="pref-unread-label">Show unread count</span>
                         <label class="toggle-switch">
                             <input type="checkbox" id="pref-unread" aria-labelledby="pref-unread-label">
                             <span class="toggle-slider"></span>
@@ -224,43 +222,47 @@
                         anywhere.
                     </p>
                     <div class="pref-row">
+                        <span id="health-tab-bar-name">Tab bar</span>
+                        <span class="health-pill" id="health-tab-bar" role="status" aria-labelledby="health-tab-bar-name">&ndash;</span>
+                    </div>
+                    <div class="pref-row">
                         <span id="health-label-menu-name">Label menu item</span>
-                        <span class="health-pill" id="health-label-menu" aria-labelledby="health-label-menu-name">&ndash;</span>
+                        <span class="health-pill" id="health-label-menu" role="status" aria-labelledby="health-label-menu-name">&ndash;</span>
                     </div>
                     <div class="pref-row">
                         <span id="health-drop-to-tab-name">Drop on a tab</span>
-                        <span class="health-pill" id="health-drop-to-tab" aria-labelledby="health-drop-to-tab-name">&ndash;</span>
+                        <span class="health-pill" id="health-drop-to-tab" role="status" aria-labelledby="health-drop-to-tab-name">&ndash;</span>
                     </div>
                     <div class="pref-row">
                         <span id="health-sender-icons-name">Sender icons</span>
-                        <span class="health-pill" id="health-sender-icons" aria-labelledby="health-sender-icons-name">&ndash;</span>
+                        <span class="health-pill" id="health-sender-icons" role="status" aria-labelledby="health-sender-icons-name">&ndash;</span>
                     </div>
                     <button type="button" id="health-copy-btn" class="btn-secondary full-width">Copy diagnostics</button>
                 </div>
 
                 <!-- Data & Sync -->
                 <div class="card">
-                    <h3>Data & Sync</h3>
+                    <h3>Data & sync</h3>
                     <div class="btn-row">
                         <button type="button" id="settings-export-btn" class="btn-secondary">Export settings</button>
                         <button type="button" id="settings-import-btn" class="btn-secondary">Import settings</button>
                     </div>
                     <hr class="card-divider">
-                    <h4>Danger Zone</h4>
+                    <h4>Danger zone</h4>
                     <button type="button" id="settings-uninstall-btn" class="btn-danger">Uninstall extension</button>
                 </div>
 
             </section>
 
-            <!-- Automation Rules Section -->
+            <!-- Automation rules Section -->
             <section class="section hidden" id="section-rules" data-section="rules">
                 <div class="section-header">
-                    <h1>⚡ Automation Rules</h1>
+                    <h1>⚡ Automation rules</h1>
                     <p class="section-subtitle">Configure per-tab rules to automatically manage emails via Google Apps
                         Script.</p>
                 </div>
                 <div class="card hidden" id="rule-templates-card">
-                    <h3>Starter Templates</h3>
+                    <h3>Starter templates</h3>
                     <p class="muted">One click sets up a common cleanup: creates the label tab (if missing) and an
                         enabled rule. Rename or tweak afterward.</p>
                     <div id="rule-templates-grid" class="rule-templates-grid"></div>
@@ -271,7 +273,7 @@
                     </div>
                     <hr class="card-divider">
                     <div class="pref-row">
-                        <span>Google Sheet URL for logging <span class="muted">(optional)</span></span>
+                        <label for="sheet-url">Google Sheet URL for logging <span class="muted">(optional)</span></label>
                         <input type="url" id="sheet-url" class="input-text"
                             placeholder="https://docs.google.com/spreadsheets/d/...">
                     </div>
@@ -281,17 +283,17 @@
                 </div>
             </section>
 
-            <!-- User Guide Section -->
+            <!-- User guide Section -->
             <section class="section hidden" id="section-guide" data-section="guide">
                 <div class="section-header">
-                    <h1>📖 User Guide</h1>
+                    <h1>📖 User guide</h1>
                     <p class="section-subtitle">How to set up email automation in 6 simple steps.</p>
                 </div>
                 <div class="card guide-card">
                     <ol class="guide-steps">
                         <li>
                             <strong>Configure your rules</strong>
-                            <p>Go to <a href="#rules">Automation Rules</a> and set up actions for each tab (trash,
+                            <p>Go to <a href="#rules">Automation rules</a> and set up actions for each tab (trash,
                                 archive, mark read, or move).</p>
                         </li>
                         <li>
@@ -324,7 +326,7 @@
                     </ol>
                 </div>
                 <div class="card">
-                    <h3>Frequently Asked Questions</h3>
+                    <h3>Frequently asked questions</h3>
                     <div class="faq-item">
                         <strong>How often does it run?</strong>
                         <p>Based on your trigger. We recommend daily (e.g., 1am to 2am).</p>
@@ -360,15 +362,17 @@
                         no telemetry. Your browsing data never leaves your browser.</p>
                     <p>There are two exceptions, and each happens only because you asked for it. One is the website
                         icons described below, which stay off unless you turn them on. The other is pressing <strong>Send
-                            Feedback</strong> on the Support &amp; Feedback page, which sends your message, your optional email address,
+                            feedback</strong> on the Support &amp; feedback page, which sends your message, your optional email address,
                         and, unless you untick the diagnostics box, the extension version, your browser build and how
                         many tabs, rules and accounts you have. Never your labels, tab names, contacts or mail.</p>
                     <p>Feedback travels through our own relay, which runs on Cloudflare at
                         <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay hands your message to the
                         email service Resend, which delivers it to <code>support@palworks.ai</code>. The relay does not
-                        keep your message. The only thing it stores is a short-lived counter that limits how often one
+                        keep your message. It stores two things: a short-lived counter that limits how often one
                         network can send, kept under a hashed form of the network address rather than the address
-                        itself. Resend and our support inbox hold the delivered email like any other email.</p>
+                        itself, and a tally of delivered messages (which product, which category and when, never
+                        the message, your address or anything about you) kept for up to 400 days. Resend and our
+                        support inbox hold the delivered email like any other email.</p>
                 </div>
                 <div class="card">
                     <h3>Website Icons, Only If You Ask</h3>
@@ -405,7 +409,6 @@
                     <ul class="privacy-list">
                         <li><strong>storage</strong>: Save your tab configuration and rules</li>
                         <li><strong>downloads</strong>: Export your settings as a JSON file</li>
-                        <li><strong>management</strong>: Enable self-uninstall from settings</li>
                         <li><strong>scripting</strong>: Start the tab bar in a Gmail tab that was already open, so
                             installing or updating does not make you reload Gmail</li>
                         <li><strong>host (mail.google.com)</strong>: Inject the tab bar into Gmail's UI</li>
@@ -416,7 +419,7 @@
             <!-- Support & Feedback Section -->
             <section class="section hidden" id="section-contact" data-section="contact">
                 <div class="section-header">
-                    <h1>💬 Support &amp; Feedback</h1>
+                    <h1>💬 Support &amp; feedback</h1>
                     <p class="section-subtitle">We value your feedback and are here to help.</p>
                 </div>
 
@@ -477,8 +480,9 @@
                         <p class="feedback-footnote">Prefer email? Write to <a
                                 href="mailto:support@palworks.ai">support@palworks.ai</a>. The form sends your message
                             through our relay on Cloudflare to the email service Resend, which delivers it to that
-                            inbox. The relay keeps only a short-lived rate-limit counter for your network, stored
-                            under a hashed network address, and not your message.</p>
+                            inbox. The relay keeps a short-lived rate-limit counter for your network, stored
+                            under a hashed network address, and a tally of delivered messages by category and date,
+                            never your message.</p>
                     </div>
 
                     <div class="card contact-rating-card">
@@ -495,10 +499,10 @@
 
             </section>
 
-            <!-- Logs / History Section -->
+            <!-- Logs / history Section -->
             <section class="section hidden" id="section-logs" data-section="logs">
                 <div class="section-header">
-                    <h1>📋 Logs / History</h1>
+                    <h1>📋 Logs / history</h1>
                     <p class="section-subtitle">Track what your automation has done.</p>
                 </div>
                 <div class="card">
@@ -509,7 +513,7 @@
                     <ol class="guide-steps compact">
                         <li>Create a blank Google Sheet</li>
                         <li>Copy its URL</li>
-                        <li>Paste it into the "Google Sheet URL" field in <a href="#rules">Automation Rules</a></li>
+                        <li>Paste it into the "Google Sheet URL" field in <a href="#rules">Automation rules</a></li>
                         <li>Regenerate and re-paste your script</li>
                     </ol>
                 </div>

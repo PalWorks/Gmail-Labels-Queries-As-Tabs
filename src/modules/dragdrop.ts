@@ -297,7 +297,7 @@ export interface ModalDragHandlers {
     handleModalDragStart: (this: HTMLElement, e: DragEvent) => void;
     handleModalDragOver: (this: HTMLElement, e: DragEvent) => boolean;
     handleModalDragEnter: (this: HTMLElement) => void;
-    handleModalDragLeave: (this: HTMLElement) => void;
+    handleModalDragLeave: (this: HTMLElement, e: DragEvent) => void;
     handleModalDrop: (this: HTMLElement, e: DragEvent) => Promise<boolean>;
     handleModalDragEnd: (this: HTMLElement) => void;
 }
@@ -354,7 +354,10 @@ export function createModalDragHandlers(
         this.classList.add('drag-over');
     };
 
-    const handleModalDragLeave = function (this: HTMLElement) {
+    const handleModalDragLeave = function (this: HTMLElement, e: DragEvent) {
+        // Moving onto the row's own title or buttons is not leaving the row;
+        // the indicator used to vanish there (1.10.0 audit).
+        if (e.relatedTarget instanceof Node && this.contains(e.relatedTarget)) return;
         this.classList.remove('drag-over', 'drop-above', 'drop-below');
     };
 

@@ -10,7 +10,7 @@
 import { getSettings, savePreferences, addTab, getGlobalTheme, setGlobalTheme } from '../../utils/storage';
 import { MODAL_ID, setAppSettings, getUserEmail } from '../state';
 import { applyTheme } from '../theme';
-import { renderManagedTabList, parseTabInput, isUrlLikeInput, deriveTitleFromUrl } from '../tabManager';
+import { renderManagedTabList, parseTabInput, isUrlLikeInput, deriveTitleFromUrl, tabInputError } from '../tabManager';
 import { getRenderCallback } from './index';
 import { exportSettings, showImportModal } from './importModal';
 import { showUninstallModal } from './uninstallModal';
@@ -136,7 +136,7 @@ function createSettingsModal(): void {
     modal.innerHTML = `
         <div class="modal-content">
             <div class="modal-header">
-                <h3>Configure Tabs</h3>
+                <h3>Configure tabs</h3>
                 <div class="modal-header-actions">
                     <button type="button" id="modal-open-options" class="header-icon-btn"
                         aria-label="Open the full settings page in a new tab"
@@ -161,11 +161,11 @@ function createSettingsModal(): void {
                 
                 <div class="add-tab-section">
                     <div class="input-group">
-                        <input type="text" id="modal-new-label" placeholder="Label Name or View URL">
+                        <input type="text" id="modal-new-label" placeholder="Label name or view URL">
                     </div>
                     <div id="modal-error-msg" class="input-error-msg" style="display: none;"></div>
                     <div class="input-group" id="modal-title-group" style="display:none;">
-                        <input type="text" id="modal-new-title" placeholder="Tab Title">
+                        <input type="text" id="modal-new-title" placeholder="Tab title">
                     </div>
                     <button id="modal-add-btn" class="primary-btn" style="width: 100%; margin-bottom: 16px;" disabled>Add tab</button>
                 </div>
@@ -176,7 +176,7 @@ function createSettingsModal(): void {
 
                 <div class="form-group checkbox-group">
                     <input type="checkbox" id="modal-unread-toggle">
-                    <label for="modal-unread-toggle">Show Unread Count</label>
+                    <label for="modal-unread-toggle">Show unread count</label>
                 </div>
 
                 <div style="border-top: 1px solid var(--list-border); margin-top: 16px; padding-top: 16px;">
@@ -192,7 +192,7 @@ function createSettingsModal(): void {
                     
                     <div style="border-top: 1px solid var(--list-border); margin-bottom: 16px;"></div>
                     
-                    <h4 style="margin: 0 0 12px 0; font-weight: 500; font-size: 14px; color: var(--modal-text);">Danger Zone</h4>
+                    <h4 style="margin: 0 0 12px 0; font-weight: 500; font-size: 14px; color: var(--modal-text);">Danger zone</h4>
                     <button id="uninstall-btn" class="secondary-btn" style="width: 100%;">
                         Uninstall extension
                     </button>
@@ -241,7 +241,9 @@ function createSettingsModal(): void {
     }, 100);
 
     // Export/Import Listeners
-    modal.querySelector('#export-btn')?.addEventListener('click', exportSettings);
+    // Through the guard like every other control: a failed read used to be an
+    // unhandled rejection with nothing on screen (1.10.0 audit).
+    modal.querySelector('#export-btn')?.addEventListener('click', () => guardedAction(exportSettings()));
     modal.querySelector('#import-btn')?.addEventListener('click', () => {
         close();
         showImportModal();
@@ -349,6 +351,13 @@ function createSettingsModal(): void {
         const title = titleInput.value.trim();
 
         if (value && getUserEmail()) {
+            const invalid = tabInputError(value);
+            if (invalid) {
+                input.classList.add('input-error');
+                errorMsg.textContent = invalid;
+                errorMsg.style.display = 'block';
+                return;
+            }
             const { type, value: finalValue } = parseTabInput(value);
 
             const settings = await getSettings(getUserEmail()!);
@@ -383,7 +392,7 @@ function createSettingsModal(): void {
             getRenderCallback()();
 
             const originalText = addBtn.textContent;
-            addBtn.textContent = 'Tab Added';
+            addBtn.textContent = 'Tab added';
             addBtn.classList.add('success');
             setTimeout(() => {
                 addBtn.textContent = originalText;
@@ -406,9 +415,12 @@ function createSettingsModal(): void {
     };
 
     // Theme is a browser-wide preference shared by all accounts in the window.
+    // A click before this first read resolves wins: on slow storage the late
+    // read used to mark the old theme as pressed again (1.10.0 audit).
+    let themeTouched = false;
     guardedAction(
         getGlobalTheme().then((theme) => {
-            updateThemeUI(theme);
+            if (!themeTouched) updateThemeUI(theme);
         })
     );
 
@@ -417,6 +429,7 @@ function createSettingsModal(): void {
             e.stopPropagation();
             e.preventDefault();
             const theme = (btn as HTMLElement).dataset.theme as 'system' | 'light' | 'dark';
+            themeTouched = true;
             guardedAction(
                 setGlobalTheme(theme).then(() => {
                     updateThemeUI(theme);
@@ -429,15 +442,17 @@ function createSettingsModal(): void {
     // Unread Count Toggle
     const unreadToggle = modal.querySelector('#modal-unread-toggle') as HTMLInputElement;
 
+    let unreadTouched = false;
     if (getUserEmail()) {
         guardedAction(
             getSettings(getUserEmail()!).then((settings) => {
-                unreadToggle.checked = settings.showUnreadCount;
+                if (!unreadTouched) unreadToggle.checked = settings.showUnreadCount;
             })
         );
     }
 
     unreadToggle.addEventListener('change', () => {
+        unreadTouched = true;
         if (!getUserEmail()) return;
         guardedAction(
             savePreferences(getUserEmail()!, { showUnreadCount: unreadToggle.checked }).then((next) => {

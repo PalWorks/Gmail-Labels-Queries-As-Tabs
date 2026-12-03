@@ -80,11 +80,11 @@ describe('showDeleteModal', () => {
         expect(document.body.contains(modal)).toBe(true);
     });
 
-    it('should display "Remove Tab?" header', () => {
+    it('should display "Remove tab?" header', () => {
         showDeleteModal(sampleTab);
 
         const h3 = document.querySelector('.gmail-tabs-modal h3');
-        expect(h3?.textContent).toBe('Remove Tab?');
+        expect(h3?.textContent).toBe('Remove tab?');
     });
 
     it('should display tab title in confirmation message', () => {

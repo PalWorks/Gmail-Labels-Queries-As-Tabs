@@ -302,13 +302,9 @@ rule configuration as a JSON file so they can back it up or move it to another p
 The extension never downloads anything the user did not click to export.
 ```
 
-**`management`**
-
-```
-Used only by the "Uninstall extension" button in Settings, which calls
-chrome.management.uninstallSelf() so the user can remove the extension from within its own
-options page. The extension does not read, enable or disable any other extension.
-```
+**`management`: removed in 1.10.0.** The "Uninstall extension" button calls
+`chrome.management.uninstallSelf()`, which Chrome documents as needing no permission, so the
+install prompt no longer says the extension can manage apps and extensions.
 
 **`scripting`**
 

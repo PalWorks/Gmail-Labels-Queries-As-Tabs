@@ -21,13 +21,17 @@ import {
     setGlobalTheme,
     migrateThemeToGlobalIfNeeded,
     saveSettings,
-    addRule,
-    updateRule,
-    removeRule,
-    getRulesForExport,
     Settings,
     Rule,
+    mutateSettings,
 } from '../src/utils/storage';
+
+// The rule ops, through the one write path. The wrappers of the same names
+// were only ever called from tests and were removed in the 1.10.0 audit.
+const addRule = (a: string, rule: Rule) => mutateSettings(a, { kind: 'addRule', rule });
+const updateRule = (a: string, tabId: string, updates: Partial<Rule>) =>
+    mutateSettings(a, { kind: 'updateRule', tabId, updates });
+const removeRule = (a: string, tabId: string) => mutateSettings(a, { kind: 'removeRule', tabId });
 
 // In-memory mock storage (sync) + separate store for storage.local (theme).
 const mockStorage: Record<string, any> = {};
@@ -621,33 +625,6 @@ describe('Rule CRUD operations', () => {
         expect(after.rules).toEqual(before.rules);
         expect(after.rev).toBe(before.rev);
     });
-
-    test('getRulesForExport returns enriched rules with tab metadata', async () => {
-        const a = acct('export1');
-        await addTab(a, 'Export Test', 'export-label', 'label');
-        const settings = await getSettings(a);
-        const tabId = settings.tabs.find((t) => t.value === 'export-label')!.id;
-
-        await addRule(a, { tabId, action: 'trash', daysOld: 14, enabled: true });
-        const exported = await getRulesForExport(a);
-
-        expect(exported).toHaveLength(1);
-        expect(exported[0].tabTitle).toBe('Export Test');
-        expect(exported[0].tabValue).toBe('export-label');
-        expect(exported[0].action).toBe('trash');
-    });
-
-    test('getRulesForExport excludes disabled rules', async () => {
-        const a = acct('export2');
-        await addTab(a, 'Disabled', 'disabled-label', 'label');
-        const settings = await getSettings(a);
-        const tabId = settings.tabs.find((t) => t.value === 'disabled-label')!.id;
-
-        await addRule(a, { tabId, action: 'trash', daysOld: 30, enabled: false });
-        const exported = await getRulesForExport(a);
-
-        expect(exported.find((r) => r.tabId === tabId)).toBeUndefined();
-    });
 });
 
 describe('settings backward compatibility', () => {
@@ -705,5 +682,22 @@ describe('migrateThemeToGlobalIfNeeded', () => {
         await saveSettings('user@gmail.com', { theme: 'light' });
         await migrateThemeToGlobalIfNeeded('user@gmail.com');
         expect(mockLocalStorage.globalTheme).toBe('light');
+    });
+});
+
+describe('getSettings on malformed stored data (1.10.0 audit)', () => {
+    test('drops entries that are not tabs or rules instead of hanging', async () => {
+        const key = 'account_bad@test.com';
+        (chrome.storage.sync.get as jest.Mock).mockImplementationOnce((_keys: unknown, cb: (items: object) => void) =>
+            cb({
+                [key]: {
+                    tabs: [null, 'x', { id: 'a', value: 'Work' }, { id: 'b' }],
+                    rules: [null, { tabId: 'a', action: 'trash', daysOld: 30, enabled: true }],
+                },
+            })
+        );
+        const s = await getSettings('bad@test.com');
+        expect(s.tabs).toEqual([{ id: 'a', value: 'Work', title: 'Work' }]);
+        expect(s.rules).toHaveLength(1);
     });
 });

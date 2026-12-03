@@ -7,7 +7,6 @@
   "permissions": [
     "storage",
     "downloads",
-    "management",
     "scripting"
   ],
   "host_permissions": [

@@ -19,6 +19,8 @@ import {
 import { getUserEmail, setAppSettings } from '../state';
 import { getRenderCallback } from './index';
 import { makeDialog } from './dialogA11y';
+import { renderContextInvalidatedNotice } from './contextNotice';
+import { isContextInvalidatedError } from '../extensionContext';
 
 export async function exportSettings(): Promise<void> {
     console.log('Gmail Tabs: Exporting settings...');
@@ -53,7 +55,7 @@ export function showImportModal(): void {
     modal.innerHTML = `
         <div class="modal-content import-modal">
             <div class="modal-header">
-                <h3>Import Configuration</h3>
+                <h3>Import configuration</h3>
                 <button class="close-btn" aria-label="Close">✕</button>
             </div>
             <div class="modal-body">
@@ -159,6 +161,12 @@ export function showImportModal(): void {
                 alert('Configuration imported successfully!');
             }
         } catch (e: any) {
+            // An orphaned tab says so, as every other control here does,
+            // rather than alerting "Extension context invalidated" (1.10.0 audit).
+            if (isContextInvalidatedError(e)) {
+                renderContextInvalidatedNotice(modal.querySelector('.modal-content') ?? modal, close);
+                return;
+            }
             alert('Error importing: ' + e.message);
         }
     });

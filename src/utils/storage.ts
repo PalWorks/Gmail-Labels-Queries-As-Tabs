@@ -235,15 +235,37 @@ export async function getSettings(accountId: string): Promise<Settings> {
                 // Storage can be corrupt, hand-edited or written by a future
                 // version. Everything downstream assumes these are arrays, and
                 // a non-array here would throw inside a render path.
-                if (!Array.isArray(settings.tabs)) settings.tabs = defaults.tabs;
-                if (!Array.isArray(settings.rules)) settings.rules = [];
-                if (typeof settings.rev !== 'number' || !Number.isFinite(settings.rev)) settings.rev = 0;
-                // Storage is the trust boundary for colors: anything that is
-                // that is not a plain lowercase token is dropped here, so no
-                // render path ever has to reason about a junk token.
-                settings.tabs = settings.tabs.map(sanitizeTabColor);
-                sanitizeSenderIconPrefs(settings);
-                resolve(settings);
+                // The whole callback is guarded: a throw here used to happen
+                // outside the try below, so the promise never settled and every
+                // surface waiting on this account hung (1.10.0 audit).
+                try {
+                    if (!Array.isArray(settings.tabs)) settings.tabs = defaults.tabs;
+                    if (!Array.isArray(settings.rules)) settings.rules = [];
+                    // An entry that is not a tab (null, a string, no id or
+                    // value) cannot be drawn, opened or edited, so it is left
+                    // out rather than allowed to throw in every render path.
+                    settings.tabs = settings.tabs.filter(
+                        (t): t is Tab =>
+                            !!t &&
+                            typeof t === 'object' &&
+                            typeof (t as Tab).id === 'string' &&
+                            typeof (t as Tab).value === 'string'
+                    );
+                    settings.rules = settings.rules.filter(
+                        (r): r is Rule => !!r && typeof r === 'object' && typeof (r as Rule).tabId === 'string'
+                    );
+                    if (typeof settings.rev !== 'number' || !Number.isFinite(settings.rev)) settings.rev = 0;
+                    // Storage is the trust boundary for colors: anything that is
+                    // that is not a plain lowercase token is dropped here, so no
+                    // render path ever has to reason about a junk token.
+                    settings.tabs = settings.tabs
+                        .map((t) => (typeof t.title === 'string' ? t : { ...t, title: t.value }))
+                        .map(sanitizeTabColor);
+                    sanitizeSenderIconPrefs(settings);
+                    resolve(settings);
+                } catch (e) {
+                    reject(e);
+                }
             });
         } catch (e) {
             // Catch synchronous errors (e.g. context invalidated before call)
@@ -573,8 +595,16 @@ export async function mutateSettings(accountId: string, op: SettingsOp): Promise
 export const QUOTA_WRITE_FAILURE_MESSAGE =
     'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.';
 
+/**
+ * The sentence shown when Chrome sync's total store (about 100 KB, shared by
+ * every account on this browser profile) is full, rather than one account.
+ * Removing tabs from the current account may not be enough (1.10.0 audit).
+ */
+export const TOTAL_QUOTA_WRITE_FAILURE_MESSAGE =
+    'Settings are full: Chrome sync is out of room across all your Gmail accounts. Remove tabs or rules, or remove an account you no longer use from Settings.';
+
 /** The sentence shown for any other failed write. */
-export const GENERIC_WRITE_FAILURE_MESSAGE = 'That change could not be saved. Please try again.';
+export const GENERIC_WRITE_FAILURE_MESSAGE = 'Could not save that change. Try again, or reload the page.';
 
 /**
  * Turn a failed settings write into a sentence a user can act on.
@@ -587,7 +617,9 @@ export const GENERIC_WRITE_FAILURE_MESSAGE = 'That change could not be saved. Pl
  * says the same thing.
  */
 export function describeWriteFailure(error: unknown): string {
-    return isQuotaError(error) ? QUOTA_WRITE_FAILURE_MESSAGE : GENERIC_WRITE_FAILURE_MESSAGE;
+    if (!isQuotaError(error)) return GENERIC_WRITE_FAILURE_MESSAGE;
+    const message = error instanceof Error ? error.message : String(error);
+    return /QUOTA_BYTES_PER_ITEM/.test(message) ? QUOTA_WRITE_FAILURE_MESSAGE : TOTAL_QUOTA_WRITE_FAILURE_MESSAGE;
 }
 
 /** True when a failed write was chrome.storage.sync refusing it for size. */
@@ -776,27 +808,6 @@ export async function savePreferences(accountId: string, prefs: Partial<Pick<Set
 // ---------------------------------------------------------------------------
 
 /**
- * Adds a rule for a tab. A tab that already has a rule keeps it.
- */
-export async function addRule(accountId: string, rule: Rule): Promise<Settings> {
-    return mutateSettings(accountId, { kind: 'addRule', rule });
-}
-
-/**
- * Adds a rule for a tab, replacing any rule already attached to it.
- */
-export async function upsertRule(accountId: string, rule: Rule): Promise<Settings> {
-    return mutateSettings(accountId, { kind: 'upsertRule', rule });
-}
-
-/**
- * Updates an existing rule by tabId.
- */
-export async function updateRule(accountId: string, tabId: string, updates: Partial<Rule>): Promise<Settings> {
-    return mutateSettings(accountId, { kind: 'updateRule', tabId, updates });
-}
-
-/**
  * Changes only the given fields of a tab's rule, creating the rule from
  * `defaults` first if the tab has none. The fields are merged into whatever
  * storage holds when the op is applied, not into a copy the caller read
@@ -809,30 +820,6 @@ export async function patchRule(
     defaults: Rule
 ): Promise<Settings> {
     return mutateSettings(accountId, { kind: 'patchRule', tabId, updates, defaults: { ...defaults, tabId } });
-}
-
-/**
- * Removes a rule by tabId.
- */
-export async function removeRule(accountId: string, tabId: string): Promise<Settings> {
-    return mutateSettings(accountId, { kind: 'removeRule', tabId });
-}
-
-/**
- * Returns rules enriched with tab metadata (title, value) for script generation.
- * Only returns enabled rules that have a matching tab.
- */
-export async function getRulesForExport(
-    accountId: string
-): Promise<Array<Rule & { tabTitle: string; tabValue: string }>> {
-    const settings = await getSettings(accountId);
-    return settings.rules
-        .filter((r) => r.enabled)
-        .map((r) => {
-            const tab = settings.tabs.find((t) => t.id === r.tabId);
-            return tab ? { ...r, tabTitle: tab.title, tabValue: tab.value } : null;
-        })
-        .filter((r): r is Rule & { tabTitle: string; tabValue: string } => r !== null);
 }
 
 // ---------------------------------------------------------------------------

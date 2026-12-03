@@ -27,6 +27,9 @@ import {
     QUOTA_WRITE_FAILURE_MESSAGE,
     GENERIC_WRITE_FAILURE_MESSAGE,
 } from '../src/utils/storage';
+
+// The rule ops, through the one write path. The wrappers of the same names
+// were only ever called from tests and were removed in the 1.10.0 audit.
 import { installAsyncChrome } from './helpers/storageMock';
 
 const ACCOUNT = 'user@gmail.com';
@@ -592,7 +595,8 @@ describe('describeWriteFailure', () => {
         expect(describeWriteFailure(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'))).toBe(
             QUOTA_WRITE_FAILURE_MESSAGE
         );
-        expect(describeWriteFailure('QUOTA_BYTES quota exceeded')).toBe(QUOTA_WRITE_FAILURE_MESSAGE);
+        // The whole store, shared by every account, has its own sentence.
+        expect(describeWriteFailure('QUOTA_BYTES quota exceeded')).toMatch(/across all your Gmail accounts/);
         expect(QUOTA_WRITE_FAILURE_MESSAGE).toBe(
             'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.'
         );

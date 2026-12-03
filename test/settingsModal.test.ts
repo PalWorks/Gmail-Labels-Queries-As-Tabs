@@ -30,6 +30,7 @@ const mockSetGlobalTheme = jest.fn().mockResolvedValue(undefined);
 const mockApplyTheme = jest.fn();
 
 jest.mock('../src/utils/storage', () => ({
+    describeWriteFailure: jest.requireActual('../src/utils/storage').describeWriteFailure,
     getSettings: (...args: any[]) => mockGetSettings(...args),
     saveSettings: (...args: any[]) => mockSaveSettings(...args),
     savePreferences: (...args: any[]) => mockSavePreferences(...args),
@@ -259,7 +260,7 @@ describe('settings modal behavior', () => {
 
         toggleSettingsModal();
         const modal = document.getElementById('gmail-tabs-settings-modal')!;
-        expect(modal.querySelector('h3')!.textContent).toBe('Configure Tabs');
+        expect(modal.querySelector('h3')!.textContent).toBe('Configure tabs');
 
         (modal.querySelector('[data-theme="dark"]') as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 0));
@@ -372,7 +373,7 @@ describe('settings modal accessibility', () => {
         const dialog = document.querySelector('#gmail-tabs-settings-modal .modal-content') as HTMLElement;
         expect(dialog.getAttribute('role')).toBe('dialog');
         expect(dialog.getAttribute('aria-modal')).toBe('true');
-        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe('Configure Tabs');
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe('Configure tabs');
     });
 
     test('theme buttons say which one is pressed', async () => {

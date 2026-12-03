@@ -450,6 +450,29 @@ describe('outbound hosts are disclosed wherever a user would look', () => {
         }
     });
 
+    // Found by the 1.10.0 audit: the options page loaded a web font from
+    // fonts.googleapis.com on every open, a request nobody turned on and no
+    // privacy text disclosed, because this guard only read the two scripts.
+    test('extension pages and stylesheets load nothing from another origin', () => {
+        const files = fs
+            .readdirSync(path.join(ROOT, 'src'), { recursive: true })
+            .map(String)
+            .filter((f) => /\.(html|css)$/.test(f))
+            .map((f) => path.join('src', f));
+        const loads = files.flatMap((file) => {
+            const text = read(file);
+            const found = [
+                ...text.matchAll(
+                    /<(?:link|script|img|iframe|source|video|audio)\b[^>]*\b(?:href|src)\s*=\s*["']https?:\/\/[^"']+/gi
+                ),
+                ...text.matchAll(/url\(\s*["']?https?:\/\/[^)'"]+/gi),
+                ...text.matchAll(/@import\s+(?:url\()?["']?https?:\/\/[^)'";]+/gi),
+            ];
+            return found.map((m) => `${file}: ${m[0].slice(0, 100)}`);
+        });
+        expect(loads).toEqual([]);
+    });
+
     test('the service worker names at least one outbound host', () => {
         // If this ever goes to zero the guard below passes vacuously, which
         // would be the quiet failure all over again.

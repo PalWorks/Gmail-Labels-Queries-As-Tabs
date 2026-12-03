@@ -5,7 +5,7 @@ export {};
  *
  * The one decoder every Gmail hash goes through (src/utils/gmailHash.ts).
  */
-import { advancedSearchToSearchHash, decodeGmailHashSegment, hashTabTarget } from '../src/utils/gmailHash';
+import { advancedSearchToSearchHash, decodeGmailHashSegment, hashTabTarget, viewOfHash } from '../src/utils/gmailHash';
 import { deriveTitleFromUrl } from '../src/modules/tabManager';
 import { tabToGmailLabel } from '../src/modules/rules';
 
@@ -79,5 +79,18 @@ describe('advancedSearchToSearchHash', () => {
     ])('leaves the link alone for %s', (_why, hash) => {
         expect(advancedSearchToSearchHash(hash)).toBeNull();
         expect(hashTabTarget(hash)).toBe(hash);
+    });
+});
+
+describe('viewOfHash (1.10.0 audit)', () => {
+    test.each([
+        ['#label/Work/FMfcgzQbgClcJBgGqJVCRrRqQpgLDLPG', '#label/Work'],
+        ['#search/is%3Aunread/FMfcgzQbgClcJBgG', '#search/is%3Aunread'],
+        ['#inbox/1a23ad5d468a718a', '#inbox'],
+        ['#label/Work/p2', '#label/Work'],
+        ['#label/Bills%2FFinance', '#label/Bills%2FFinance'],
+        ['#starred', '#starred'],
+    ])('%s shows the view %s', (hash, view) => {
+        expect(viewOfHash(hash)).toBe(view);
     });
 });

@@ -152,11 +152,12 @@ export function resolveLabelName(target: EventTarget | null): string | null {
     const trigger = element.closest('[aria-haspopup="true"]');
     if (!trigger) return null;
 
-    const tooltipHost = trigger.closest('[data-tooltip]');
-    const tooltip = tooltipHost?.getAttribute('data-tooltip') ?? '';
-    if (tooltip && !isInternalLabel(tooltip)) return tooltip;
-
-    // The row that holds both the trigger and the label's own link.
+    // The row that holds both the trigger and the label's own link. Only a
+    // trigger in such a row is a label's: Gmail's toolbar buttons ("Labels",
+    // "More") also open menus and carry a tooltip, and the tooltip alone would
+    // have offered "Show as Tabs" for a label named after the button (1.10.0
+    // audit).
+    let linkName: string | null = null;
     let row: Element | null = trigger.parentElement;
     for (let depth = 0; row && depth < 5; depth++, row = row.parentElement) {
         const link = row.querySelector('a[href*="#label/"]');
@@ -164,10 +165,16 @@ export function resolveLabelName(target: EventTarget | null): string | null {
         const raw = href.split('#label/')[1];
         if (raw) {
             const name = decodeGmailHashSegment(raw);
-            if (name && !isInternalLabel(name)) return name;
+            if (name && !isInternalLabel(name)) linkName = name;
+            break;
         }
     }
-    return null;
+    if (!linkName) return null;
+
+    const tooltipHost = trigger.closest('[data-tooltip]');
+    const tooltip = tooltipHost?.getAttribute('data-tooltip') ?? '';
+    if (tooltip && !isInternalLabel(tooltip)) return tooltip;
+    return linkName;
 }
 
 /** The menu Gmail currently has open, if exactly one is open. */

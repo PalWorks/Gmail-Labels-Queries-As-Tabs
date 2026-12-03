@@ -10,9 +10,11 @@
  * mail.google.com.
  *
  * It accepts one POST, validates it hard, rate limits per network, and sends.
- * It stores no message content. The only things it writes are rate-limit
- * counters: one per network, named by a keyed hash of the IP rather than the
- * IP, and one for everyone together; each expires within a day.
+ * It stores no message content. It writes rate-limit counters, one per
+ * network, named by a keyed hash of the IP rather than the IP, and one for
+ * everyone together, each expiring within a day; and, after a delivered
+ * message, one tally key (product, category, time) that expires after 400
+ * days, for the ops dashboard (countFeedback below).
  */
 
 export interface Env {
@@ -101,6 +103,26 @@ function clean(value: unknown, maxChars: number): string {
     return value.replace(/\s+/g, ' ').trim().slice(0, maxChars);
 }
 
+/**
+ * The message keeps its line breaks, which the email shows with
+ * `white-space: pre-wrap`: numbered steps in a bug report stay on their own
+ * lines. Everything else is normalised: CRLF to LF, other control characters
+ * removed, runs of spaces collapsed, at most one blank line in a row. Found by
+ * the 1.10.0 audit; `clean` had flattened every report into one paragraph.
+ */
+export function cleanMessage(value: unknown, maxChars: number): string {
+    if (typeof value !== 'string') return '';
+    return value
+        .replace(/\r\n?/g, '\n')
+        .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '')
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim()
+        .slice(0, maxChars);
+}
+
 function isPlausibleEmail(value: string): boolean {
     return /^[^@\s]+@[^@\s.]+\.[^@\s]+$/.test(value);
 }
@@ -154,7 +176,8 @@ export function buildEmail(payload: FeedbackPayload) {
         .map(([k, v]) => `<tr><td><strong>${escapeHtml(k)}</strong></td><td>${escapeHtml(String(v))}</td></tr>`)
         .join('');
 
-    const subject = `[Gmail Tabs feedback] ${payload.category}: ${payload.message.slice(0, 60)}`;
+    // The subject stays on one line whatever the message holds.
+    const subject = `[Gmail Tabs feedback] ${payload.category}: ${clean(payload.message, 60)}`;
     const html = `
         <h2>Gmail Labels as Tabs: feedback</h2>
         <p><strong>Category:</strong> ${escapeHtml(payload.category)}</p>
@@ -202,7 +225,7 @@ async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: P
     // silently rather than teaching the bot what failed.
     if (clean(parsed.website, 100)) return json({ ok: true });
 
-    const message = clean(parsed.message, MAX_MESSAGE_CHARS);
+    const message = cleanMessage(parsed.message, MAX_MESSAGE_CHARS);
     if (message.length < 5) return json({ error: 'Message is too short' }, 400);
 
     const category = (CATEGORIES as readonly string[]).includes(parsed.category) ? parsed.category : 'other';

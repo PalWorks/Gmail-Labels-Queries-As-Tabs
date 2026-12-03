@@ -11,12 +11,19 @@ const mockRemoveTab = jest.fn().mockResolvedValue(undefined);
 const mockUpdateTabOrder = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('../src/utils/storage', () => ({
+    describeWriteFailure: jest.requireActual('../src/utils/storage').describeWriteFailure,
     removeTab: (...args: any[]) => mockRemoveTab(...args),
     updateTabOrder: (...args: any[]) => mockUpdateTabOrder(...args),
 }));
 
 // Real tabListRenderer + dragdrop are used (they work under jsdom).
-import { isUrlLikeInput, deriveTitleFromUrl, parseTabInput, renderManagedTabList } from '../src/modules/tabManager';
+import {
+    isUrlLikeInput,
+    deriveTitleFromUrl,
+    parseTabInput,
+    renderManagedTabList,
+    tabInputError,
+} from '../src/modules/tabManager';
 import { Tab } from '../src/utils/storage';
 import { flush } from './helpers/async';
 
@@ -54,6 +61,36 @@ describe('deriveTitleFromUrl', () => {
     test('returns empty string when nothing to derive', () => {
         expect(deriveTitleFromUrl('#inbox')).toBe('');
         expect(deriveTitleFromUrl('Work')).toBe('');
+    });
+});
+
+describe('addresses are recognised by shape (1.10.0 audit)', () => {
+    test.each(['http-errors', 'GitHub/http', 'httpd', 'Work'])('the label %s stays a label', (label) => {
+        expect(isUrlLikeInput(label)).toBe(false);
+        expect(parseTabInput(label)).toEqual({ type: 'label', value: label });
+    });
+
+    test.each(['#inbox', 'https://mail.google.com/mail/u/0/#label/Work', 'mail.google.com/mail/u/0/#starred'])(
+        '%s is an address',
+        (raw) => {
+            expect(isUrlLikeInput(raw)).toBe(true);
+        }
+    );
+
+    test('a Gmail address with no view opens the inbox', () => {
+        expect(parseTabInput('https://mail.google.com/mail/u/0/')).toEqual({ type: 'hash', value: '#inbox' });
+    });
+
+    test('an address outside Gmail is refused with a reason', () => {
+        expect(tabInputError('https://example.com/page')).toMatch(/not a Gmail page/);
+        expect(tabInputError('https://mail.google.com/mail/u/0/#inbox')).toBeNull();
+        expect(tabInputError('http-errors')).toBeNull();
+    });
+
+    test('a pasted advanced search gets the title of the search it runs', () => {
+        expect(
+            deriveTitleFromUrl('https://mail.google.com/mail/u/0/#advanced-search/subset=all&has=foo&within=1d')
+        ).toBe('foo');
     });
 });
 

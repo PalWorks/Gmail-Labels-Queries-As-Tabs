@@ -88,18 +88,21 @@ describe('reportSettingsWriteFailure', () => {
     });
 
     test('a full sync quota says what is full and what to remove', () => {
-        reportSettingsWriteFailure(new Error('QUOTA_BYTES quota exceeded'));
+        reportSettingsWriteFailure(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'));
         const notice = document.getElementById(WRITE_FAILURE_NOTICE_ID)!;
         expect(notice.getAttribute('role')).toBe('alert');
         expect(notice.textContent).toContain(
             'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.'
         );
+        // The whole store, shared by every account, is a different problem.
+        reportSettingsWriteFailure(new Error('QUOTA_BYTES quota exceeded'));
+        expect(document.getElementById(WRITE_FAILURE_NOTICE_ID)!.textContent).toMatch(/across all your Gmail accounts/);
     });
 
     test('any other failure says to retry, and the notice dismisses', () => {
         reportSettingsWriteFailure(new Error('boom'));
         const notice = document.getElementById(WRITE_FAILURE_NOTICE_ID)!;
-        expect(notice.textContent).toContain('Could not save that change. Try again, or reload Gmail.');
+        expect(notice.textContent).toContain('Could not save that change. Try again, or reload the page.');
         (notice.querySelector('button') as HTMLElement).click();
         expect(document.getElementById(WRITE_FAILURE_NOTICE_ID)).toBeNull();
     });

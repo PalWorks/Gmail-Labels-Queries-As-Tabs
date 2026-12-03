@@ -306,7 +306,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 }
             });
         } else {
-            console.error('Background: chrome.management.uninstallSelf is not available. Check permissions.');
+            // uninstallSelf needs no permission (Chrome's documentation), so this only
+            // happens in a browser without chrome.management at all.
+            console.error('Background: chrome.management.uninstallSelf is not available in this browser.');
         }
         // Answered, so the page that asked does not report a closed port as a
         // failed request. Chrome's own confirmation dialog is the real outcome.

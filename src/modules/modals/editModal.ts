@@ -47,7 +47,7 @@ export function showEditModal(tab: Tab): void {
     const nameGroup = document.createElement('div');
     nameGroup.className = 'form-group';
     const nameLabel = document.createElement('label');
-    nameLabel.textContent = 'Display Name:';
+    nameLabel.textContent = 'Display name:';
     const nameInput = document.createElement('input');
     nameInput.type = 'text';
     nameInput.id = 'edit-display-name';
@@ -96,8 +96,11 @@ export function showEditModal(tab: Tab): void {
     });
 
     saveBtn.addEventListener('click', () => {
-        const title = nameInput.value;
-        if (!title || !getUserEmail()) return;
+        const title = nameInput.value.trim();
+        if (!title || !getUserEmail()) {
+            nameInput.focus();
+            return;
+        }
 
         guardModalAction(
             async () => {

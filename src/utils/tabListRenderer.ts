@@ -90,10 +90,18 @@ export function renderTabListItems(
         li.dataset.tabId = tab.id;
 
         // Build action buttons
-        const upBtn = index > 0 ? `<button class="tab-action-btn up-btn" title="Move up">\u2191</button>` : '';
+        // A glyph is not a name: screen readers said "upwards arrow" and
+        // "multiplication x" (1.10.0 audit), so each button names its action.
+        const name = escapeHtml(tab.title);
+        const upBtn =
+            index > 0
+                ? `<button type="button" class="tab-action-btn up-btn" title="Move up" aria-label="Move ${name} up">\u2191</button>`
+                : '';
         const downBtn =
-            index < tabs.length - 1 ? `<button class="tab-action-btn down-btn" title="Move down">\u2193</button>` : '';
-        const removeBtn = `<button class="tab-action-btn remove-btn" title="Remove">\u2715</button>`;
+            index < tabs.length - 1
+                ? `<button type="button" class="tab-action-btn down-btn" title="Move down" aria-label="Move ${name} down">\u2193</button>`
+                : '';
+        const removeBtn = `<button type="button" class="tab-action-btn remove-btn" title="Remove" aria-label="Remove ${name}">\u2715</button>`;
         // Color trigger only rendered when a handler is supplied (options page).
         // Validate before interpolating: the class is built into an innerHTML
         // string, so an unknown token must never reach the markup.

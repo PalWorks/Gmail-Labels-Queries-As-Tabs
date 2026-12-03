@@ -68,7 +68,13 @@ import {
     submitFeedback,
     validateFeedback,
 } from './modules/feedback';
-import { renderManagedTabList, parseTabInput, isUrlLikeInput, deriveTitleFromUrl } from './modules/tabManager';
+import {
+    renderManagedTabList,
+    parseTabInput,
+    isUrlLikeInput,
+    deriveTitleFromUrl,
+    tabInputError,
+} from './modules/tabManager';
 import { catchChromeError } from './modules/extensionContext';
 import { START_TOUR_ACTION } from './modules/messages';
 
@@ -321,6 +327,7 @@ function renderVersionTag(): void {
  */
 async function renderIntegrationHealth(): Promise<void> {
     const health: IntegrationHealth = await readIntegrationHealth();
+    renderHealthPill('health-tab-bar', health.tabBar);
     renderHealthPill('health-label-menu', health.labelMenu);
     renderHealthPill('health-drop-to-tab', health.dropToTab);
     renderHealthPill(
@@ -435,6 +442,12 @@ function setupAddTab(): void {
         if (!currentAccountId) return;
         const raw = input.value.trim();
         if (!raw) return;
+        const invalid = tabInputError(raw);
+        if (invalid) {
+            errorEl.textContent = invalid;
+            errorEl.classList.remove('hidden');
+            return;
+        }
 
         const { type, value } = parseTabInput(raw);
         const title = type === 'hash' ? titleInput.value.trim() || value : value;
@@ -617,19 +630,28 @@ function setupDataControls(): void {
         const filename = generateExportFilename(currentAccountId);
 
         const result = await triggerDownload(filename, json);
-        if (result.success) {
-            const btn = document.getElementById('settings-export-btn');
-            if (btn) {
-                btn.textContent = '\u2705 Exported!';
-                setTimeout(() => {
-                    btn.textContent = 'Export settings';
-                }, 2000);
-            }
+        if (!result.success) {
+            // A refused or blocked download did nothing visible (1.10.0 audit).
+            alert('The backup could not be downloaded. Check that Chrome allows downloads, then try again.');
+            return;
+        }
+        const btn = document.getElementById('settings-export-btn');
+        if (btn) {
+            btn.textContent = '\u2705 Exported!';
+            setTimeout(() => {
+                btn.textContent = 'Export settings';
+            }, 2000);
         }
     });
 
     // Import
     document.getElementById('settings-import-btn')?.addEventListener('click', () => {
+        // With no account yet there is nowhere to import into; the write used
+        // to fail with "mutateSettings called without an account id" (1.10.0 audit).
+        if (!currentAccountId) {
+            alert('Open Gmail first, so the extension knows which account to import into.');
+            return;
+        }
         showImportDialog();
     });
 

@@ -513,7 +513,11 @@ export function createWizard(host: WizardHost): WizardHandle {
         const last = index === THEME_SLIDE_INDEX;
         themeGrid.hidden = !last;
         nextBtn.textContent = last ? FINISH_LABEL : 'Next';
+        // Back on the second slide hides the very button that has focus; hand
+        // focus to Next rather than letting it fall behind the dialog (1.10.0 audit).
+        const backHadFocus = document.activeElement === backBtn;
         backBtn.hidden = index === 0;
+        if (backHadFocus && backBtn.hidden) nextBtn.focus();
 
         dotNodes.forEach((d, n) => d.classList.toggle('is-on', n === index));
         paintResolved();

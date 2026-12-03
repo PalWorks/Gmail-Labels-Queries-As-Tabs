@@ -44,6 +44,7 @@ jest.mock('../../src/modules/state', () => {
 
 // Mock storage
 jest.mock('../../src/utils/storage', () => ({
+    describeWriteFailure: jest.requireActual('../../src/utils/storage').describeWriteFailure,
     updateTab: jest.fn().mockResolvedValue(undefined),
     getSettings: jest.fn().mockResolvedValue({
         tabs: [],

@@ -102,7 +102,14 @@ export function showUninstallModal(): void {
     // The backup is the reason to press Yes, so an uninstall without one is
     // not what was asked for. If any account's file did not download, stop
     // and say so: the user can retry, or choose No knowing what it means.
-    modal.querySelector('#uninstall-yes-btn')?.addEventListener('click', () => {
+    const yesBtn = modal.querySelector<HTMLButtonElement>('#uninstall-yes-btn');
+    const noBtn = modal.querySelector<HTMLButtonElement>('#uninstall-no-btn');
+    yesBtn?.addEventListener('click', () => {
+        // A double click downloaded every backup twice and asked Chrome to
+        // uninstall twice (1.10.0 audit). The buttons wait for the first.
+        if (yesBtn.disabled) return;
+        yesBtn.disabled = true;
+        if (noBtn) noBtn.disabled = true;
         void (async () => {
             let failure: string | null = null;
             try {
@@ -112,6 +119,8 @@ export function showUninstallModal(): void {
                 failure = e instanceof Error ? e.message : String(e);
             }
             if (failure !== null) {
+                yesBtn.disabled = false;
+                if (noBtn) noBtn.disabled = false;
                 alert(
                     'The backup could not be downloaded, so the extension has not been uninstalled. ' +
                         (failure ? `(${failure}) ` : '') +

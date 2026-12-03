@@ -21,7 +21,9 @@ relay runs on Cloudflare and hands the message to the email service Resend, whic
 it to `support@palworks.ai`. It stores no message. To limit abuse it keeps a count of
 messages per network for up to a day, under an HMAC of the IP address keyed by a secret,
 never the address itself, and since 1.8.1 it no longer adds the sender's country to the
-email.
+email. Since 2026-11-29 it also records one tally key per delivered message (product,
+category and time, nothing about the sender or the message) for up to 400 days, for the
+maintainer's dashboard of answered and unanswered feedback.
 
 One further outbound request exists, and only if you ask for it twice over: **website
 icons for sender icons** (v1.8.0). Sender icons are off by default; turned on, they draw a
@@ -74,7 +76,6 @@ amended by ADR-012, ADR-014 and ADR-027.
 | `storage` | Persist per-account tabs, rules and preferences (including the sender icon opt-ins), the global theme, whether the Gmail integrations are currently working, the Gmail class names sender icons last saw working, and the rating ask's progress |
 | _(no permission)_ | The extension's own pages also write one value to `localStorage`: the theme they last painted, so the next page opens in it rather than flashing. It holds the string `light` or `dark` and nothing else, never leaves the browser, and needs no permission because a page may always write its own origin's storage |
 | `downloads` | Let the user export their configuration as a JSON file |
-| `management` | Enable self-uninstall from the settings page |
 | `scripting` | Start this extension's own content script in a Gmail tab that was already open when the extension was installed or updated, or re-enabled. Its own script and its two stylesheets, into `mail.google.com` only. See ADR-025 |
 | `host_permissions: https://mail.google.com/*` | Inject the tab bar and read unread state in Gmail |
 

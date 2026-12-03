@@ -157,6 +157,7 @@ describe('extractEmailFromDOM (tested via initializeFromDOM)', () => {
                     }),
                     updateActiveTab: mockUpdateActiveTab,
                     setModalCallbacks: jest.fn(),
+                    disposeTabs: jest.fn(),
                 }));
 
                 jest.doMock('../src/modules/modals', () => ({
@@ -323,6 +324,7 @@ describe('storage change listener', () => {
                     }),
                     updateActiveTab: mockUpdateActiveTab,
                     setModalCallbacks: jest.fn(),
+                    disposeTabs: jest.fn(),
                 }));
 
                 jest.doMock('../src/modules/modals', () => ({
@@ -434,6 +436,7 @@ describe('injection and theme', () => {
                     }),
                     updateActiveTab: mockUpdateActiveTab,
                     setModalCallbacks: jest.fn(),
+                    disposeTabs: jest.fn(),
                 }));
                 jest.doMock('../src/modules/modals', () => ({
                     showPinModal: jest.fn(),
@@ -682,6 +685,7 @@ describe('handover between two copies in one page', () => {
                     }),
                     updateActiveTab: mockUpdateActiveTab,
                     setModalCallbacks: jest.fn(),
+                    disposeTabs: jest.fn(),
                 }));
                 jest.doMock('../src/modules/modals', () => ({
                     showPinModal: jest.fn(),

@@ -955,3 +955,11 @@ describe("lighting up under the pointer, the way Gmail's own items do", () => {
         expect(item.style.backgroundColor).toBe('rgba(0, 0, 0, 0.06)');
     });
 });
+
+describe("Gmail's toolbar menus are not label menus (1.10.0 audit)", () => {
+    test('a toolbar button with a tooltip and a menu names no label', () => {
+        document.body.innerHTML =
+            '<div class="G-atb"><div role="button" aria-haspopup="true" data-tooltip="Labels"><span id="t">L</span></div></div>';
+        expect(resolveLabelName(document.getElementById('t'))).toBeNull();
+    });
+});

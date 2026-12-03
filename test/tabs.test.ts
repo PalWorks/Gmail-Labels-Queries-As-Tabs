@@ -455,7 +455,7 @@ describe('tab dropdown menu', () => {
         expect(showEditModal).toHaveBeenCalledWith(mockTabs[0]);
     });
 
-    test('Close Tab item invokes the delete modal callback', () => {
+    test('Remove tab item invokes the delete modal callback', () => {
         const showDeleteModal = jest.fn();
         setModalCallbacks({
             showPinModal: jest.fn(),
@@ -468,7 +468,7 @@ describe('tab dropdown menu', () => {
         (bar.querySelector('.gmail-tab-menu-btn') as HTMLElement).click();
 
         const items = Array.from(document.querySelectorAll('.gmail-tab-dropdown-item')) as HTMLElement[];
-        const closeItem = items.find((i) => i.textContent?.includes('Close'))!;
+        const closeItem = items.find((i) => i.textContent?.includes('Remove tab'))!;
         closeItem.click();
 
         expect(showDeleteModal).toHaveBeenCalledWith(mockTabs[0]);
@@ -637,5 +637,32 @@ describe('updateActiveTab with pinned #label/ hash tabs', () => {
         updateActiveTab();
 
         expect(activeTitles(bar)).toEqual(['Inbox']);
+    });
+});
+
+describe('a view tab while a conversation from it is open (1.10.0 audit)', () => {
+    test('Inbox stays lit inside a thread, and a search tab inside its own results', () => {
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: [
+                { id: 'i', title: 'Inbox', value: '#inbox', type: 'hash' },
+                { id: 's', title: 'Unread', value: '#search/is%3Aunread', type: 'hash' },
+            ],
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+        };
+        renderTabs();
+        const lit = () => [...bar.querySelectorAll('.gmail-tab.active .tab-name')].map((e) => e.textContent);
+        window.location.hash = '#inbox/FMfcgzQbgClcJBgGqJVCRrRqQpgLDLPG';
+        updateActiveTab();
+        expect(lit()).toEqual(['Inbox']);
+        window.location.hash = '#search/is%3Aunread/FMfcgzQbgClcJBgG';
+        updateActiveTab();
+        expect(lit()).toEqual(['Unread']);
+        window.location.hash = '#inboxes';
+        updateActiveTab();
+        expect(lit()).toEqual([]);
     });
 });

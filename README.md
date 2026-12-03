@@ -291,7 +291,6 @@ Options page and passed directly to the Apps Script generator.
 |------------|---------|
 | `storage` | Save tab configurations, rules and preferences |
 | `downloads` | Export settings as a JSON file |
-| `management` | Enable self-uninstall from the settings page |
 | `scripting` | Start the content script in a Gmail tab that was already open, so an install or an update does not require a manual reload (ADR-025) |
 | `host_permissions` (mail.google.com) | Inject the tab bar into Gmail's UI |
 
@@ -742,10 +741,10 @@ This extension is designed with privacy as a non-negotiable principle:
 - **No background requests**: No analytics, no telemetry, no remote config
 - **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address, and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which passes it to the email service Resend. Never label names, tab titles, contacts or mail
 - **Local storage only**: All data stored in `chrome.storage.sync` (Google's infrastructure, synced via your Google account)
-- **No user data collection**: no database, no tracking, no account. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. It stores no message, only a rate-limit counter named by a keyed hash of the network address, for up to a day
+- **No user data collection**: no database, no tracking, no account. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. It stores no message: only a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
 - **Website icons, only if you turn them on**: sender icons are off by default and draw a coloured letter without any request. With **Load website icons** also on, the sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027)
 - **One page on uninstall**: removing the extension opens a one-question page on our own website (`palworks.github.io`) so we can learn why. The link carries the extension version and nothing else, and the extension sends nothing itself (ADR-014, ADR-031)
-- **Minimal permissions**: Only `storage`, `downloads`, `management` and `scripting`, the last of which injects this extension's own content script into Gmail and nothing else
+- **Minimal permissions**: Only `storage`, `downloads` and `scripting`, the last of which injects this extension's own content script into Gmail and nothing else
 - **Open source**: Full codebase available for audit
 
 Unread counts are read from Gmail's own sidebar on the page; the Atom feed used for labels the sidebar hides fetches from `mail.google.com` (same origin). The rating ask keeps its state on the device and opens the store page only when you click "Rate it". The only cross-origin requests are the ones listed above, each of which you trigger.

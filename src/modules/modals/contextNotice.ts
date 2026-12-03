@@ -19,6 +19,8 @@
  */
 
 import { isContextInvalidatedError, isExtensionContextAlive } from '../extensionContext';
+import { describeWriteFailure } from '../../utils/storage';
+import { makeDialog } from './dialogA11y';
 
 /** Marks a modal whose contents have already been replaced by this notice. */
 export const RELOAD_BUTTON_ID = 'modal-reload-page';
@@ -59,6 +61,9 @@ export function renderContextInvalidatedNotice(content: Element, close: () => vo
 
     content.querySelector(`#${RELOAD_BUTTON_ID}`)?.addEventListener('click', () => location.reload());
     content.querySelector('.close-btn')?.addEventListener('click', close);
+    // The control that had focus was just replaced; focus the way forward
+    // rather than letting it fall to the page behind (1.10.0 audit).
+    content.querySelector<HTMLElement>(`#${RELOAD_BUTTON_ID}`)?.focus();
 }
 
 // ---------------------------------------------------------------------------
@@ -67,13 +72,6 @@ export function renderContextInvalidatedNotice(content: Element, close: () => vo
 
 /** Id of the page-level notice, so a second failure replaces the first. */
 export const WRITE_FAILURE_NOTICE_ID = 'gmail-tabs-write-failure';
-
-/** Shown when Chrome sync refuses a write because the account is full. */
-export const QUOTA_FAILURE_MESSAGE =
-    'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.';
-
-/** Shown for any other failed write. */
-export const GENERIC_FAILURE_MESSAGE = 'Could not save that change. Try again, or reload Gmail.';
 
 function errorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
@@ -101,11 +99,20 @@ export function reportSettingsWriteFailure(error: unknown): void {
         content.className = 'modal-content';
         modal.appendChild(content);
         document.body.appendChild(modal);
-        renderContextInvalidatedNotice(content, () => modal.remove());
+        // A real dialog, as the in-modal notice is: role, focus and Escape.
+        let release: () => void = () => {};
+        const dismiss = (): void => {
+            release();
+            modal.remove();
+        };
+        renderContextInvalidatedNotice(content, dismiss);
+        release = makeDialog(content as HTMLElement, content.querySelector('h3'), { onEscape: dismiss });
         return;
     }
 
-    const text = /QUOTA_BYTES/.test(errorMessage(error)) ? QUOTA_FAILURE_MESSAGE : GENERIC_FAILURE_MESSAGE;
+    // One wording for every surface that writes settings (storage.ts); this
+    // file kept a second copy that had drifted from it (1.10.0 audit).
+    const text = describeWriteFailure(errorMessage(error));
 
     document.getElementById(WRITE_FAILURE_NOTICE_ID)?.remove();
     const notice = document.createElement('div');

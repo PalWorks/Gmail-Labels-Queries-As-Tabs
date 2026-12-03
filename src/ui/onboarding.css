@@ -33,6 +33,8 @@
     --ob-border: #dadce0;
     --ob-accent: #1a73e8;
     --ob-on-accent: #fff;
+    /* Gmail's own green; #1e8e3e was 4.2:1 at 10px on white (1.10.0 audit). */
+    --ob-success: #137333;
     --ob-mail-bg: #ffffff;
     --ob-mail-rail: #f6f8fc;
     --ob-mail-line: #e6eaef;
@@ -73,6 +75,7 @@
     --ob-border: #5f6368;
     --ob-accent: #8ab4f8;
     --ob-on-accent: #202124;
+    --ob-success: #81c995;
     --ob-mail-bg: #1b1c1d;
     --ob-mail-rail: #202124;
     --ob-mail-line: #3c4043;
@@ -531,15 +534,11 @@
     font-weight: 500;
     padding: 2px 7px;
     border-radius: 999px;
-    border: 1px solid #1e8e3e;
-    color: #1e8e3e;
+    border: 1px solid var(--ob-success);
+    color: var(--ob-success);
     flex: 0 0 auto;
 }
 
-.glt-ob[data-resolved='dark'] .glt-ob-rule-pill {
-    border-color: #81c995;
-    color: #81c995;
-}
 
 .glt-ob-code {
     font-family: 'Roboto Mono', ui-monospace, 'SF Mono', Menlo, monospace;
