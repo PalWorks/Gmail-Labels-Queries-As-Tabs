@@ -100,7 +100,7 @@ function buildGmail(labels: string[], opts: { jslog?: boolean; rows?: number; sp
     }
 
     const openMenu = (role: 'menuitem' | 'menuitemcheckbox'): void => {
-        document.querySelectorAll('[role="menu"]').forEach((m) => m.remove());
+        document.querySelectorAll('[role="menu"]:not([data-test-panel])').forEach((m) => m.remove());
         const menu = document.createElement('div');
         menu.setAttribute('role', 'menu');
         menu.getBoundingClientRect = () => visibleRect(100);
@@ -332,6 +332,38 @@ describe('the 1.10.0 audit', () => {
         document.body.append(...Array.from(toolbar.children));
         expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(false);
         expect(fx.menuClicks).toEqual([]);
+    });
+});
+
+describe('Quick settings open beside the menu', () => {
+    // Gmail's Quick settings panel is a laid-out `[role="menu"]` holding only
+    // buttons (measured 2026-12-03). Taken for the menu, the drop found no
+    // item, or never saw the real menu close.
+    function openQuickSettings(): void {
+        const panel = document.createElement('div');
+        panel.setAttribute('role', 'menu');
+        panel.setAttribute('data-test-panel', '');
+        panel.getBoundingClientRect = () => visibleRect(64, 1544, 320, 880);
+        const button = document.createElement('div');
+        button.setAttribute('role', 'button');
+        button.getBoundingClientRect = () => visibleRect(80, 1544, 320, 40);
+        panel.appendChild(button);
+        document.body.appendChild(panel);
+    }
+
+    test('a label drop still lands', async () => {
+        const fx = buildGmail(['Work']);
+        openQuickSettings();
+        expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(true);
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active', undefined);
+    });
+
+    test('a move from the inbox still lands', async () => {
+        const fx = buildGmail(['Work']);
+        openQuickSettings();
+        expect(await applyLabelThroughGmail(subjectOf(fx, 1, false, 0), 'Work', 'move')).toBe(true);
+        expect(fx.menuClicks).toEqual(['menuitem:Work']);
     });
 });
 

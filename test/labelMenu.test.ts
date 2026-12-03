@@ -446,6 +446,42 @@ describe('the menu node Gmail reuses', () => {
     });
 });
 
+describe('Quick settings open beside it', () => {
+    /**
+     * Gmail's Quick settings panel is a `[role="menu"]` that stays laid out
+     * while open, later in the document than the label menu, and holds
+     * buttons rather than menu items (measured 2026-12-03). It used to be
+     * taken for the open menu, so the label menu got no item.
+     */
+    function openQuickSettings(): HTMLElement {
+        const panel = document.createElement('div');
+        panel.setAttribute('role', 'menu');
+        panel.innerHTML = '<div role="button">See all settings</div><div role="button">Compact</div>';
+        withHeight(panel, 880);
+        panel.querySelectorAll('[role="button"]').forEach((b) => withHeight(b, 40));
+        document.body.appendChild(panel);
+        return panel;
+    }
+
+    test('the label menu still gets the item', () => {
+        install();
+        const panel = openQuickSettings();
+        clickTrigger('Receipts');
+        letMenuOpen();
+        expect(menu().querySelector(`#${MENU_ITEM_ID}`)).not.toBeNull();
+        expect(panel.querySelector(`#${MENU_ITEM_ID}`)).toBeNull();
+    });
+
+    test('the panel alone is not a menu opening', () => {
+        install();
+        openQuickSettings();
+        clickTrigger('Receipts');
+        jest.advanceTimersByTime(400);
+        expect(document.getElementById(MENU_ITEM_ID)).toBeNull();
+        expect(mockRecordHealth).not.toHaveBeenCalledWith('labelMenu', 'unavailable', 'no-model');
+    });
+});
+
 describe('giving up', () => {
     test('no menu ever opens: nothing is added and the poll stops', () => {
         install();

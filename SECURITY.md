@@ -13,7 +13,8 @@ counts are copied from Gmail's own sidebar on the page, with Gmail's Atom feed a
 responses for the views the sidebar does not show (ADR-030).
 
 One outbound call exists, and only when the user asks for it: pressing **Send feedback** on
-the Support & Feedback page posts the message, an optional reply address, and (if the box
+the Support & Feedback page posts the message, an optional reply address (filled in with the account on show; the user
+can clear it), and (if the box
 stays ticked) the extension version, browser build and counts of tabs, rules and accounts.
 Never label names, tab titles, contacts or mail. It goes to the relay in [worker/](worker/),
 which holds the mail provider's API key precisely so the extension does not have to. The

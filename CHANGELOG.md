@@ -12,7 +12,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.10.0] - 2026-12-03
 
-_Updated 2026-12-03T09:31:08+00:00._
+_Updated 2026-12-03T11:33:51+00:00._
 
 ### Added
 
@@ -25,8 +25,18 @@ _Updated 2026-12-03T09:31:08+00:00._
   (an unselected conversation dragged while others are selected, or two labels with the same
   name) nothing changes. A new row on the options page says whether it is working, and the
   drift canary checks Gmail's menus every day (D1). ADR-037.
+- **The feedback form fills in your reply address** (owner request, 2026-12-03). The
+  optional email field on the Support & Feedback page starts with the Gmail account the
+  settings belong to, and follows an account switch. It stays optional: clear it to send
+  without one, and an address you typed or cleared is never replaced.
 
 ### Fixed
+
+- **"Show as Tabs" with Quick settings open** (found in the owner's manual test,
+  2026-12-03). With Gmail's Quick settings panel open, a label's menu had no "Show as Tabs"
+  item: the panel also calls itself a menu, sits later in the page, and was taken for the
+  menu that had just opened. A drop on a tab had the same flaw. Only a menu that holds menu
+  items now counts as open.
 
 - **The tab bar stays under Gmail's toolbar** (reported 2026-12-02 with a screen recording
   and a screenshot). The bar could end up below the message list, or out of sight, and stay

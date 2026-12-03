@@ -427,6 +427,64 @@ describe('opening on the Gmail account it came from', () => {
     });
 });
 
+describe('feedback form reply address', () => {
+    function addFeedbackForm(): HTMLInputElement {
+        const holder = document.createElement('div');
+        holder.innerHTML = `
+            <form id="feedback-form">
+                <select id="feedback-category"><option value="bug">Bug</option></select>
+                <textarea id="feedback-message"></textarea>
+                <span id="feedback-count"></span>
+                <input type="email" id="feedback-email" />
+                <input type="checkbox" id="feedback-diagnostics" checked />
+                <input type="text" id="feedback-website" />
+                <button type="submit" id="feedback-submit">Send</button>
+                <span id="feedback-status"></span>
+            </form>`;
+        document.body.appendChild(holder);
+        return document.getElementById('feedback-email') as HTMLInputElement;
+    }
+
+    test('is filled in with the account on show', async () => {
+        mockGetAllAccounts.mockResolvedValue(['first@gmail.com', 'work@company.example']);
+        window.history.replaceState(null, '', '/options.html?account=work%40company.example');
+        buildOptionsDOM();
+        const email = addFeedbackForm();
+        await loadOptionsPage();
+        expect(email.value).toBe('work@company.example');
+    });
+
+    test('follows an account switch while the user has not touched it', async () => {
+        mockGetAllAccounts.mockResolvedValue(['first@gmail.com', 'work@company.example']);
+        window.history.replaceState(null, '', '/options.html?account=first%40gmail.com');
+        buildOptionsDOM();
+        const email = addFeedbackForm();
+        await loadOptionsPage();
+        const select = document.getElementById('account-select') as HTMLSelectElement;
+        select.value = 'work@company.example';
+        select.dispatchEvent(new Event('change'));
+        await flushAsync();
+        await flushAsync();
+        expect(email.value).toBe('work@company.example');
+    });
+
+    test('an address the user cleared or typed is never replaced', async () => {
+        mockGetAllAccounts.mockResolvedValue(['first@gmail.com', 'work@company.example']);
+        window.history.replaceState(null, '', '/options.html?account=first%40gmail.com');
+        buildOptionsDOM();
+        const email = addFeedbackForm();
+        await loadOptionsPage();
+        email.value = '';
+        email.dispatchEvent(new Event('input'));
+        const select = document.getElementById('account-select') as HTMLSelectElement;
+        select.value = 'work@company.example';
+        select.dispatchEvent(new Event('change'));
+        await flushAsync();
+        await flushAsync();
+        expect(email.value).toBe('');
+    });
+});
+
 describe('account switching', () => {
     test('populates account selector with all accounts', async () => {
         mockGetAllAccounts.mockResolvedValue(['work@gmail.com', 'personal@gmail.com']);

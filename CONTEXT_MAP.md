@@ -71,6 +71,7 @@ Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 | Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides | [src/modules/unread.ts](src/modules/unread.ts) |
 | The rating ask at the end of the tab bar, after a week and 30 tab clicks | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | Decoding a Gmail hash segment (`+` before escapes, never throws), and opening an advanced search link as the search it ran (ADR-035) | [src/utils/gmailHash.ts](src/utils/gmailHash.ts) |
+| Which `[role="menu"]` elements are open menus, leaving out Gmail's Quick settings panel (which calls itself a menu but holds no menu item) | [src/utils/gmailMenus.ts](src/utils/gmailMenus.ts) |
 | Apps Script generation from rules | [src/modules/rules.ts](src/modules/rules.ts) |
 | Shared add-tab parsing + managed list behavior | [src/modules/tabManager.ts](src/modules/tabManager.ts) |
 | Drag-and-drop reordering | [src/modules/dragdrop.ts](src/modules/dragdrop.ts) |

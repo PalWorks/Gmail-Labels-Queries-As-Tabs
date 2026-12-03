@@ -55,6 +55,7 @@
 import { Tab } from '../utils/storage';
 import { recordIntegrationHealth } from './health';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
+import { openGmailMenus } from '../utils/gmailMenus';
 
 /** The id our item carries, which is also what the drift canary looks for. */
 export const MENU_ITEM_ID = 'glt-show-as-tabs';
@@ -177,11 +178,13 @@ export function resolveLabelName(target: EventTarget | null): string | null {
     return linkName;
 }
 
-/** The menu Gmail currently has open, if exactly one is open. */
+/**
+ * The menu Gmail currently has open: the last one, when more than one is.
+ * Panels that only call themselves a menu, such as Quick settings, are not
+ * candidates (see gmailMenus.ts).
+ */
 function visibleMenu(): HTMLElement | null {
-    const open = Array.from(document.querySelectorAll<HTMLElement>('[role="menu"]')).filter(
-        (m) => m.getBoundingClientRect().height > 0
-    );
+    const open = openGmailMenus();
     return open.length ? open[open.length - 1] : null;
 }
 

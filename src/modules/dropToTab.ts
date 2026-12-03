@@ -26,6 +26,7 @@
 
 import { LABELS_BUTTON_SELECTORS, MOVE_TO_BUTTON_SELECTORS, TOOLBAR_SELECTORS } from '../utils/selectors';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
+import { openGmailMenus } from '../utils/gmailMenus';
 import { recordIntegrationHealth } from './health';
 
 /** How far the pointer must travel with the button down before it is a drag. */
@@ -207,8 +208,10 @@ function isChecked(box: Element | null): boolean {
     return box?.getAttribute('aria-checked') === 'true';
 }
 
+/** The menu Gmail opened. Quick settings, open beside it, is not one (see gmailMenus.ts). */
 function openMenu(): HTMLElement | null {
-    return Array.from(document.querySelectorAll<HTMLElement>('[role="menu"]')).find(visible) ?? null;
+    const open = openGmailMenus();
+    return open.length ? open[open.length - 1] : null;
 }
 
 function closeMenu(): void {

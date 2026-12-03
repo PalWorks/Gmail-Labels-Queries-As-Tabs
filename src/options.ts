@@ -184,6 +184,7 @@ async function loadSettings(): Promise<void> {
         // Bridge local state into the shared state module so shared
         // drag-and-drop handlers can access the account ID.
         setUserEmail(currentAccountId);
+        prefillFeedbackEmail();
 
         currentSettings = await getSettings(currentAccountId);
         setAppSettings(currentSettings);
@@ -1155,6 +1156,7 @@ function setupAccountSwitcher(): void {
 
         currentAccountId = newAccountId;
         setUserEmail(currentAccountId);
+        prefillFeedbackEmail();
         rememberAccountInAddress(currentAccountId);
         currentSettings = loaded;
         setAppSettings(currentSettings);
@@ -1176,6 +1178,31 @@ function setStatus(el: HTMLElement, message: string, kind: 'error' | 'success' |
     if (kind !== 'none') el.classList.add(kind === 'error' ? 'is-error' : 'is-success');
 }
 
+/**
+ * The address the feedback form's email field was last filled with by us, or
+ * null when it was never filled or the user has typed in it since. Once the
+ * user edits the field, including clearing it, it is theirs and is never
+ * filled again.
+ */
+let feedbackEmailFilledWith: string | null = null;
+let feedbackEmailEdited = false;
+
+/**
+ * Fill the feedback form's reply address with the account on show, so a
+ * reply needs no typing. Optional, visible and editable: the user can clear
+ * it, and an address they typed or cleared is never replaced.
+ */
+function prefillFeedbackEmail(): void {
+    const emailEl = document.getElementById('feedback-email') as HTMLInputElement | null;
+    if (!emailEl || feedbackEmailEdited) return;
+    const account = currentAccountId ?? '';
+    if (!account.includes('@')) return;
+    if (emailEl.value === '' || emailEl.value === feedbackEmailFilledWith) {
+        emailEl.value = account;
+        feedbackEmailFilledWith = account;
+    }
+}
+
 function setupFeedbackForm(): void {
     const form = document.getElementById('feedback-form') as HTMLFormElement | null;
     if (!form) return;
@@ -1192,6 +1219,10 @@ function setupFeedbackForm(): void {
     messageEl.addEventListener('input', () => {
         countEl.textContent = `${messageEl.value.length} / ${MAX_MESSAGE_CHARS}`;
     });
+    emailEl.addEventListener('input', () => {
+        feedbackEmailEdited = true;
+    });
+    prefillFeedbackEmail();
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();

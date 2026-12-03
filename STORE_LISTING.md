@@ -174,7 +174,7 @@ Cleanup rules never run on our side. The extension writes a Google Apps Script t
 
 No analytics. No telemetry. No tracking pixels. No remote configuration. Your tabs, labels and settings stay in your browser's own storage, synced by Chrome through your Google account the same way your bookmarks are.
 
-Nothing is sent anywhere on its own. There are two outbound requests, and each happens only because you asked for it. Pressing Send feedback on the Support page sends your message, your optional reply address, and, if you leave the box ticked, the extension version, your browser build, and how many tabs, rules and accounts you have. Never your label names, tab names, contacts or mail.
+Nothing is sent anywhere on its own. There are two outbound requests, and each happens only because you asked for it. Pressing Send feedback on the Support page sends your message, your optional reply address (filled in with your Gmail address, which you can clear), and, if you leave the box ticked, the extension version, your browser build, and how many tabs, rules and accounts you have. Never your label names, tab names, contacts or mail.
 
 Sender icons are off until you turn them on, and even then they draw a coloured letter and request nothing. Only if you also turn on "Load website icons" does the extension ask Google's icon service, at t0.gstatic.com or www.google.com, for each sender's website icon. What it sends is the domain alone, such as example.com: never the address, the name, the subject or anything in the message.
 
@@ -852,7 +852,7 @@ something, a single reading is worth nothing.
 
 ### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.10.0; 1243 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.10.0; 1250 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`; the
       package step checks the zip's version.
 - [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included

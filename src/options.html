@@ -451,7 +451,10 @@
                                 <label class="feedback-label" for="feedback-email">Your email <span
                                         class="feedback-optional">(optional, so we can reply)</span></label>
                                 <input type="email" id="feedback-email" class="feedback-input"
-                                    placeholder="you@example.com" autocomplete="email" />
+                                    placeholder="you@example.com" autocomplete="email" inputmode="email"
+                                    aria-describedby="feedback-email-hint" />
+                                <span class="feedback-hint" id="feedback-email-hint">Filled in with the Gmail account
+                                    these settings belong to. Clear it to send without a reply address.</span>
                             </div>
 
                             <div class="feedback-row feedback-diagnostics-row">

@@ -471,12 +471,12 @@ npx jest test/modals/
 | Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation |
 | Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
-| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, a selection left as it was, and every way it refuses (ambiguous selection, duplicate or missing label, no button) |
-| Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, and every way it gives up |
+| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, and every way it refuses (ambiguous selection, duplicate or missing label, no button) |
+| Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, Quick settings open beside it, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
 | Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only on opt-in, slow and blocked networks, the observer not looping |
 | Drift canary tooling | `canaryAccounts.test.ts`, `canaryNotify.test.ts`, `canaryRun.test.ts`, `canaryPropose.test.ts` | Which account is measured and that its address is never printed, Google Chat alerts, escalation streaks and recovery, and what a selector proposal may write, all as real processes against stubs |
-| Options Page | `options.test.ts` | Account detection, section navigation, rule UI |
+| Options Page | `options.test.ts` | Account detection, section navigation, rule UI, the feedback reply address filled in |
 | Import/Export | `importExport.test.ts` | Schema validation, export format, round-trip |
 | Modals | `modals/*.test.ts` | Pin, edit, delete, import, uninstall modal logic |
 | Background | `background.test.ts` | Install hooks, message handling, downloads |
@@ -490,7 +490,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 51 test files, 1243 test cases.**
+**Total: 51 test files, 1250 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -521,7 +521,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1243 tests across 51 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1250 tests across 51 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -731,7 +731,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1243 tests across 51 suites)
+npm test          # Jest (1250 tests across 51 suites)
 npm run build     # Verify production build
 ```
 
@@ -740,7 +740,7 @@ npm run build     # Verify production build
 This extension is designed with privacy as a non-negotiable principle:
 
 - **No background requests**: No analytics, no telemetry, no remote config
-- **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address, and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which passes it to the email service Resend. Never label names, tab titles, contacts or mail
+- **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address (filled in with your Gmail address; clear it to send without one), and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which passes it to the email service Resend. Never label names, tab titles, contacts or mail
 - **Local storage only**: All data stored in `chrome.storage.sync` (Google's infrastructure, synced via your Google account)
 - **No user data collection**: no database, no tracking, no account. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. It stores no message: only a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
 - **Website icons, only if you turn them on**: sender icons are off by default and draw a coloured letter without any request. With **Load website icons** also on, the sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027)
