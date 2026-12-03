@@ -33,7 +33,7 @@ import {
 // Module imports
 import { TABS_BAR_ID, TOOLBAR_SELECTORS, setAppSettings, setUserEmail, getUserEmail, getAppSettings } from './modules/state';
 import { showOnboarding, SHOW_ONBOARDING_ACTION } from './modules/onboarding/onboardingModal';
-import { applyTheme, listenForSystemThemeChanges, watchGmailTheme } from './modules/theme';
+import { applyTheme, listenForSystemThemeChanges, matchBarToGmailSurface, watchGmailTheme } from './modules/theme';
 import { handleUnreadUpdates, computeKnownLabelTokens, refreshCountsFromSidebar, watchSidebarCounts } from './modules/unread';
 import { renderTabs, createTabsBar, updateActiveTab, setModalCallbacks } from './modules/tabs';
 import {
@@ -202,8 +202,11 @@ function attemptInjection(): void {
             const tabsBar = createTabsBar();
             injectionPoint.insertAdjacentElement('afterend', tabsBar);
             renderTabs();
+            matchBarToGmailSurface(tabsBar);
         } else if (existingBar.previousElementSibling !== injectionPoint) {
             injectionPoint.insertAdjacentElement('afterend', existingBar);
+            // A different view can sit on a different surface.
+            matchBarToGmailSurface(existingBar);
         }
         updateActiveTab();
 

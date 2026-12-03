@@ -16,6 +16,7 @@ import {
     resetThemeStateForTests,
     listenForSystemThemeChanges,
     watchGmailTheme,
+    matchBarToGmailSurface,
     THEME_UNRESOLVED_CLASS,
     DETECTED_GMAIL_THEME_KEY,
     ThemeMode,
@@ -638,5 +639,83 @@ describe('watchGmailTheme', () => {
         expect(document.body.classList.contains('force-dark')).toBe(false);
         stop();
         jest.useRealTimers();
+    });
+});
+
+// ---------------------------------------------------------------------------
+// The bar takes Gmail's own surface colour (requested 2026-12-01)
+// ---------------------------------------------------------------------------
+
+describe('matchBarToGmailSurface', () => {
+    const DARK_TEXT = { '--gmail-tab-text': '#9aa0a6', '--gmail-add-btn-text': '#9aa0a6' };
+    const LIGHT_TEXT = { '--gmail-tab-text': '#5f6368', '--gmail-add-btn-text': '#5f6368' };
+    const realGetComputedStyle = window.getComputedStyle;
+
+    /** surface > wrapper (transparent) > bar, with controlled computed styles. */
+    function setup(
+        surface: { backgroundColor: string; backgroundImage?: string },
+        text: Record<string, string>
+    ): HTMLElement {
+        document.body.innerHTML = '';
+        document.body.className = '';
+        const surfaceEl = document.createElement('div');
+        const wrapper = document.createElement('div');
+        const bar = document.createElement('div');
+        bar.className = 'gmail-tabs-bar';
+        wrapper.appendChild(bar);
+        surfaceEl.appendChild(wrapper);
+        document.body.appendChild(surfaceEl);
+        const styles = new Map<Element, Partial<CSSStyleDeclaration>>([
+            [surfaceEl, { backgroundColor: surface.backgroundColor, backgroundImage: surface.backgroundImage ?? 'none' }],
+            [wrapper, { backgroundColor: 'rgba(0, 0, 0, 0)', backgroundImage: 'none' }],
+            [document.body, { backgroundColor: 'rgb(255, 255, 255)', backgroundImage: 'none' }],
+        ]);
+        window.getComputedStyle = jest.fn((el: Element) => {
+            if (el === bar) return { getPropertyValue: (name: string) => text[name] ?? '' } as CSSStyleDeclaration;
+            return (styles.get(el) ?? { backgroundColor: '', backgroundImage: 'none' }) as CSSStyleDeclaration;
+        });
+        return bar;
+    }
+
+    afterEach(() => {
+        window.getComputedStyle = realGetComputedStyle;
+    });
+
+    test("takes Gmail's dark surface when the dark text still reads on it", () => {
+        const bar = setup({ backgroundColor: 'rgb(31, 31, 31)' }, DARK_TEXT);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(31, 31, 31)');
+    });
+
+    test("takes Gmail's light surface in the light theme", () => {
+        const bar = setup({ backgroundColor: 'rgb(248, 250, 253)' }, LIGHT_TEXT);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('rgb(248, 250, 253)');
+    });
+
+    test('keeps the token when the text would not reach AA (a dark theme over a light Gmail)', () => {
+        const bar = setup({ backgroundColor: 'rgb(255, 255, 255)' }, DARK_TEXT);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('keeps the token over a background image', () => {
+        const bar = setup({ backgroundColor: 'rgb(31, 31, 31)', backgroundImage: 'url(theme.jpg)' }, DARK_TEXT);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('keeps the token over a translucent surface', () => {
+        const bar = setup({ backgroundColor: 'rgba(31, 31, 31, 0.6)' }, DARK_TEXT);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
+    });
+
+    test('samples nothing while the theme is still a guess, and drops an earlier sample', () => {
+        const bar = setup({ backgroundColor: 'rgb(31, 31, 31)' }, DARK_TEXT);
+        bar.style.setProperty('--gmail-tabs-bg', 'rgb(1, 2, 3)');
+        document.body.classList.add(THEME_UNRESOLVED_CLASS);
+        matchBarToGmailSurface(bar);
+        expect(bar.style.getPropertyValue('--gmail-tabs-bg')).toBe('');
     });
 });

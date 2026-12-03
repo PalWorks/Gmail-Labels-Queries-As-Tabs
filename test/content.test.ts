@@ -134,6 +134,7 @@ describe('extractEmailFromDOM (tested via initializeFromDOM)', () => {
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
                     listenForSystemThemeChanges: mockListenForSystemThemeChanges,
+                    matchBarToGmailSurface: jest.fn(),
                 }));
 
                 jest.doMock('../src/modules/unread', () => ({
@@ -296,6 +297,7 @@ describe('storage change listener', () => {
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
                     listenForSystemThemeChanges: mockListenForSystemThemeChanges,
+                    matchBarToGmailSurface: jest.fn(),
                 }));
 
                 jest.doMock('../src/modules/unread', () => ({
@@ -404,6 +406,7 @@ describe('injection and theme', () => {
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
                     listenForSystemThemeChanges: mockListenForSystemThemeChanges,
+                    matchBarToGmailSurface: jest.fn(),
                 }));
                 jest.doMock('../src/modules/unread', () => ({
                     handleUnreadUpdates: jest.fn(),
@@ -627,6 +630,7 @@ describe('handover between two copies in one page', () => {
                 jest.doMock('../src/modules/theme', () => ({
                     applyTheme: mockApplyTheme,
                     listenForSystemThemeChanges: mockListenForSystemThemeChanges,
+                    matchBarToGmailSurface: jest.fn(),
                 }));
                 jest.doMock('../src/modules/unread', () => ({
                     handleUnreadUpdates: mockHandleUnreadUpdates,

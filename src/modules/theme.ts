@@ -142,6 +142,84 @@ function parseLuminance(color: string): number | null {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** WCAG 2 contrast a tab's text needs against the bar (AA, normal text). */
+const MIN_BAR_TEXT_CONTRAST = 4.5;
+
+/** The text colours that sit directly on the bar, as toolbar.css names them. */
+const BAR_TEXT_TOKENS = ['--gmail-tab-text', '--gmail-add-btn-text'];
+
+/** Parse `#rgb`, `#rrggbb`, `rgb()` or `rgba()` into channels and alpha, or null. */
+function parseColor(color: string): { r: number; g: number; b: number; a: number } | null {
+    const value = color.trim().toLowerCase();
+    const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+    if (hex) {
+        const h = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
+        return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16), a: 1 };
+    }
+    const rgb = value.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+%?))?\s*\)$/);
+    if (!rgb) return null;
+    const alpha = rgb[4] === undefined ? 1 : rgb[4].endsWith('%') ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+    return { r: +rgb[1], g: +rgb[2], b: +rgb[3], a: alpha };
+}
+
+/** WCAG relative luminance of an opaque colour (0 to 1). */
+function relativeLuminance({ r, g, b }: { r: number; g: number; b: number }): number {
+    const lin = (c: number): number => {
+        const s = c / 255;
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function contrastRatio(a: { r: number; g: number; b: number }, b: { r: number; g: number; b: number }): number {
+    const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
+/**
+ * Paint the bar in the colour Gmail is painting behind it.
+ *
+ * The bar's own background is a token per theme (#202124 in dark), and Gmail's
+ * dark surfaces are not that colour, so the bar read as a slab of a slightly
+ * different grey (reported 2026-12-01). So the bar takes the background of the
+ * nearest ancestor Gmail actually paints, set as an inline `--gmail-tabs-bg`
+ * on the bar, which only the bar reads.
+ *
+ * Only when that is safe. The tabs' text colours come from the stylesheet and
+ * were checked against the token; a sampled colour is used only if every text
+ * colour on the bar still reaches AA against it, which also rejects a surface
+ * of the opposite lightness (a dark theme chosen over a light Gmail). An
+ * ancestor with a background image or a translucent colour stops the search:
+ * the colour behind the bar is then not one colour, and the token stays.
+ * While the theme is still a guess nothing is sampled, and the bar stays
+ * transparent as before (ADR-020).
+ */
+export function matchBarToGmailSurface(bar: HTMLElement): void {
+    bar.style.removeProperty('--gmail-tabs-bg');
+    if (document.body.classList.contains(THEME_UNRESOLVED_CLASS)) return;
+
+    let surface: { r: number; g: number; b: number } | null = null;
+    let surfaceText = '';
+    for (let el = bar.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if (style.backgroundImage && style.backgroundImage !== 'none') return;
+        if (isTransparent(style.backgroundColor)) continue;
+        const parsed = parseColor(style.backgroundColor);
+        if (!parsed || parsed.a < 1) return;
+        surface = parsed;
+        surfaceText = style.backgroundColor;
+        break;
+    }
+    if (!surface) return;
+
+    const barStyle = getComputedStyle(bar);
+    for (const token of BAR_TEXT_TOKENS) {
+        const text = parseColor(barStyle.getPropertyValue(token));
+        if (!text || contrastRatio(text, surface) < MIN_BAR_TEXT_CONTRAST) return;
+    }
+    bar.style.setProperty('--gmail-tabs-bg', surfaceText);
+}
+
 /**
  * Share the detected Gmail theme with the extension's other pages (the options
  * page has no Gmail DOM to sample, so it mirrors this value in 'system' mode).
@@ -191,6 +269,13 @@ export function applyTheme(theme: ThemeMode): void {
 
     document.body.classList.add(resolved === 'dark' ? 'force-dark' : 'force-light');
     document.body.classList.toggle(THEME_UNRESOLVED_CLASS, guessing);
+    rematchBar();
+}
+
+/** Re-sample Gmail's surface for the bar, if the bar is on the page. */
+function rematchBar(): void {
+    const bar = document.querySelector<HTMLElement>('.gmail-tabs-bar');
+    if (bar) matchBarToGmailSurface(bar);
 }
 
 /**
@@ -204,6 +289,7 @@ export function applyTheme(theme: ThemeMode): void {
 export function commitGuessedTheme(): void {
     themeSettled = true;
     document.body.classList.remove(THEME_UNRESOLVED_CLASS);
+    rematchBar();
 }
 
 /**
