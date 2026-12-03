@@ -907,8 +907,8 @@ something, a single reading is worth nothing.
       repository), and its "Twelve colours" and version are current.
 - [x] Uploaded as a draft through the API from `main` at tag `v1.10.0`, and submitted:
       PENDING_REVIEW, 1.10.0 at 100%, read back at 2026-12-03T12:41:08+00:00.
-- [ ] Optional, separate from the store: redeploy the feedback relay so messages keep their
-      line breaks (`cd worker && npx wrangler deploy`).
+- [x] Separate from the store: the feedback relay redeployed so messages keep their line
+      breaks (`cd worker && npx wrangler deploy`, version 534ad15a, 2026-12-03T12:47:52+00:00; 17 worker tests pass).
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 
 ### For 1.9.0, verified on 2026-11-26
