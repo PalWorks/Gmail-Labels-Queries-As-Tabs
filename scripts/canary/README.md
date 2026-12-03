@@ -1,6 +1,6 @@
 # The Gmail drift canary
 
-Last updated: 2026-11-26T09:09:48+00:00 (v1.9.0)
+Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 
 Gmail is a third-party page we do not control. This watches the handful of
 structural facts the label-menu and sender-icons features depend on, and says
@@ -49,6 +49,7 @@ they stop matching, so a miss is DEGRADED rather than FAIL (ADR-030).
 | W2 | `SENDER_SUBJECT_FALLBACK` still matches the containers S3 found | The fallback would not hold (DEGRADED) |
 | W3 | Both favicon providers answer with a real icon for a known domain | Website icons degrade to badges (DEGRADED) |
 | U1 | The inbox count sits in a `.TO` row as `.bsU` beside the link, and the extension's inbox badge copies it (added 2026-11-26T08:00:54+00:00, ADR-030) | Badges fall back to the count inside the link or the aria-label (DEGRADED). The count itself is never printed |
+| B1 | The tab bar is the next sibling of the visible inbox toolbar (`.G-atb`), inside `[role="main"]` and touching it, and still is after a search and back (added 2026-12-03T04:46:55+00:00, ADR-034) | The bar is below the list or out of sight, which users reported on 2026-12-02 (FAIL) |
 
 Every one of these fails closed: no model, no item, no row, no chip, and Gmail
 is exactly as it was.

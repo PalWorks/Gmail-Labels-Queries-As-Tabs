@@ -20,6 +20,11 @@
  *   C4  a clone of that item renders identically to it
  *   OURS  our own item is present, correctly labelled and correctly styled
  *
+ * Since v1.9.1, where the tab bar itself sits:
+ *
+ *   B1  the bar is the next sibling of the visible inbox toolbar, inside
+ *       [role="main"], touching it; and still so after a search and back
+ *
  * And, since v1.8, the sender icons contract (ADR-027):
  *
  *   S1  inbox rows are found by ARIA: tr[role="row"][id] inside [role="main"]
@@ -241,6 +246,27 @@ function cloneProfile(src, dst) {
  * as few times as possible. Returns plain data; every judgement is made here
  * in Node, where it can be tested by eye in the output.
  */
+/**
+ * B1: where the tab bar sits, measured in the page. It must be the next
+ * sibling of the toolbar of the view on screen, visible, and touching it.
+ * Reported 2026-12-02: the bar sat below the message list, or vanished, until
+ * a reload, after it had been placed against a container that was not a
+ * toolbar. Never a count or a name: only geometry and booleans.
+ */
+const BAR_PLACEMENT = () => {
+    const bar = document.getElementById('gmail-labels-as-tabs-bar');
+    if (!bar) return { present: false, ok: false };
+    const prev = bar.previousElementSibling;
+    const underToolbar = Boolean(prev && prev.matches('.G-atb'));
+    const barRect = bar.getBoundingClientRect();
+    const prevRect = prev ? prev.getBoundingClientRect() : null;
+    const visible = barRect.height > 0 && barRect.top < window.innerHeight;
+    const inMain = Boolean(bar.closest('[role="main"]'));
+    const gap = prevRect ? Math.round(barRect.top - prevRect.bottom) : null;
+    const ok = underToolbar && visible && inMain && gap !== null && Math.abs(gap) <= 2;
+    return { present: true, underToolbar, visible, inMain, gap, ok };
+};
+
 const PROBE = async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const click = (el) =>
@@ -750,6 +776,7 @@ function record(result, verdict, failures, probe) {
             // Whether the badge's source is where ADR-030 reads it. Never the
             // count itself: this file is public.
             U1: probe?.unread?.ok ?? null,
+            B1: probe?.barPlacement ? Boolean(probe.barPlacement.inbox?.ok && probe.barPlacement.afterSearch?.ok) : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -942,6 +969,17 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
                     return null;
                 });
         }
+        if (probe?.signedIn && probe.extensionActive) {
+            // Last, because it navigates: every check above is judged on the
+            // inbox exactly as it first loaded.
+            const placement = { inbox: await page.evaluate(BAR_PLACEMENT).catch(() => null), afterSearch: null };
+            await page.evaluate(() => { location.hash = '#search/in%3Ainbox'; }).catch(() => {});
+            await page.waitForTimeout(4000);
+            await page.evaluate(() => { location.hash = '#inbox'; }).catch(() => {});
+            await page.waitForTimeout(4000);
+            placement.afterSearch = await page.evaluate(BAR_PLACEMENT).catch(() => null);
+            probe.barPlacement = placement;
+        }
     } catch (err) {
         say(`navigation failed: ${hideAccount(err.message.split('\n')[0])}`);
     } finally {
@@ -1095,6 +1133,15 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         const u1 = ['U1', u.ok, `the inbox count sits in a .TO row as .bsU beside the link, and our inbox badge copies it (row ${u.row}, count ${u.countEl}, badge matches ${u.badge === null ? 'n/a, no inbox tab' : u.badge === u.gmail})`, 'weak'];
         checks.push(u1);
         if (!u.ok) degradations.push(`U1: ${u1[2]}`);
+    }
+    if (probe.barPlacement) {
+        const { inbox, afterSearch } = probe.barPlacement;
+        const show = (p) => (p ? `under toolbar ${p.underToolbar ?? false}, visible ${p.visible ?? false}, in main ${p.inMain ?? false}, gap ${p.gap ?? 'n/a'}px` : 'not measured');
+        checks.push([
+            'B1',
+            Boolean(inbox?.ok && afterSearch?.ok),
+            `the tab bar sits directly under the inbox toolbar, and again after a search and back (inbox: ${show(inbox)}; after search: ${show(afterSearch)})`,
+        ]);
     }
     const failures = checks.filter(([, ok, , kind]) => !ok && kind !== 'weak').map(([id, , why]) => `${id}: ${why}`);
     const verdict = failures.length ? 'FAIL' : degradations.length ? 'DEGRADED' : 'PASS';
