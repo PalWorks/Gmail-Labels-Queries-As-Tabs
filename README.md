@@ -662,7 +662,7 @@ Driven by a user's screen recording and screenshot (2026-12-02).
 
 ### Planned
 
-- [ ] Drag emails onto a tab to label them (requested 2026-12-02; needs a feasibility spike, because Gmail ignores simulated clicks on its menus)
+- [ ] Drag emails onto a tab to label them (requested 2026-12-02; a Gmail drag over a tab can be detected, applying the label is still open: [.planning/SPIKE-drag-emails-to-tabs.md](.planning/SPIKE-drag-emails-to-tabs.md))
 - [ ] Keyboard shortcuts for tab switching (<kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>, etc.)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
