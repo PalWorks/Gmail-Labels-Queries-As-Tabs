@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
+Last updated: 2026-12-03T04:55:31+00:00 (v1.9.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1231,3 +1231,29 @@ understand, such as a label chosen in the form's Search dropdown, is left exactl
 
 **Consequences.** A user who really wanted a fixed window around a past date gets a rolling
 one; they can still pin a search with explicit `after:` and `before:`.
+
+## ADR-036: The bar copies Gmail's surface colour, when its text still reads on it
+
+Decided 2026-12-03, after a user wrote on 2026-12-01 that the dark mode "is not the same
+color as the dark mode theme google has built-in".
+
+**Context.** In each theme the bar painted a fixed token, `--gmail-tabs-bg` (#202124 in dark,
+#fff in light). Gmail's own surfaces are not those colours in every theme, so the bar read as
+a slab of a slightly different grey above Gmail's list.
+
+**Decision.** `matchBarToGmailSurface` in `src/modules/theme.ts` walks up from the bar to the
+first ancestor Gmail paints and sets that colour as an inline `--gmail-tabs-bg` on the bar
+alone. It runs when the bar is placed or moved and whenever the theme is applied. It keeps the
+token, by setting nothing, when:
+
+- the theme is still a guess (ADR-020: never paint a guess);
+- an ancestor has a background image, or a translucent colour, so the colour behind the bar
+  is not one colour;
+- any text colour that sits on the bar (`--gmail-tab-text`, `--gmail-add-btn-text`) would
+  fall below WCAG AA, 4.5:1, against the sampled colour. This is also what keeps a dark
+  theme chosen over a light Gmail on the dark token.
+
+**Consequences.** The contrast guard in `test/contrast.test.ts` cannot see a sampled colour,
+so the runtime check stands in for it, against the same tokens. Checked live on a light Gmail
+(the bar took Gmail's white); a Gmail dark theme was not available to test against without
+changing a real account's theme, so the dark case rests on unit tests until it is seen live.

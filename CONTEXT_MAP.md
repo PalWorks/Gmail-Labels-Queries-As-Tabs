@@ -74,7 +74,7 @@ Last updated: 2026-12-03T04:46:55+00:00 (v1.9.1)
 | Apps Script generation from rules | [src/modules/rules.ts](src/modules/rules.ts) |
 | Shared add-tab parsing + managed list behavior | [src/modules/tabManager.ts](src/modules/tabManager.ts) |
 | Drag-and-drop reordering | [src/modules/dragdrop.ts](src/modules/dragdrop.ts) |
-| Theme resolution: Gmail's own theme, not the OS | [src/modules/theme.ts](src/modules/theme.ts) |
+| Theme resolution: Gmail's own theme, not the OS; the bar copying the colour Gmail paints behind it (ADR-036) | [src/modules/theme.ts](src/modules/theme.ts) |
 | Why an extension page opens in the right colour on its first frame | [src/modules/themeMirror.ts](src/modules/themeMirror.ts) |
 | Whether the Gmail integrations are working, and how a user reports that they are not | [src/modules/health.ts](src/modules/health.ts) |
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |

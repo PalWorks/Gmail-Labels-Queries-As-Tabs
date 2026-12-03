@@ -502,6 +502,9 @@ below your emails, or out of sight, until the page was reloaded.
 Fixed: a tab saved from Gmail's advanced search now opens your search directly, instead of
 opening the search form again. A "within 1 month" date range now always means the last
 month, so the results no longer shift between visits.
+
+Changed: the tab bar now takes the colour Gmail uses behind it, so in dark mode it matches
+Gmail's own dark theme instead of showing a slightly different grey.
 ```
 
 **No new permission, no new host and no new data usage answer.**
@@ -838,7 +841,7 @@ something, a single reading is worth nothing.
 
 ### For 1.9.1
 
-- [x] `manifest.json` and `package.json` both read 1.9.1; 1174 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.9.1; 1180 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`.
 - [x] The drift canary passes against live Gmail with the 1.9.1 build, B1 included
       (2026-12-03).
@@ -846,6 +849,8 @@ something, a single reading is worth nothing.
       searches with no form open (2026-12-03, ADR-035).
 - [x] 1.9.0 approved and live: PUBLISHED at 100%, nothing in review, read with
       `node scripts/cws-upload.mjs` at 2026-12-03T04:49:55+00:00.
+- [x] The bar's colour checked against live Gmail in the light theme (it took Gmail's white).
+- [ ] The bar's colour seen against a Gmail dark theme (ADR-036 rests on unit tests for it).
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
 - [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
 

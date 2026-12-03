@@ -28,6 +28,15 @@ _Updated 2026-12-03T04:46:55+00:00._
   for tabs saved before this version too. "Date within 1 month" becomes "newer than 1 month",
   a window that moves with today. ADR-035.
 
+### Changed
+
+- **The tab bar takes the colour Gmail paints behind it** (requested 2026-12-01: dark mode
+  did not match Gmail's own dark theme). The bar's background was a fixed grey per theme,
+  #202124 in dark, which is not the colour of Gmail's dark surfaces. It now copies the colour
+  of the surface it sits on, but only when every text colour on the bar still reaches WCAG AA
+  against it; over a background image, a translucent surface, or a surface of the opposite
+  lightness, it keeps the fixed colour. ADR-036.
+
 ## [1.9.0] - 2026-11-26
 
 _Updated 2026-11-26T09:09:48+00:00._
