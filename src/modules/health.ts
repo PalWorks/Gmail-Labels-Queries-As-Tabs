@@ -43,10 +43,10 @@
 import { isExtensionContextAlive } from './extensionContext';
 
 /** Parts of the extension that depend on Gmail's own markup. */
-export type IntegrationComponent = 'labelMenu' | 'senderIcons';
+export type IntegrationComponent = 'labelMenu' | 'senderIcons' | 'dropToTab';
 
 /** Every component, so a reader can ask for all of their keys at once. */
-export const INTEGRATION_COMPONENTS: readonly IntegrationComponent[] = ['labelMenu', 'senderIcons'];
+export const INTEGRATION_COMPONENTS: readonly IntegrationComponent[] = ['labelMenu', 'senderIcons', 'dropToTab'];
 
 /**
  * `not-attempted` is not a failure: it is the honest answer before the user
@@ -76,7 +76,9 @@ export type HealthReason =
     | 'fallback-sender'
     | 'favicon-unreachable'
     | 'no-sender'
-    | 'no-anchor';
+    | 'no-anchor'
+    // Drop on a tab: Gmail's button was found only by its English name
+    | 'fallback-button';
 
 export interface ComponentHealth {
     status: HealthStatus;

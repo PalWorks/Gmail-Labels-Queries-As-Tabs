@@ -56,3 +56,13 @@ export const LABEL_LINK_SELECTOR = 'a[href*="#label/"]';
  */
 export const SENDER_ROW_FALLBACK = 'tr.zA';
 export const SENDER_SUBJECT_FALLBACK = '.xT';
+
+/**
+ * Gmail's "Move to" and "Labels" toolbar buttons, used to apply a label when
+ * conversations are dropped on a tab (ADR-037). The first selector is the
+ * visual-element id Gmail logs for the button, the same in every language
+ * (measured 2026-12-03: 56752 and 56747); the second is the English name,
+ * a fallback that is recorded as degraded when it is the one that matched.
+ */
+export const MOVE_TO_BUTTON_SELECTORS = ['[role="button"][jslog^="56752;"]', '[role="button"][aria-label="Move to"]'];
+export const LABELS_BUTTON_SELECTORS = ['[role="button"][jslog^="56747;"]', '[role="button"][aria-label="Labels"]'];

@@ -45,6 +45,7 @@ import {
     reportSettingsWriteFailure,
 } from './modules/modals';
 import { installLabelMenu, uninstallLabelMenu } from './modules/labelMenu';
+import { installDropToTab } from './modules/dropToTab';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
 import { claimPage, removeOurPageFurniture } from './modules/handover';
 import { initRatingNudge } from './modules/ratingNudge';
@@ -304,6 +305,11 @@ async function finalizeInit(email: string): Promise<void> {
         // depending on the tab list, so installing it before settings are
         // loaded would let it offer to add a tab that already exists.
         installLabelMenuItem();
+
+        // Conversations dropped on a label tab get that label (ADR-037).
+        // Listening is all it does until a drop, and a copy that stands down
+        // takes the listeners with it.
+        disposers.push(installDropToTab());
 
         // Also only now, for a stronger reason: whether it may fetch icons at
         // all is a setting, and until settings are loaded the answer is no.

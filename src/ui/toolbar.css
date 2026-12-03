@@ -535,6 +535,12 @@ body.theme-unresolved .gmail-tabs-bar {
     transform: translateX(-2px);
 }
 
+/* A Gmail conversation is being dragged over this label tab, and dropping it there labels it (ADR-037). */
+.gmail-tab.drop-target {
+    outline: 2px solid var(--primary-btn-bg);
+    outline-offset: 1px;
+}
+
 .gmail-tab.dragging {
     opacity: 0.4;
     border: 1px dashed var(--gmail-tab-text);

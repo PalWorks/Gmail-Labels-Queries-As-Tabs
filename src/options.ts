@@ -323,6 +323,7 @@ function renderVersionTag(): void {
 async function renderIntegrationHealth(): Promise<void> {
     const health: IntegrationHealth = await readIntegrationHealth();
     renderHealthPill('health-label-menu', health.labelMenu);
+    renderHealthPill('health-drop-to-tab', health.dropToTab);
     renderHealthPill(
         'health-sender-icons',
         health.senderIcons,
