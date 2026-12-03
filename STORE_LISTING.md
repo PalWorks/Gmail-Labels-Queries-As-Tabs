@@ -178,7 +178,7 @@ Nothing is sent anywhere on its own. There are two outbound requests, and each h
 
 Sender icons are off until you turn them on, and even then they draw a coloured letter and request nothing. Only if you also turn on "Load website icons" does the extension ask Google's icon service, at t0.gstatic.com or www.google.com, for each sender's website icon. What it sends is the domain alone, such as example.com: never the address, the name, the subject or anything in the message.
 
-One page opens after you have already left: uninstalling opens a one-question page on our own website, so we can learn why. The link carries the extension version and nothing else, nothing is sent from the extension, and closing the tab answers nothing.
+One page opens after you have already left: uninstalling opens a one-question page on our own website, so we can learn why. The link carries the extension version and, after a # that browsers never send to a server, your Gmail address, so the optional reply field is filled in; you can clear it. Nothing is sent from the extension, and closing the tab answers nothing.
 
 🛡️ Three permissions, one use each. Storage saves your tabs. Downloads writes the backup file when you press Export. Scripting starts the extension in a Gmail tab you already had open, so installing or updating it does not make you reload Gmail by hand. All three work only on mail.google.com.
 
@@ -348,7 +348,7 @@ rejection.
 | Host | When it is reached | What it carries |
 |---|---|---|
 | `gmail-tabs-feedback.sunmooncal.workers.dev` | Only when the user presses Send feedback | The message, an optional reply address, and optional version and counts |
-| `palworks.github.io` | Only after uninstall, opened by Chrome, not by the extension | The extension version in the page address. Nothing else |
+| `palworks.github.io` | Only after uninstall, opened by Chrome, not by the extension | The extension version in the query; the Gmail address after `#` (never sent to the server), to fill in the optional reply field (ADR-039) |
 | `t0.gstatic.com` | Only with sender icons on **and** "Load website icons" on, both off by default | The domain of a sender shown in the inbox, such as `example.com`, as an image request with no referrer |
 | `www.google.com` (`/s2/favicons`) | As above, only when `t0.gstatic.com` could not be reached | The same domain, the same way |
 
@@ -362,7 +362,7 @@ Tick exactly these, and no others.
 
 | Data type | Collected? | What to say |
 |---|---|---|
-| Personally identifiable information | **Yes** | Only if the user types an email address into the feedback form, so we can reply |
+| Personally identifiable information | **Yes** | Only if the user sends the feedback form or the uninstall page with an email address in it, so we can reply. Both fields start with the user's Gmail address and can be cleared (ADR-039) |
 | Health information | No | |
 | Financial and payment information | No | |
 | Authentication information | No | |
@@ -392,8 +392,9 @@ the Limited Use certifications. If you would rather keep the answer No, remove t
 icons switch before submitting; the lettered badges make no request.
 
 The uninstall URL (our own `palworks.github.io/Gmail-Labels-As-Tabs/uninstalled/`, ADR-014 and ADR-031; `tally.so` until 1.8.1) does not change any answer above. Chrome navigates
-to it after removal and the extension attaches nothing to it, so no user data is collected
-or transferred by us. It is listed because a reviewer will see
+to it after removal. From 1.10.0 the link carries the Gmail address after `#` to fill in the
+page's optional reply field (ADR-039); it is sent only if the user presses Send, which is the
+"Personally identifiable information" answer above. It is listed because a reviewer will see
 `chrome.runtime.setUninstallURL` in the service worker and is entitled to an explanation
 without having to ask.
 
@@ -510,15 +511,24 @@ it lets Gmail's own card show through.
 Changed: one fewer permission. The extension no longer asks to manage your apps and
 extensions; the uninstall button in Settings works without it.
 
+Changed: the reply email field in Settings feedback, and on the page that asks why you
+removed the extension, is now filled in with your Gmail address. It is still optional:
+clear it if you would rather not hear back.
+
+Fixed: "Show as Tabs" now appears in a label's menu even while Gmail's Quick settings panel
+is open.
+
 Fixed: many smaller things found in a full review before this release, including a font the
 settings page loaded from Google (it now uses your system font), tabs for labels whose
 names contain "http", badges for hidden labels that stopped updating, and keyboard focus
 and colour contrast in the dialogs.
 ```
 
-**One permission fewer (`management`), no new host and no new data usage answer.** In the
+**One permission fewer (`management`), no new host and no new data usage tick.** In the
 dashboard's Privacy tab, delete the `management` justification; Chrome will not ask existing
-users for anything, because removing a permission never prompts.
+users for anything, because removing a permission never prompts. "Personally identifiable
+information" stays ticked, as it has been since 1.4.0; its reason now also covers the
+uninstall page's reply field (section 2.4, ADR-039).
 
 ### Release notes for 1.9.0
 
@@ -852,7 +862,7 @@ something, a single reading is worth nothing.
 
 ### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.10.0; 1250 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.10.0; 1262 tests pass, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`; the
       package step checks the zip's version.
 - [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included
@@ -885,6 +895,11 @@ something, a single reading is worth nothing.
       tab typed in another case, a drop from the inbox (moved, with Gmail's Undo). Slow-network
       reloads at 400 ms and 2.5 s latency: the bar appeared within 2 s of Gmail's main view.
       Drift canary PASS, B1 and D1 included. Test messages, tabs and settings restored.
+- [x] "Show as Tabs" with Gmail's Quick settings open, and a drop with it open, checked live
+      after the owner's manual test found the first (2026-12-03).
+- [x] Reply address filled in (ADR-039): the options page form checked live; the uninstall
+      page reads the address after `#`, strips it before the Google tag, and fills the
+      field (website repository, deployed before this upload).
 - [ ] Privacy tab: the `management` justification deleted. Description: paste section 1.4
       again, which now says three permissions.
 - [ ] After approval: the website's privacy page lists three permissions, not four (website

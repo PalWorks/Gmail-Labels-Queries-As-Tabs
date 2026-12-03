@@ -192,6 +192,23 @@ describe('extractEmailFromDOM (tested via initializeFromDOM)', () => {
         expect(mockState.currentUserEmail).toBe('user@gmail.com');
     });
 
+    test('tells the worker which account is on screen, for the uninstall page (ADR-039)', async () => {
+        document.title = 'Inbox (3) - user@gmail.com - Gmail';
+        mockGetSettings.mockResolvedValue({ tabs: [], showUnreadCount: false, theme: 'system', rules: [] });
+        const sendMessage = jest.fn().mockResolvedValue(undefined);
+        (global as any).chrome.runtime.sendMessage = sendMessage;
+
+        await importContent();
+        await flush();
+        expect(sendMessage).toHaveBeenCalledWith({ action: 'SET_UNINSTALL_ADDRESS', account: 'user@gmail.com' });
+
+        // And again when the tab comes back into view, so the last account
+        // looked at is the one the page offers.
+        sendMessage.mockClear();
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(sendMessage).toHaveBeenCalledWith({ action: 'SET_UNINSTALL_ADDRESS', account: 'user@gmail.com' });
+    });
+
     test('takes the account from the end of a thread title, not an address in the subject', async () => {
         document.title = 'Invoice from billing@vendor.com - user@gmail.com - Gmail';
         mockGetSettings.mockResolvedValue({ tabs: [], showUnreadCount: false, theme: 'system', rules: [] });

@@ -1368,3 +1368,41 @@ master audit".
 | The rating ask reads, then writes its record | The window is one storage round trip, and the worst case is the ask appearing once more after "Don't ask again" in another tab |
 | Drop on a tab from Gmail's split reading pane was not run live | Gmail's reading-pane setting could not be switched by automation without risking the account's settings; the logic follows the split-pane structure `senderIcons.ts` measured, and a unit test covers a drag from the second line |
 | The relay's line-break fix waits for a redeploy | The relay is deployed separately; the extension does not depend on it |
+
+## ADR-039: The reply address is filled in for the user, on the feedback form and the uninstall page
+
+Decided 2026-12-03 by the owner, after a manual test of 1.10.0 (Table P1, option A).
+Recorded 2026-12-03T12:24:37+00:00.
+
+**Context.** Both places that ask for a reply address, the feedback form on the options page
+and the one-question page Chrome opens after an uninstall, started empty. The owner asked for
+both to start with the user's Gmail address, optional and clearable. The feedback form is a
+page of the extension and knows the account. The uninstall page is on the website and knows
+nothing, so the address has to travel in the link Chrome opens, which since ADR-014 carried
+the version and nothing else, and the website runs Google Analytics, which records page
+addresses.
+
+**Decision.**
+
+- **Feedback form:** filled with the account the settings page shows, following an account
+  switch, never replacing an address the user typed or cleared.
+- **Uninstall page:** the content script tells the worker which account is on screen when it
+  finds it and whenever the tab comes back into view. The worker accepts this only from its
+  own content script in a `mail.google.com` tab, only for something shaped like an address,
+  keeps it in `chrome.storage.local` under `uninstallReplyAddress`, and sets the uninstall
+  link to `.../uninstalled/?v=<version>#e=<address>`.
+- **After `#`, never in the query.** A browser does not send the fragment to the server, so
+  the address never reaches the host's logs.
+- **Stripped before analytics.** The website's first script, ahead of the Google tag, reads
+  the fragment on `/uninstalled/` only, keeps the address in memory for the form, and
+  replaces the address bar without it, so the Google tag never sees it.
+- **Still the user's choice.** The field is visible, optional and clearable; nothing is sent
+  unless the user presses Send. The page says the field was filled in from the extension.
+
+**Consequences.** The query string still carries the version alone. The address stays in
+the browser's own history entry for the uninstall tab until it is stripped, which happens
+before anything else runs. With several Gmail accounts the page offers the one last on
+screen. Store disclosure: "Personally identifiable information" was already Yes for the
+feedback form; its wording now covers the uninstall page, and SECURITY.md, the in-extension
+privacy page, STORE_LISTING.md and the website's privacy page say what the link carries.
+

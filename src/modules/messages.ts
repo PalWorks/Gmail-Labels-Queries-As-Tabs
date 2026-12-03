@@ -44,3 +44,11 @@ export const PING_ACTION = 'PING';
  * what lets the welcome page hand over to Gmail without reloading it.
  */
 export const ADOPT_GMAIL_TABS_ACTION = 'ADOPT_GMAIL_TABS';
+
+/**
+ * Content script → worker: this is the Gmail account on screen.
+ *
+ * The worker puts it after `#` in the uninstall page's address, so that
+ * page's optional reply field is filled in (see utils/uninstallUrl.ts).
+ */
+export const SET_UNINSTALL_ADDRESS_ACTION = 'SET_UNINSTALL_ADDRESS';

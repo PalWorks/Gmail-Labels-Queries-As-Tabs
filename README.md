@@ -479,7 +479,7 @@ npx jest test/modals/
 | Options Page | `options.test.ts` | Account detection, section navigation, rule UI, the feedback reply address filled in |
 | Import/Export | `importExport.test.ts` | Schema validation, export format, round-trip |
 | Modals | `modals/*.test.ts` | Pin, edit, delete, import, uninstall modal logic |
-| Background | `background.test.ts` | Install hooks, message handling, downloads |
+| Background | `background.test.ts` | Install hooks, message handling, downloads, the uninstall link and its reply address |
 | Content Script | `content.test.ts` | Initialization, injection, observer setup |
 | Rules | `rules.test.ts` | Apps Script generation, rule validation |
 | State | `state.test.ts` | Shared state, DOM selector management |
@@ -490,7 +490,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 51 test files, 1250 test cases.**
+**Total: 51 test files, 1262 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -521,7 +521,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1250 tests across 51 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1262 tests across 51 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -661,6 +661,7 @@ testing alongside Hiver, Mixmax and ClickUp.
 - Drag conversations onto a label tab to label them (ADR-037)
 - Photo themes: the bar follows Gmail's own text colour and lets Gmail's card show through (ADR-036)
 - A master audit before release, with its fixes: no web font from Google, one permission fewer, the tab bar's own health row, sturdier drops, contrast and focus fixes (ADR-038)
+- The reply address is filled in for you on the feedback form and the uninstall page; on the uninstall page it travels after `#` and is stripped before analytics (ADR-039)
 
 - The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
 - A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
@@ -731,7 +732,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1250 tests across 51 suites)
+npm test          # Jest (1262 tests across 51 suites)
 npm run build     # Verify production build
 ```
 
@@ -744,7 +745,7 @@ This extension is designed with privacy as a non-negotiable principle:
 - **Local storage only**: All data stored in `chrome.storage.sync` (Google's infrastructure, synced via your Google account)
 - **No user data collection**: no database, no tracking, no account. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. It stores no message: only a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
 - **Website icons, only if you turn them on**: sender icons are off by default and draw a coloured letter without any request. With **Load website icons** also on, the sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027)
-- **One page on uninstall**: removing the extension opens a one-question page on our own website (`palworks.github.io`) so we can learn why. The link carries the extension version and nothing else, and the extension sends nothing itself (ADR-014, ADR-031)
+- **One page on uninstall**: removing the extension opens a one-question page on our own website (`palworks.github.io`) so we can learn why. The link carries the extension version, and your Gmail address after `#` (never sent to the server) so the optional reply field is filled in; you can clear it, and the extension sends nothing itself (ADR-014, ADR-031, ADR-039)
 - **Minimal permissions**: Only `storage`, `downloads` and `scripting`, the last of which injects this extension's own content script into Gmail and nothing else
 - **Open source**: Full codebase available for audit
 

@@ -41,8 +41,11 @@ from `google.com`, so the request does not carry the Google account cookies a re
 One further outbound page exists, and only after you have already left: uninstalling opens
 a one-question page on our own website, `palworks.github.io/Gmail-Labels-As-Tabs/uninstalled/`.
 Chrome opens it in a new tab once the extension is removed. Nothing is sent from the
-extension; the URL carries the extension version and nothing else (no address, no settings,
-no identifier), and only you decide whether to answer. An answer goes through the website's
+extension. The URL's query carries the extension version; from 1.10.0 the address of the
+Gmail account last on screen follows `#`, which a browser never sends to the server, so the
+page's optional reply field is filled in. The page strips it from the address bar before its
+analytics load, and the field can be cleared. No settings and no identifier travel either way,
+and only you decide whether to answer (ADR-039). An answer goes through the website's
 own relay to the support mailbox. Until 1.9.0 this was a Tally form at `tally.so`. See
 ADR-014 and ADR-031.
 

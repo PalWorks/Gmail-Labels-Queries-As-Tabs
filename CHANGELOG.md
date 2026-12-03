@@ -12,7 +12,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.10.0] - 2026-12-03
 
-_Updated 2026-12-03T11:33:51+00:00._
+_Updated 2026-12-03T12:24:37+00:00._
 
 ### Added
 
@@ -25,10 +25,13 @@ _Updated 2026-12-03T11:33:51+00:00._
   (an unselected conversation dragged while others are selected, or two labels with the same
   name) nothing changes. A new row on the options page says whether it is working, and the
   drift canary checks Gmail's menus every day (D1). ADR-037.
-- **The feedback form fills in your reply address** (owner request, 2026-12-03). The
-  optional email field on the Support & Feedback page starts with the Gmail account the
-  settings belong to, and follows an account switch. It stays optional: clear it to send
-  without one, and an address you typed or cleared is never replaced.
+- **The reply address is filled in for you** (owner request, 2026-12-03). The optional
+  email field on the Support & Feedback page starts with the Gmail account the settings
+  belong to, and follows an account switch. The page Chrome opens after an uninstall does the
+  same: its link carries the address of the Gmail account last on screen after `#`, which a
+  browser never sends to the server, and the page removes it from the address bar before its
+  analytics load. Both stay optional: clear the field to send without one, and an address you
+  typed or cleared is never replaced. ADR-039.
 
 ### Fixed
 

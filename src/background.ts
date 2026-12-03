@@ -25,7 +25,9 @@ import {
     SHOW_ONBOARDING_ACTION,
     OPEN_OPTIONS_PAGE_ACTION,
     PING_ACTION,
+    SET_UNINSTALL_ADDRESS_ACTION,
 } from './modules/messages';
+import { UNINSTALL_ADDRESS_KEY, isReplyAddress, withReplyAddress } from './utils/uninstallUrl';
 
 const mutationQueue = createMutationQueue();
 
@@ -253,6 +255,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
 
+    if (message.action === SET_UNINSTALL_ADDRESS_ACTION) {
+        // Only our own content script, running in a Gmail tab, may say which
+        // account is on screen.
+        if (sender?.id === chrome.runtime.id && /^https:\/\/mail\.google\.com\//.test(sender?.tab?.url ?? '')) {
+            rememberUninstallAddress(message.account);
+        }
+        return false;
+    }
+
     if (message.action === OPEN_OPTIONS_PAGE_ACTION) {
         // A content script cannot open this itself. `options.html` is not in
         // `web_accessible_resources`, so a navigation whose initiator is
@@ -326,9 +337,14 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 //
 // Chrome opens this page in a new tab after the extension is removed, which
 // is the only chance to ask why. Nothing is sent from here: Chrome navigates
-// to a page on our own website and the user chooses whether to answer. The
-// address carries the extension version and nothing else: no account
-// address, no settings, no identifier.
+// to a page on our own website and the user chooses whether to answer.
+//
+// The query carries the extension version and nothing else. From 1.10.0 the
+// address of the Gmail account last on screen follows `#` (owner's decision,
+// 2026-12-03, ADR-039), so the page's optional reply field is filled in. A
+// browser never sends the part after `#` to the server, the page strips it
+// from the address bar before its analytics load, and the user can clear the
+// field. No settings and no identifier travel either way.
 //
 // Until 1.9.0 this was a Tally form (tally.so), a third party; ADR-014
 // recorded moving it to our own domain as the follow-up, and ADR-031 did it.
@@ -342,12 +358,49 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 const UNINSTALL_FEEDBACK_URL = `https://palworks.github.io/Gmail-Labels-As-Tabs/uninstalled/?v=${encodeURIComponent(
     chrome.runtime.getManifest?.().version ?? ''
 )}`;
-if (chrome.runtime.setUninstallURL) {
-    chrome.runtime.setUninstallURL(UNINSTALL_FEEDBACK_URL, () => {
+
+function setUninstallUrl(address?: string | null): void {
+    if (!chrome.runtime.setUninstallURL) return;
+    chrome.runtime.setUninstallURL(withReplyAddress(UNINSTALL_FEEDBACK_URL, address), () => {
         if (chrome.runtime.lastError) {
             console.warn('Background: could not set uninstall URL:', chrome.runtime.lastError);
         }
     });
+}
+
+// Set at once without an address, so a worker that cannot read storage still
+// leaves a working page behind; then again with the account last on screen.
+// Every worker start runs this, so the stored address is what keeps a restart
+// from dropping it.
+setUninstallUrl();
+let uninstallAddress: string | null = null;
+try {
+    chrome.storage.local.get(UNINSTALL_ADDRESS_KEY, (stored) => {
+        if (chrome.runtime.lastError) return; // the page still opens, with an empty reply field
+        const address = stored?.[UNINSTALL_ADDRESS_KEY];
+        if (isReplyAddress(address) && uninstallAddress === null) {
+            uninstallAddress = address;
+            setUninstallUrl(address);
+        }
+    });
+} catch {
+    /* no storage: the page still opens, with an empty reply field */
+}
+
+/** The account on screen changed: point the uninstall page at it. */
+function rememberUninstallAddress(address: unknown): void {
+    if (!isReplyAddress(address) || address === uninstallAddress) return;
+    uninstallAddress = address;
+    setUninstallUrl(address);
+    try {
+        chrome.storage.local.set({ [UNINSTALL_ADDRESS_KEY]: address }, () => {
+            // Set for this worker either way; a failed write only means a
+            // restart falls back to the address stored before.
+            void chrome.runtime.lastError;
+        });
+    } catch {
+        /* as above */
+    }
 }
 
 /**

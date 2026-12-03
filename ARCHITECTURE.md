@@ -278,8 +278,9 @@ Handles privileged Chrome APIs, and is the serialization point for settings:
 
 It sets an **uninstall URL**, pointing at the one-question page on the website
 (`/uninstalled/`, since 1.9.0; a Tally form before), because uninstall is the one moment
-the in-product feedback form cannot reach. The link carries the version and nothing else,
-and its host must appear in SECURITY.md, the in-extension privacy page and STORE_LISTING.md
+the in-product feedback form cannot reach. The query carries the version; the account last
+on screen, reported by the content script (`SET_UNINSTALL_ADDRESS`), follows `#` so the
+page's reply field is filled in (ADR-039). Its host must appear in SECURITY.md, the in-extension privacy page and STORE_LISTING.md
 or `test/repoConsistency.test.ts` fails the build. See ADR-014 and ADR-031.
 
 The message listener returns `true` only for the messages it answers asynchronously:
@@ -342,7 +343,7 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 51 suites, 1250 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 51 suites, 1262 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |

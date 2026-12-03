@@ -111,6 +111,7 @@ function setupChromeMocks(): void {
             onStartup: { addListener: jest.fn((cb: any) => startupListeners.push(cb)) },
             setUninstallURL: mockSetUninstallURL,
             getManifest: () => ({ version: '1.9.0' }),
+            id: 'our-extension-id',
         },
         downloads: { download: mockDownload },
         management: { uninstallSelf: mockUninstallSelf },
@@ -542,7 +543,7 @@ describe('uninstall URL', () => {
         expect(url.searchParams.get('v')).toBe('1.9.0');
     });
 
-    test('carries no account address, settings or identifier in the URL', () => {
+    test('carries no account address, settings or identifier in the query', () => {
         // Chrome appends nothing of its own, so whatever is in this string is
         // the entire payload. It must stay a bare form link: the host is
         // entitled to learn that someone uninstalled, not who.
@@ -563,6 +564,61 @@ describe('uninstall URL', () => {
         const hosts = new Set(urls.map((u) => new URL(u).host));
         hosts.delete('mail.google.com');
         expect([...hosts]).toEqual([new URL(mockSetUninstallURL.mock.calls[0][0]).host]);
+    });
+});
+
+describe('uninstall page reply address (ADR-039)', () => {
+    const fromGmail = { id: 'our-extension-id', tab: { url: 'https://mail.google.com/mail/u/0/#inbox' } };
+    const lastUrl = (): string => mockSetUninstallURL.mock.calls[mockSetUninstallURL.mock.calls.length - 1][0];
+
+    test('the account on screen goes after #, never in the query', async () => {
+        messageListeners[0]({ action: 'SET_UNINSTALL_ADDRESS', account: 'a+b@x.com' }, fromGmail, jest.fn());
+        await flush();
+        await flush();
+        const url = new URL(lastUrl());
+        expect(url.hash).toBe('#e=a%2Bb%40x.com');
+        expect(url.search).toBe('?v=1.9.0');
+        expect(localStore.uninstallReplyAddress).toBe('a+b@x.com');
+    });
+
+    test('a restarted worker sets the stored address again', async () => {
+        localStore.uninstallReplyAddress = 'me@x.com';
+        jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            require('../src/background');
+        });
+        await flush();
+        await flush();
+        expect(new URL(lastUrl()).hash).toBe('#e=me%40x.com');
+    });
+
+    test.each([
+        ['another extension', { id: 'someone-else', tab: { url: 'https://mail.google.com/mail/u/0/' } }],
+        ['a page that is not Gmail', { id: 'our-extension-id', tab: { url: 'https://example.com/' } }],
+        ['no tab at all', { id: 'our-extension-id' }],
+    ])('is ignored from %s', async (_name, sender) => {
+        const before = mockSetUninstallURL.mock.calls.length;
+        messageListeners[0]({ action: 'SET_UNINSTALL_ADDRESS', account: 'me@x.com' }, sender, jest.fn());
+        await flush();
+        await flush();
+        expect(mockSetUninstallURL.mock.calls.length).toBe(before);
+    });
+
+    test.each([['not an address'], ['a b@x.com'], ['me@x.com#x'], [42], ['x'.repeat(260) + '@x.com']])(
+        'something that is not an address is not sent: %p',
+        async (bad) => {
+            const before = mockSetUninstallURL.mock.calls.length;
+            messageListeners[0]({ action: 'SET_UNINSTALL_ADDRESS', account: bad }, fromGmail, jest.fn());
+            await flush();
+            await flush();
+            expect(mockSetUninstallURL.mock.calls.length).toBe(before);
+        }
+    );
+
+    test('does not hold the channel open', () => {
+        expect(
+            messageListeners[0]({ action: 'SET_UNINSTALL_ADDRESS', account: 'me@x.com' }, fromGmail, jest.fn())
+        ).toBe(false);
     });
 });
 

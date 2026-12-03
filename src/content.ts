@@ -63,7 +63,7 @@ import { isExtensionContextAlive } from './modules/extensionContext';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
 import { claimPage, removeOurPageFurniture } from './modules/handover';
 import { initRatingNudge } from './modules/ratingNudge';
-import { PING_ACTION, TOGGLE_SETTINGS_ACTION } from './modules/messages';
+import { PING_ACTION, SET_UNINSTALL_ADDRESS_ACTION, TOGGLE_SETTINGS_ACTION } from './modules/messages';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -299,6 +299,28 @@ function attemptInjection(): void {
  * every second while Gmail loads, so it logs nothing: the title is a mail
  * subject whenever a thread is open.
  */
+/**
+ * Tell the worker which account this tab shows, so the uninstall page's
+ * optional reply field is filled in with the account the user last had on
+ * screen (ADR-039). Sent when the account is found and whenever the tab comes
+ * back into view; a tab whose extension context has gone sends nothing.
+ */
+function reportUninstallAddress(): void {
+    const account = getUserEmail();
+    if (!account) return;
+    try {
+        chrome.runtime.sendMessage({ action: SET_UNINSTALL_ADDRESS_ACTION, account }).catch(() => {
+            /* the worker is restarting or the context is gone: the last stored address stands */
+        });
+    } catch {
+        /* orphaned context */
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') reportUninstallAddress();
+});
+
 function extractEmailFromDOM(): string | null {
     const title = document.title;
     const emailRegex = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/;
@@ -408,6 +430,7 @@ async function initializeFromDOM(): Promise<void> {
         console.log('Gmail Tabs: Email found immediately:', email);
         if (!getUserEmail()) {
             setUserEmail(email);
+            reportUninstallAddress();
             initPromise = initPromise || finalizeInit(email);
             await initPromise;
         }
@@ -425,6 +448,7 @@ async function initializeFromDOM(): Promise<void> {
             stopAccountPolling();
             if (getUserEmail()) return;
             setUserEmail(email);
+            reportUninstallAddress();
             initPromise = initPromise || finalizeInit(email);
             initPromise.catch((err) => {
                 console.error('Gmail Tabs: account initialization failed after polling', err);
