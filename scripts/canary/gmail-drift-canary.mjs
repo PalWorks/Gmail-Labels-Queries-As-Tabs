@@ -20,10 +20,13 @@
  *   C4  a clone of that item renders identically to it
  *   OURS  our own item is present, correctly labelled and correctly styled
  *
- * Since v1.9.1, where the tab bar itself sits:
+ * Since v1.10.0, where the tab bar itself sits:
  *
  *   B1  the bar is the next sibling of the visible inbox toolbar, inside
  *       [role="main"], touching it; and still so after a search and back
+ *
+ *   D1  with a row ticked, Gmail's "Move to" and "Labels" buttons carry jslog
+ *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
  *
  * And, since v1.8, the sender icons contract (ADR-027):
  *
@@ -265,6 +268,60 @@ const BAR_PLACEMENT = () => {
     const gap = prevRect ? Math.round(barRect.top - prevRect.bottom) : null;
     const ok = underToolbar && visible && inMain && gap !== null && Math.abs(gap) <= 2;
     return { present: true, underToolbar, visible, inMain, gap, ok };
+};
+
+/**
+ * D1: what dropping on a tab relies on (ADR-037). With one inbox row ticked,
+ * Gmail's "Move to" and "Labels" buttons carry their visual-element ids
+ * (jslog 56752 and 56747) and open menus that list labels as `menuitem` and
+ * `menuitemcheckbox` with the label name in `title`. Read-only: the menus are
+ * opened and closed, no label is chosen, and the row is unticked again.
+ */
+const DROP_PROBE = async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const visible = (el) => !!el && el.getBoundingClientRect().height > 0;
+    const press = (el) => {
+        const r = el.getBoundingClientRect();
+        const init = { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+        for (const t of ['mouseover', 'mousedown', 'mouseup', 'click']) el.dispatchEvent(new MouseEvent(t, init));
+    };
+    const menu = () => [...document.querySelectorAll('[role="menu"]')].find(visible);
+    const close = async () => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
+        await wait(600);
+    };
+    const r = { row: false, moveTo: null, labels: null, moveItems: 0, labelItems: 0, ok: false };
+    const box = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')].find(visible);
+    if (!box) return r;
+    r.row = true;
+    const wasTicked = box.getAttribute('aria-checked') === 'true';
+    if (!wasTicked) press(box);
+    await wait(800);
+    const find = (jslog, name) => {
+        const byId = [...document.querySelectorAll(`[role="button"][jslog^="${jslog};"]`)].find(visible);
+        if (byId) return { el: byId, via: 'jslog' };
+        const byName = [...document.querySelectorAll(`[role="button"][aria-label="${name}"]`)].find(visible);
+        return byName ? { el: byName, via: 'name' } : null;
+    };
+    const move = find('56752', 'Move to');
+    const labels = find('56747', 'Labels');
+    r.moveTo = move?.via ?? null;
+    r.labels = labels?.via ?? null;
+    if (move) {
+        press(move.el);
+        await wait(1200);
+        r.moveItems = menu() ? [...menu().querySelectorAll('[role="menuitem"][title]')].length : 0;
+        await close();
+    }
+    if (labels) {
+        press(labels.el);
+        await wait(1200);
+        r.labelItems = menu() ? [...menu().querySelectorAll('[role="menuitemcheckbox"][title]')].length : 0;
+        await close();
+    }
+    if (!wasTicked && box.getAttribute('aria-checked') === 'true') press(box);
+    r.ok = r.moveTo === 'jslog' && r.labels === 'jslog' && r.moveItems > 0 && r.labelItems > 0;
+    return r;
 };
 
 const PROBE = async () => {
@@ -777,6 +834,7 @@ function record(result, verdict, failures, probe) {
             // count itself: this file is public.
             U1: probe?.unread?.ok ?? null,
             B1: probe?.barPlacement ? Boolean(probe.barPlacement.inbox?.ok && probe.barPlacement.afterSearch?.ok) : 'n/a',
+            D1: probe?.drop ? probe.drop.ok : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -969,6 +1027,9 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
                     return null;
                 });
         }
+        if (probe?.signedIn) {
+            probe.drop = await page.evaluate(DROP_PROBE).catch(() => null);
+        }
         if (probe?.signedIn && probe.extensionActive) {
             // Last, because it navigates: every check above is judged on the
             // inbox exactly as it first loaded.
@@ -1133,6 +1194,17 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         const u1 = ['U1', u.ok, `the inbox count sits in a .TO row as .bsU beside the link, and our inbox badge copies it (row ${u.row}, count ${u.countEl}, badge matches ${u.badge === null ? 'n/a, no inbox tab' : u.badge === u.gmail})`, 'weak'];
         checks.push(u1);
         if (!u.ok) degradations.push(`U1: ${u1[2]}`);
+    }
+    if (probe.drop) {
+        const d = probe.drop;
+        const why = `with a row ticked, "Move to" found by ${d.moveTo ?? 'nothing'} and "Labels" by ${d.labels ?? 'nothing'}; their menus list ${d.moveItems} and ${d.labelItems} labels by title`;
+        if (d.ok) checks.push(['D1', true, why]);
+        else if (d.moveTo && d.labels && d.moveItems > 0 && d.labelItems > 0) {
+            // Only the English names held: drop on a tab still works here, and
+            // for nobody whose Gmail is in another language.
+            checks.push(['D1', false, why, 'weak']);
+            degradations.push(`D1: ${why}`);
+        } else checks.push(['D1', false, why]);
     }
     if (probe.barPlacement) {
         const { inbox, afterSearch } = probe.barPlacement;
