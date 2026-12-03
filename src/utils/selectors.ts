@@ -7,11 +7,19 @@
  * them when Gmail changes its class names.
  */
 
-/** Main toolbar container candidates (ordered by specificity) */
-export const TOOLBAR_SELECTORS = [
-    '.G-atb',
-    '.aeF > div:first-child',
-];
+/**
+ * Gmail's toolbar (Refresh, More, the page count). The tab bar goes directly
+ * under the visible one.
+ *
+ * There used to be a second candidate, `.aeF > div:first-child`, tried when no
+ * toolbar was visible. Measured 2026-12-03, that element is the whole mail
+ * view (839px tall, holding `[role="main"]`), so a bar placed after it lands
+ * below the message list, or off screen when the list fills the window. The
+ * fast path in content.ts then kept it there, because the element still
+ * matched this list, until the page was reloaded. A user reported both
+ * symptoms on 2026-12-02. With no toolbar on screen the bar now waits for one.
+ */
+export const TOOLBAR_SELECTORS = ['.G-atb'];
 
 /**
  * The count Gmail shows on a sidebar row (Inbox, Drafts, a label). It sits

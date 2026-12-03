@@ -392,7 +392,10 @@ describe('injection and theme', () => {
                 jest.doMock('../src/modules/state', () => ({
                     state: mockState,
                     TABS_BAR_ID: 'gmail-labels-as-tabs-bar',
-                    TOOLBAR_SELECTORS: ['.G-atb'],
+                    // The real list: a placement bug lives in what it matches.
+                    TOOLBAR_SELECTORS: (
+                        jest.requireActual('../src/utils/selectors') as { TOOLBAR_SELECTORS: string[] }
+                    ).TOOLBAR_SELECTORS,
                     getAppSettings: () => mockState.currentSettings,
                     setAppSettings: (s: any) => { mockState.currentSettings = s; },
                     getUserEmail: () => mockState.currentUserEmail,
@@ -453,6 +456,76 @@ describe('injection and theme', () => {
         const bar = document.getElementById('gmail-labels-as-tabs-bar');
         expect(bar).not.toBeNull();
         expect(toolbar.nextElementSibling).toBe(bar);
+    });
+
+    /** A visible toolbar inside a `[role="main"]` view, as Gmail draws the view on screen. */
+    function addVisibleToolbarInMain(): HTMLElement {
+        const main = document.createElement('div');
+        main.setAttribute('role', 'main');
+        const toolbar = addVisibleToolbar();
+        main.appendChild(toolbar);
+        document.body.appendChild(main);
+        return toolbar;
+    }
+
+    test('prefers the toolbar of the view on screen over another visible toolbar', async () => {
+        const outside = addVisibleToolbar();
+        const inMain = addVisibleToolbarInMain();
+        document.title = 'Inbox - user@test.com - Gmail';
+        mockGetSettings.mockResolvedValue({ tabs: [], showUnreadCount: false, theme: 'system', rules: [] });
+
+        await importContent();
+        await flush();
+
+        const bar = document.getElementById('gmail-labels-as-tabs-bar');
+        expect(inMain.nextElementSibling).toBe(bar);
+        expect(outside.nextElementSibling).not.toBe(bar);
+    });
+
+    // Reported 2026-12-02: the bar sat below the message list, or vanished, until
+    // the page was reloaded. It had been placed after an element that was not a
+    // toolbar, and the shortcut that skips the search accepted that spot forever.
+    test('moves a bar that is not under a toolbar back under the visible one', async () => {
+        let onMutation: (() => void) | null = null;
+        (global as any).MutationObserver = jest.fn().mockImplementation((cb: () => void) => {
+            onMutation = cb;
+            return { observe: jest.fn(), disconnect: jest.fn(), takeRecords: jest.fn() };
+        });
+        const toolbar = addVisibleToolbarInMain();
+        document.title = 'Inbox - user@test.com - Gmail';
+        mockGetSettings.mockResolvedValue({ tabs: [], showUnreadCount: false, theme: 'system', rules: [] });
+
+        await importContent();
+        await flush();
+
+        const bar = document.getElementById('gmail-labels-as-tabs-bar')!;
+        // Gmail's container whose first child is the whole mail view.
+        const container = document.createElement('div');
+        container.className = 'aeF';
+        const wholeView = document.createElement('div');
+        wholeView.getBoundingClientRect = () =>
+            ({ height: 839, width: 900, top: 64, left: 0, right: 900, bottom: 903, x: 0, y: 64, toJSON: () => ({}) }) as DOMRect;
+        container.appendChild(wholeView);
+        document.body.appendChild(container);
+        wholeView.insertAdjacentElement('afterend', bar);
+
+        // Any Gmail mutation re-runs injection after the observer's debounce.
+        expect(onMutation).not.toBeNull();
+        onMutation!();
+        await new Promise((r) => setTimeout(r, 150));
+
+        expect(toolbar.nextElementSibling).toBe(bar);
+    });
+
+    test('no toolbar selector matches the element that holds the whole mail view', () => {
+        // Measured 2026-12-03: `.aeF > div:first-child` is the view itself,
+        // with `[role="main"]` inside it. A bar placed after it is below the list.
+        const { TOOLBAR_SELECTORS: real } = jest.requireActual('../src/utils/selectors') as {
+            TOOLBAR_SELECTORS: string[];
+        };
+        document.body.innerHTML = '<div class="aeF"><div class="nH"><div role="main"></div></div></div>';
+        const view = document.querySelector('.aeF > div')!;
+        expect(real.some((sel) => view.matches(sel))).toBe(false);
     });
 
     test('defers injection when no toolbar exists (no crash, bar not injected)', async () => {

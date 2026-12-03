@@ -157,6 +157,27 @@ function scheduleInjectionRetry(): void {
 }
 
 /**
+ * The toolbar of the view on screen, or null when there is none.
+ *
+ * Gmail keeps one toolbar per view it has opened and hides the others, so
+ * only a toolbar with height counts, and one inside the `[role="main"]`
+ * landmark is preferred: that is the view the user is looking at. Null is a
+ * real answer (Gmail between views, or a layout without a toolbar), and the
+ * caller waits rather than putting the bar somewhere else.
+ */
+function findVisibleToolbar(): Element | null {
+    let anyVisible: Element | null = null;
+    for (const selector of TOOLBAR_SELECTORS) {
+        for (const el of document.querySelectorAll(selector)) {
+            if (el.getBoundingClientRect().height <= 0) continue;
+            if (el.closest('[role="main"]')) return el;
+            anyVisible ??= el;
+        }
+    }
+    return anyVisible;
+}
+
+/**
  * Attempt to inject the tabs bar.
  * Retries (bounded, single-flight) if the insertion point isn't found yet.
  */
@@ -174,17 +195,7 @@ function attemptInjection(): void {
         return;
     }
 
-    let injectionPoint: Element | null = null;
-    for (const selector of TOOLBAR_SELECTORS) {
-        const candidates = document.querySelectorAll(selector);
-        for (const el of candidates) {
-            if (el.getBoundingClientRect().height > 0) {
-                injectionPoint = el;
-                break;
-            }
-        }
-        if (injectionPoint) break;
-    }
+    const injectionPoint = findVisibleToolbar();
 
     if (injectionPoint) {
         if (!existingBar) {
