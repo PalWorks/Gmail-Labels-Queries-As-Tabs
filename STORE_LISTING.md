@@ -489,7 +489,27 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.10.0
+## 5. Release notes for 1.11.0
+
+Written 2026-12-04T10:43:56+00:00. Paste this when 1.11.0 is submitted. 1.10.0 is live; its notes follow below.
+
+```
+Changed: cleanup rules are quicker to start. After you copy the script, paste it into a new
+Apps Script project and press Run: it schedules itself to run once a day. No more setting up
+a trigger by hand, and the guide walks you through Google's access screen.
+
+Changed: feedback you send from Settings now reaches us faster, and we keep it for a year so
+we can plan fixes from it. Your network address is never kept.
+
+New: after you have used drag-to-tab or added a few tabs, the bar asks once whether you would
+like to rate the extension. You can say Not now or Don't ask again.
+```
+
+**No new permission, no new host the extension calls, and no new data usage tick.** The feedback
+relay's address is unchanged; what it does with a message is in section 2.4's existing
+"Personally identifiable information" answer, now kept for a year.
+
+### Release notes for 1.10.0 (live since 2026-12-04)
 
 Pasted for the 1.10.0 submission (2026-12-03); 1.10.0 went live 2026-12-04. 1.9.0's notes follow below.
 
@@ -860,9 +880,23 @@ something, a single reading is worth nothing.
 
 ## 10. Pre-submission checklist
 
+### For 1.11.0
+
+- [ ] `manifest.json` and `package.json` both read 1.11.0; the full suite passes, serially too;
+      the worker's tests pass (`cd worker && npm test`).
+- [ ] In a real Apps Script project: paste a generated script, press Run, allow, and see the
+      daily trigger; run `removeDailyCleanup` and see it gone.
+- [ ] The rating ask at the third success, live in the 9226 browser, then its state restored.
+- [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [ ] **On approval, in this order:** (1) the website's privacy page, section 4a, says feedback
+      goes to Google Chat (email as fallback) and is kept for a year (website repository,
+      `pages/Privacy.tsx`), deployed; (2) `cd worker && npx wrangler secret put GCHAT_WEBHOOK_URL`
+      (from `~/.config/gmail-labels-as-tabs/alerts.env`, piped, never printed) and
+      `npx wrangler deploy`; (3) one test message, its D1 row and dashboard counter key deleted.
+
 ### For 1.10.0
 
-- [x] `manifest.json` and `package.json` both read 1.10.0; 1262 tests pass, serially too;
+- [x] `manifest.json` and `package.json` both read 1.10.0; the full suite (then 1262 cases) passes, serially too;
       coverage thresholds met; lint has no errors; the build has no `console.log`; the
       package step checks the zip's version.
 - [x] The drift canary passes against live Gmail with the 1.10.0 build, B1 included

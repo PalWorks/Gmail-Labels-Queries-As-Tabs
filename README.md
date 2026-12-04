@@ -332,8 +332,8 @@ Type any Gmail hash route directly:
 2. Configure per-tab actions (trash, archive, mark read, or move to another label)
 3. Set the "older than" threshold in days
 4. Click **Generate and copy script**
-5. Paste the generated Google Apps Script into [script.google.com](https://script.google.com)
-6. Set up a daily trigger for automated execution
+5. Open a new Apps Script project ([script.new](https://script.new)), paste the script and save
+6. Press **Run**: `installDailyCleanup`, the script's first function, schedules the daily run (3 to 4 am in the project's time zone) once you allow access. `removeDailyCleanup` stops it (from 1.11.0, ADR-041)
 
 ## Project Structure
 
@@ -490,7 +490,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 51 test files, 1262 test cases.**
+**Total: 51 test files, 1277 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -521,7 +521,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1262 tests across 51 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1277 tests across 51 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -662,6 +662,7 @@ testing alongside Hiver, Mixmax and ClickUp.
 - Photo themes: the bar follows Gmail's own text colour and lets Gmail's card show through (ADR-036)
 - A master audit before release, with its fixes: no web font from Google, one permission fewer, the tab bar's own health row, sturdier drops, contrast and focus fixes (ADR-038)
 - The reply address is filled in for you on the feedback form and the uninstall page; on the uninstall page it travels after `#` and is stripped before analytics (ADR-039)
+- 1.11.0: feedback goes to Google Chat, email as the fallback, kept for a year in D1 (ADR-040); cleanup scripts schedule themselves when you press Run (ADR-041); a one-off rating ask at the third successful moment (ADR-042)
 
 - The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
 - A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
@@ -732,7 +733,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1262 tests across 51 suites)
+npm test          # Jest (1277 tests across 51 suites)
 npm run build     # Verify production build
 ```
 

@@ -6,7 +6,40 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+## [1.11.0] - not yet released
+
+_Updated 2026-12-04T10:43:38+00:00._
+
+### Added
+
+- **A rating ask at the third successful moment** (owner's decision, 2026-12-04). Once, when
+  someone has had three successes (a drop on a tab that labelled mail, or a tab added from
+  inside Gmail with "Show as Tabs" or "Save current view as tab"), the bar asks whether they
+  would like to rate the extension. It sits outside the regular ask's three showings: its "Not
+  now" ends only this ask and puts the regular one away for 30 days without counting, and it
+  never appears within a week of a "Not now" on the regular ask. "Rate it" and "Don't ask
+  again" end both. ADR-042.
+
 ### Changed
+
+- **Cleanup rules start in three steps instead of five** (owner's decision, 2026-12-04, option
+  D). The generated script schedules itself: `installDailyCleanup` is its first function, so
+  pressing Run in the Apps Script editor sets the daily run (3 to 4 am in the project's time
+  zone) after checking the account; running it again replaces the schedule, and
+  `removeDailyCleanup` stops it. The guide opens a new project at script.new, walks through
+  Google's "hasn't verified this app" screen, and once the script is copied a panel puts the
+  next step in front of the user. No sign-in, no new permission, no cost. ADR-041.
+- **Feedback goes to Google Chat, and is kept for a year** (owner's decision, 2026-12-04). The
+  relay posts each message to the maintainer's Chat space, emails it through Resend only if
+  Chat does not answer, and keeps it in Cloudflare D1 with no IP address for 365 days for
+  release planning. Settings, SECURITY.md and README say so. The relay change is deployed when
+  1.11.0 is live, because 1.10.0's Settings page says the relay keeps no message. ADR-040.
+
+### Fixed
+
+- **A flaky service worker test.** Each test loads a fresh copy of the worker, whose re-enable
+  check waits a second; on a slow run an earlier copy's check fired inside a later test. Each
+  copy's timers are now cleared when its test ends.
 
 - **The feedback worker counts delivered messages for the maintainer's ops dashboard** (2026-11-29T20:18:18+00:00). After a message is sent, it writes one key to the shared `palworks-feedback-log` KV namespace (binding `FEEDBACK_LOG`) naming the product (`gmail-tabs`), the category and the time; never the message, the reply address or the diagnostics. Best-effort, after the reply through `waitUntil`; keys expire after 400 days. Failed sends and honeypot hits are not counted. The extension is unchanged.
 

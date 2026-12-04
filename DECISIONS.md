@@ -1406,3 +1406,56 @@ screen. Store disclosure: "Personally identifiable information" was already Yes 
 feedback form; its wording now covers the uninstall page, and SECURITY.md, the in-extension
 privacy page, STORE_LISTING.md and the website's privacy page say what the link carries.
 
+## ADR-040: Feedback goes to Google Chat first, email as the fallback, and is kept for a year
+
+Decided 2026-12-04 by the owner ("instead of email, and store the feedback somewhere safely, so
+that we can use it when working on the next release"). Recorded 2026-12-04T10:43:38+00:00.
+
+**Decision.** Both form relays (this repository's `worker/` for in-product feedback, and the
+website's relay for the uninstall survey) deliver through `deliver.ts`, the same file in both:
+Google Chat incoming webhook first (secret `GCHAT_WEBHOOK_URL`, only a
+`https://chat.googleapis.com/v1/spaces/` URL accepted, one thread per kind, every `<` replaced so
+a message cannot mention anyone); Resend email only when Chat is not configured or does not
+answer; and one row in Cloudflare D1 (`palworks-feedback`, free plan) whatever happened, with
+how it was delivered and no IP address. Rows older than 365 days are deleted on each new
+submission. The sender sees success when any one of the three worked. The website's contact
+form is unchanged (email only, attachments).
+
+**Why D1.** Free, queryable when planning a release, and on the account that already runs both
+relays. Chat history alone is not a place to plan from, and email is what the owner asked to
+move away from.
+
+**Rollout.** The uninstall survey switched on 2026-12-04 with the website's privacy page. The
+in-product feedback relay switches when 1.11.0 is approved: 1.10.0's Settings page says the
+relay keeps no message, and the shipped wording must stay true.
+
+## ADR-041: Cleanup scripts schedule themselves (option D), and no Google sign-in
+
+Decided 2026-12-04 by the owner, from Table G1. Recorded 2026-12-04T10:43:38+00:00.
+
+**Context.** Setting up cleanup took five steps, two of them where people stop: adding a
+time-driven trigger by hand, and Google's "hasn't verified this app" screen.
+
+**Rejected.** A Google sign-in that creates the script through the Apps Script API: Google
+verification of the scope, a new `identity` permission, and the user still has to switch on the
+Apps Script API and press Run once, so it saves one paste. Doing the cleanup from the extension
+through the Gmail API, or from a server: Gmail's modify scopes are restricted and need a paid
+yearly security assessment, which breaks the owner's no-cost rule.
+
+**Decision.** `installDailyCleanup()` is the generated script's first function, so the editor's
+Run button runs it: it checks the account, removes any earlier `autoCleanup` trigger and adds one
+daily trigger at `DAILY_RUN_HOUR` (3). `removeDailyCleanup()` stops it. The guide links to
+script.new and explains the unverified-app screen. Nothing is cleaned when the schedule is set.
+
+## ADR-042: A one-off rating ask at the third successful moment
+
+Decided 2026-12-04 by the owner, after Table R5 ("add the successful moment nudge too, but don't
+include that ask under this three count ... ask on the third successful moment"). Recorded 2026-12-04T10:43:38+00:00.
+
+**Decision.** `ratingNudge` counts successes (a drop that labelled mail, a tab added through
+"Show as Tabs" or "Save current view as tab") in `successes`, and asks once at the third,
+whatever the days and clicks of ADR-032. The answer is kept in `momentAsked`. Its "Not now" does
+not add to `shows` and snoozes the regular ask for its usual 30 days, so the bar never asks twice
+in a row; it does not appear within 7 days of a regular "Not now". "Rate it" and "Don't ask
+again" end both. Records from 1.10.0 read with `successes: 0`.
+

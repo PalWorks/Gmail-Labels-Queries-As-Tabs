@@ -23,10 +23,9 @@ Alt+9 for the ninth. On a Mac the key is Option. Each tab's tooltip names its sh
 | Accessibility | `aria-keyshortcuts="Alt+3"` on each tab, and the tooltip | Screen readers announce it |
 | Gmail's own shortcuts | Gmail uses single keys and Shift combinations, not Alt+digit, so no clash in Gmail itself | Checked in the live Gmail before building; to re-check in the 9226 browser with Hiver, Mixmax and ClickUp |
 
-**Files.** `src/modules/shortcuts.ts` (new: listener, editable-target check, index to tab),
-`src/modules/tabs.ts` (tooltip and `aria-keyshortcuts`), `src/utils/storage.ts` and
-`src/utils/settingsOps.ts` (a `keyboardShortcuts` preference, default true, migrated for
-existing users), `src/options.html` and `src/options.ts` (the toggle), `src/content.ts`
+**Files.** A new module, shortcuts.ts in src/modules (listener, editable-target check, index
+to tab); `src/modules/tabs.ts` (tooltip and `aria-keyshortcuts`); `src/utils/storage.ts` (a
+`keyboardShortcuts` preference and its settings op, default true, migrated for existing users); `src/options.html` and `src/options.ts` (the toggle), `src/content.ts`
 (install and dispose with the other modules).
 
 **Tests.** Alt+1 to 9 open the right tab; ignored in every editable target and with any other
@@ -66,11 +65,11 @@ adding, it can be renamed, coloured, reordered or removed like any other. Nothin
 3. **The bar's own "Manage tabs" dialog**, the same list.
 
 **Design notes.** A starter whose search is already a tab is hidden, compared without case. The
-searches live in one data file (`src/modules/starterTabs.ts`), so the website's operators page and
+searches live in one new data file, starterTabs.ts in src/modules, so the website's operators page and
 llms.txt can quote the same list. "Needs a reply" depends on Gmail's importance markers, which
 some users turn off; its tooltip says so.
 
-**Files.** `src/modules/starterTabs.ts` (new: the list and "not already added" filter),
+**Files.** The new starterTabs.ts (the list and the "not already added" filter),
 `src/modules/onboarding/wizardContent.ts` and `wizardView.ts` (the optional step),
 `src/options.html` and `src/options.ts`, `src/modules/tabManager.ts`, and tests for each.
 
