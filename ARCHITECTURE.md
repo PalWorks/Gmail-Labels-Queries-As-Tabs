@@ -1,6 +1,6 @@
-# Gmail Labels & Queries as Tabs — Complete Repository Analysis
+# Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## 1. High-Level Overview
 
@@ -43,11 +43,11 @@ Gmail-Labels-As-Tabs/
 │   ├── modules/               # ★ Feature modules, one concern each
 │   │   ├── tabs.ts            # Tab bar rendering, dropdowns, keyboard and aria
 │   │   ├── unread.ts          # Unread counts: Gmail's sidebar, then the Atom feed
-│   │   ├── ratingNudge.ts     # The rating ask at the end of the tab bar (ADR-032)
+│   │   ├── ratingNudge.ts     # The rating ask at the end of the tab bar (ADR-032), and once at the third success (ADR-042)
 │   │   ├── senderIcons.ts     # ★ Sender chips in the inbox list: ARIA first, fallback behind every step
 │   │   ├── dragdrop.ts        # Drag-and-drop reordering, bar and modal
 │   │   ├── tabManager.ts      # Shared add-tab parsing + managed list behavior
-│   │   ├── rules.ts           # Apps Script generation from rules
+│   │   ├── rules.ts           # Apps Script generation from rules; the script schedules itself (ADR-041)
 │   │   ├── ruleTemplates.ts   # One-click rule presets, behind a feature flag
 │   │   ├── colorPicker.ts     # Shared accessible color swatch control
 │   │   ├── feedback.ts        # In-product feedback: validation, diagnostics, submit
@@ -75,20 +75,23 @@ Gmail-Labels-As-Tabs/
 │   │   ├── colors.ts          # Tab color palette tokens and validation
 │   │   ├── domain.ts          # Sender address to organisation domain
 │   │   ├── gmailHash.ts       # Decodes a Gmail address fragment; never throws
+│   │   ├── gmailMenus.ts      # Which [role="menu"] elements are Gmail's open menus
+│   │   ├── uninstallUrl.ts    # The uninstall page address, the reply address after #
 │   │   └── selectors.ts       # Gmail DOM selectors, in one place
 │   ├── ui/
 │   │   ├── toolbar.css        # ★ In-Gmail design system (CSS custom properties)
 │   │   └── onboarding.css     # The tour, over Gmail and on the welcome page
 │   ├── icons/                 # Extension icons (16/32/48/128 png)
 │
-├── test/                      # 51 suites: one per module, four repo-wide guards, four for the canary tooling
+├── test/                      # 52 suites: one per module, four repo-wide guards, four for the canary tooling
 │   └── helpers/contrast.ts    # WCAG math + CSS token reader for the palette test
 │
-├── worker/                    # Cloudflare Worker: feedback relay (holds the mail API key)
+├── worker/                    # Cloudflare Worker: feedback relay (Google Chat, email fallback, D1 for a year; holds the keys)
 ├── scripts/                   # Tooling: rendered-pixel contrast audit, and the daily drift canary
 │                              #   (Google Chat alerts, selector refresh pull requests; ADR-028),
-│                              #   store asset and video generators, the YouTube uploader, and
-│                              #   cws-upload.mjs (a draft upload to the Chrome Web Store)
+│                              #   store asset and video generators (build.mjs --compose-only
+│                              #   redraws from raw/ captures), the YouTube Studio and API uploaders,
+│                              #   and cws-upload.mjs (a draft upload to the Chrome Web Store)
 ├── store-assets/              # Store tiles, screenshots and the product video; never shipped
 ├── _locales/                  # i18n (internationalization) strings
 ├── dist/                      # Build output (loaded into Chrome)
@@ -96,6 +99,8 @@ Gmail-Labels-As-Tabs/
 ```
 
 ### Responsibility Summary
+
+**Table A1: Responsibility Summary**
 
 | Folder/File | Responsibility |
 |---|---|
@@ -106,7 +111,7 @@ Gmail-Labels-As-Tabs/
 | `src/xhrInterceptor.ts` | MAIN world injection: intercepts Gmail's XHR responses to extract real-time unread label counts |
 | `src/ui/toolbar.css` | Visual layer for the in-Gmail surface: design system with light/dark theming via custom properties |
 | `src/themeBoot.ts` | Loaded synchronously as the first thing inside `<body>` on every extension page, so the page opens in the right colour instead of correcting itself in front of the user. See ADR-020 |
-| `worker/` | The one server-side piece: relays user-submitted feedback to email, so no API key ships in the extension |
+| `worker/` | The one server-side piece: relays user-submitted feedback to Google Chat, with email as the fallback, and keeps it 365 days in D1 (ADR-040), so no API key ships in the extension |
 | _(none)_ | The marketing site is a separate repository: [PalWorks/Gmail-Labels-As-Tabs](https://github.com/PalWorks/Gmail-Labels-As-Tabs) |
 
 ---
@@ -185,6 +190,8 @@ Gmail-Labels-As-Tabs/
 
 ## 4. Architectural Patterns
 
+**Table A2: Architectural Patterns**
+
 | Pattern | Where | Description |
 |---|---|---|
 | **Dual-World Injection** | `content.ts` + `xhrInterceptor.ts` | Content script runs in ISOLATED world (can't see Gmail's XHR). Solution: inject a script tag into MAIN world that monkey-patches `XMLHttpRequest` and communicates back via `CustomEvent` |
@@ -198,10 +205,12 @@ Gmail-Labels-As-Tabs/
 
 ## 5. Core Modules & Relationships
 
-### `content.ts` — The Orchestrator
+### `content.ts`: The Orchestrator
 
 Since v1.2.0 this is a thin coordinator, not a monolith. It owns only what must be
 owned centrally:
+
+**Table A3: content.ts: The Orchestrator**
 
 | Responsibility | Key Functions |
 |---|---|
@@ -221,14 +230,14 @@ repair that from inside, so the rule is to notice and say so:
 [modals/contextNotice.ts](src/modules/modals/contextNotice.ts) is the single message
 every modal shows when it happens. See ADR-017.
 
-### `storage.ts` — Data Layer and the only write path
+### `storage.ts`: Data Layer and the only write path
 
 Reads are ordinary:
 
-- `getSettings(accountId)` — per-account settings with defaults, arrays and colours
+- `getSettings(accountId)`: per-account settings with defaults, arrays and colours
   normalised on the way out, because storage is the trust boundary
-- `getAllAccounts()` — enumerates stored account keys
-- `migrateLegacySettingsIfNeeded` — one-time migration from the v0 global format
+- `getAllAccounts()`: enumerates stored account keys
+- `migrateLegacySettingsIfNeeded`: one-time migration from the v0 global format
 
 Writes are not. Since v1.5.0 a change is **described, not performed**:
 
@@ -249,7 +258,7 @@ chain per account serializes every writer in the profile by construction. Web Lo
 help, because a content script's lock scope is `mail.google.com` and an extension page's is
 `chrome-extension://`. See ADR-013 and [DATA_MODEL.md](DATA_MODEL.md).
 
-### `xhrInterceptor.ts`: passive listener (226 lines)
+### `xhrInterceptor.ts`: passive listener (about 240 lines)
 
 Runs in Gmail's **MAIN world** (same JS context as Gmail):
 
@@ -262,11 +271,11 @@ Runs in Gmail's **MAIN world** (same JS context as Gmail):
 - Since 1.9.0 its counts reach a badge only for a view Gmail's sidebar does not list
   (ADR-030)
 
-### `background.ts` — Service Worker
+### `background.ts`: Service Worker
 
 Handles privileged Chrome APIs, and is the serialization point for settings:
 
-- `MUTATE_SETTINGS` — applies a `SettingsOp` on a per-account promise chain. This is the
+- `MUTATE_SETTINGS`: applies a `SettingsOp` on a per-account promise chain. This is the
   single writer for everything the user configures.
 - `chrome.downloads.download()` for config export
 - `chrome.management.uninstallSelf()` for clean uninstall
@@ -285,13 +294,15 @@ page's reply field is filled in (ADR-039). Its host must appear in SECURITY.md, 
 or `test/repoConsistency.test.ts` fails the build. See ADR-014 and ADR-031.
 
 The message listener returns `true` only for the messages it answers asynchronously:
-`MUTATE_SETTINGS`, `OPEN_OPTIONS_PAGE`, `START_TOUR` and `ADOPT_GMAIL_TABS`.
+`MUTATE_SETTINGS`, `OPEN_OPTIONS_PAGE`, `START_TOUR`, `ADOPT_GMAIL_TABS` and `DOWNLOAD_FILE`.
 Returning `true` for anything else holds the sender's channel open forever, so a
 promise-form `sendMessage` never settles, which is how a stale worker can hang a caller.
 
 ---
 
 ## 6. Configuration Management
+
+**Table A4: Configuration Management**
 
 | What | Where | Format |
 |---|---|---|
@@ -320,6 +331,8 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 ### External Dependencies
 
+**Table A5: External Dependencies**
+
 | Package | Purpose | Why |
 |---|---|---|
 | `esbuild` | Build tool | Fast TypeScript bundling (7 entry points → `dist/js/`) |
@@ -344,7 +357,7 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 52 suites, 1307 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 52 suites, 1329 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |
@@ -415,6 +428,8 @@ The marketing site is not in this repository. It lives in [PalWorks/Gmail-Labels
 
 ### 🔴 Critical
 
+**Table A6: 🔴 Critical**
+
 | Issue | Impact | Location |
 |---|---|---|
 | **XHR heuristic fragility** | Gmail's internal JSON format is undocumented and changes without notice | `xhrInterceptor.ts` |
@@ -445,7 +460,7 @@ The marketing site is not in this repository. It lives in [PalWorks/Gmail-Labels
 | Issue | Impact |
 |---|---|
 | The marketing site is a separate repository | Build and deploy are independent, and the privacy policy it serves cannot be kept in step by this build. A CI step fetches the published policy instead |
-| Source files are not Prettier-clean | `npm run lint` passes and CI does not check formatting; `npm run format` would touch 47 files in one unrelated diff (counted 2026-11-26) |
+| Formatting is not checked in CI | `npm run format` keeps src/ and test/ Prettier-clean (clean on 2026-12-04); CI runs lint, not Prettier, so formatting holds only if it is run before a commit |
 
 ---
 
@@ -494,9 +509,9 @@ copy-assets: manifest.json, CSS, HTML, icons, _locales  ▶  dist/
 **What is it?** A Chrome MV3 extension that adds a customizable tab bar to Gmail for quick label/search navigation.
 
 **Three execution contexts:**
-1. **Service Worker** (`background.ts`) — Serialises every settings write, handles install, update and enable, file downloads, and the tour
-2. **Isolated World** (`content.ts`) — The orchestrator: it wires the modules in `src/modules/` that render tabs, run the modals, drag and drop, and draw sender icons
-3. **Main World** (`xhrInterceptor.ts`) — Silently patches Gmail's XHR to sniff unread counts from internal API responses, then fires a `CustomEvent` back to the content script
+1. **Service Worker** (`background.ts`): Serialises every settings write, handles install, update and enable, file downloads, and the tour
+2. **Isolated World** (`content.ts`): The orchestrator: it wires the modules in `src/modules/` that render tabs, run the modals, drag and drop, and draw sender icons
+3. **Main World** (`xhrInterceptor.ts`): Silently patches Gmail's XHR to sniff unread counts from internal API responses, then fires a `CustomEvent` back to the content script
 
 **Data flow:** Settings live in `chrome.storage.sync` keyed per-email (`account_{email}`). The `storage.ts` module provides a typed CRUD API. Changes trigger real-time re-renders via `chrome.storage.onChanged` listener.
 

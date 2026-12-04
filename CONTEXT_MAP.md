@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Documentation index
 
@@ -69,11 +69,11 @@ Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 | How the copy of the content script already in a tab stands down when a newer copy arrives (the injection itself is `adoptOpenGmailTabs` in background.ts) | [src/modules/handover.ts](src/modules/handover.ts) |
 | Tab bar rendering, dropdowns, keyboard/aria | [src/modules/tabs.ts](src/modules/tabs.ts) |
 | Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides | [src/modules/unread.ts](src/modules/unread.ts) |
-| The rating ask at the end of the tab bar, after a week and 30 tab clicks | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
+| The rating ask at the end of the tab bar, after a week and 30 tab clicks, and once at the third successful moment (ADR-042) | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | Decoding a Gmail hash segment (`+` before escapes, never throws), and opening an advanced search link as the search it ran (ADR-035) | [src/utils/gmailHash.ts](src/utils/gmailHash.ts) |
 | Which `[role="menu"]` elements are open menus, leaving out Gmail's Quick settings panel (which calls itself a menu but holds no menu item) | [src/utils/gmailMenus.ts](src/utils/gmailMenus.ts) |
 | The uninstall page's reply address: checking it is an address and putting it after `#` (ADR-039) | [src/utils/uninstallUrl.ts](src/utils/uninstallUrl.ts) |
-| Apps Script generation from rules | [src/modules/rules.ts](src/modules/rules.ts) |
+| Apps Script generation from rules, and the `installDailyCleanup` / `removeDailyCleanup` functions that schedule it (ADR-041) | [src/modules/rules.ts](src/modules/rules.ts) |
 | Shared add-tab parsing + managed list behavior | [src/modules/tabManager.ts](src/modules/tabManager.ts) |
 | Drag-and-drop reordering | [src/modules/dragdrop.ts](src/modules/dragdrop.ts) |
 | Theme resolution: Gmail's own theme, not the OS; the bar copying the colour Gmail paints behind it (ADR-036) | [src/modules/theme.ts](src/modules/theme.ts) |
@@ -115,11 +115,14 @@ Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 | TypeScript config | [tsconfig.json](tsconfig.json) |
 | ESLint / Prettier config | [.eslintrc.json](.eslintrc.json), [.prettierrc](.prettierrc) |
 | MV3 manifest | [manifest.json](manifest.json) |
-| Feedback relay Worker (holds the mail API key) | [worker/](worker/) |
+| Feedback relay Worker (holds the keys) | [worker/](worker/) |
+| Where a feedback message goes: Google Chat first, email fallback, kept 365 days in D1 (ADR-040) | [worker/src/deliver.ts](worker/src/deliver.ts), [worker/schema/feedback.sql](worker/schema/feedback.sql) |
 | Rendered-pixel contrast audit (manual) | [scripts/contrast-audit.mjs](scripts/contrast-audit.mjs) |
 | Store screenshots and tiles, from the real extension | [scripts/store-assets/build.mjs](scripts/store-assets/build.mjs) |
 | Product video recorder, and its title and end cards | [scripts/store-assets/record-video.mjs](scripts/store-assets/record-video.mjs), [scripts/store-assets/cards.html](scripts/store-assets/cards.html) |
-| YouTube uploader for the product video | [scripts/store-assets/youtube-upload.mjs](scripts/store-assets/youtube-upload.mjs) |
+| YouTube uploader for the product video: Studio in a signed-in Chrome (Unlisted), or the API | [scripts/store-assets/studio-upload.mjs](scripts/store-assets/studio-upload.mjs), [scripts/store-assets/youtube-upload.mjs](scripts/store-assets/youtube-upload.mjs) |
+| Redraw the store screenshots and tiles from existing captures (a logo or wording change) | `node scripts/store-assets/build.mjs --compose-only` |
+| The logo's sources | [store-assets/logo/](store-assets/logo/) |
 | Draft upload to the Chrome Web Store (dry run unless `--confirm`; `--submit` is a separate run); credential file names come from `~/.config/gmail-labels-as-tabs/cws.json` | [scripts/cws-upload.mjs](scripts/cws-upload.mjs) |
 | Daily Gmail drift canary, its alerts and account choice | [scripts/canary/](scripts/canary/README.md) |
 | CI, manual dispatch only | [.github/workflows/](.github/workflows/) |

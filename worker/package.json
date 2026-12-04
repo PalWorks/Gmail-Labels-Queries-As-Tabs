@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "private": true,
     "license": "AGPL-3.0-only",
-    "description": "Cloudflare Worker that relays in-extension feedback to email via Resend.",
+    "description": "Cloudflare Worker that relays in-extension feedback to Google Chat, with Resend email as the fallback, and keeps it in D1 for a year.",
     "scripts": {
         "dev": "wrangler dev",
         "deploy": "wrangler deploy",

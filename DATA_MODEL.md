@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-03T09:30:26+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Storage areas
 
@@ -23,8 +23,10 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows, successes, momentAsked }` (the last two from 1.11.0, ADR-042) | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
 
-There is no server and no other persistence. Exported config is a JSON blob the user
-downloads via the `downloads` permission.
+Nothing about the user's tabs, labels or mail is kept anywhere else. The one server-side store
+is the feedback relay's D1 table `feedback` ([worker/schema/feedback.sql](worker/schema/feedback.sql)):
+a message the user chose to send, kept 365 days with no network address (ADR-040, from 1.11.0).
+Exported config is a JSON blob the user downloads via the `downloads` permission.
 
 ### Why a `localStorage` cache exists at all
 

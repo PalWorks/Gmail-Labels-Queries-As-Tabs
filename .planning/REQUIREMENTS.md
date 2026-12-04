@@ -1,7 +1,12 @@
 # Requirements: Gmail Labels & Queries as Tabs
 
+> **Historical (v1.0 planning, February 2026).** Kept for the record; it no longer describes the
+> repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the next
+> release's plan: [PLAN-1.12-shortcuts-and-starter-tabs.md](PLAN-1.12-shortcuts-and-starter-tabs.md).
+
+
 **Defined:** 2026-02-27
-**Core Value:** Users can instantly switch between their most-used Gmail views via a clean, native-feeling tab bar — with zero configuration friction and zero data leaving their browser.
+**Core Value:** Users can instantly switch between their most-used Gmail views via a clean, native-feeling tab bar: with zero configuration friction and zero data leaving their browser.
 
 ## v1 Requirements
 
@@ -94,9 +99,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ARCH-06 | Phase 1 | ✅ Done |
 | ARCH-07 | Phase 1 | ✅ Done |
 | CODE-01 | Phase 2 | ✅ Done |
-| CODE-02 | Phase 2 | ⚠️ Partial (0 in modules, 8 in xhrInterceptor — necessary) |
+| CODE-02 | Phase 2 | ⚠️ Partial (0 in modules, 8 in xhrInterceptor: necessary) |
 | CODE-03 | Phase 2 | ✅ Done |
-| CODE-04 | Phase 3 | ⚠️ Partial (co-located, not unified — different axis semantics) |
+| CODE-04 | Phase 3 | ⚠️ Partial (co-located, not unified: different axis semantics) |
 | CODE-05 | Phase 2 | ✅ Done |
 | CODE-06 | Phase 1 | ✅ Done |
 

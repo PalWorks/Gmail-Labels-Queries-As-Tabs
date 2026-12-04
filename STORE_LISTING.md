@@ -3,10 +3,10 @@
 Everything the Chrome Web Store Developer Dashboard asks for, in the order it asks for it,
 written to be found and to be quoted. Copy each fenced block verbatim.
 
-**Version this listing describes:** 1.9.0
+**Version this listing describes:** 1.11.0 (1.10.0 is live)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-04T09:39:08+00:00 (v1.10.0, live)
+**Last updated:** 2026-12-04T17:39:15+00:00 (1.11.0 prepared; 1.10.0 live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -37,7 +37,7 @@ so a future edit does not quietly undo the placement.
 | Screenshots | 1280x800 or 640x400, 1 required, 5 allowed | Dashboard | 4 |
 | Small promo tile | 440x280 | Dashboard | 4 |
 | Marquee promo tile | 1400x560, featured placement only | Dashboard | 4 |
-| YouTube video | one YouTube URL, no file upload | Dashboard, Store listing tab | `https://youtu.be/PtjGAnSIG5o` ([store-assets/video/](store-assets/video/README.md)) |
+| YouTube video | one YouTube URL, no file upload | Dashboard, Store listing tab | `https://youtu.be/D7nxxl-SSFU` ([store-assets/video/](store-assets/video/README.md)) |
 | Single purpose | free text | Privacy tab | 2.1 |
 | Permission justifications | one per permission, keep each under 1,000 characters | Privacy tab | 2.2 |
 | Data usage disclosure | checkboxes plus three certifications | Privacy tab | 2.4 |
@@ -70,6 +70,8 @@ item also breaks inbound links that use the old slug and costs whatever ranking 
 the name has accumulated.
 
 Alternatives, if the name is ever revisited (each within 45 characters):
+
+**Table L1: Title (item name)**
 
 | Candidate | Characters | Trade-off |
 |---|---|---|
@@ -118,7 +120,7 @@ Gmail labels and searches as tabs above your inbox: one click per view, live unr
 
 ### 1.4 Description (detailed, 16,000 characters max)
 
-8,251 characters, counting each emoji as one; the dashboard may count some emoji as
+8,537 characters, counting each emoji as one (1.11.0 text, 2026-12-04); the dashboard may count some emoji as
 two, which still leaves about half the 16,000 allowed. Plain text: the store renders no
 markdown, so the structure is made of characters. Each section opens with a heavy rule
 (`━`) above and below an emoji heading, each feature starts with its own emoji, and each
@@ -135,7 +137,7 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 
 ✅ Free and open source   ✅ Never reads your mail   ✅ No analytics   ✅ No account needed
 
-▶️ Watch the 90 second demo: https://youtu.be/PtjGAnSIG5o
+▶️ Watch the 95 second demo: https://youtu.be/D7nxxl-SSFU
 
 ━━━━━━━━━━━━━━━━━━━━
 ✨ WHAT YOU GET
@@ -166,7 +168,7 @@ The extension runs only on mail.google.com. It reads your label list and your un
 🧹 CLEANUP THAT RUNS IN YOUR OWN ACCOUNT
 ━━━━━━━━━━━━━━━━━━━━
 
-Cleanup rules never run on our side. The extension writes a Google Apps Script that you paste into your own Google account and schedule yourself. You can read every line before you run it, and you can stop it whenever you like. Mail is moved to Trash, where Gmail keeps it for 30 days. Nothing is deleted permanently.
+Cleanup rules never run on our side. The extension writes a Google Apps Script that you paste into a new Apps Script project in your own Google account; press Run once and it schedules itself to run every night. You can read every line before you run it, and one function in the same editor stops it. Mail is moved to Trash, where Gmail keeps it for 30 days. Nothing is deleted permanently.
 
 ━━━━━━━━━━━━━━━━━━━━
 🔒 PRIVACY
@@ -174,7 +176,7 @@ Cleanup rules never run on our side. The extension writes a Google Apps Script t
 
 No analytics. No telemetry. No tracking pixels. No remote configuration. Your tabs, labels and settings stay in your browser's own storage, synced by Chrome through your Google account the same way your bookmarks are.
 
-Nothing is sent anywhere on its own. There are two outbound requests, and each happens only because you asked for it. Pressing Send feedback on the Support page sends your message, your optional reply address (filled in with your Gmail address, which you can clear), and, if you leave the box ticked, the extension version, your browser build, and how many tabs, rules and accounts you have. Never your label names, tab names, contacts or mail.
+Nothing is sent anywhere on its own. There are two outbound requests, and each happens only because you asked for it. Pressing Send feedback on the Support page sends your message, your optional reply address (filled in with your Gmail address, which you can clear), and, if you leave the box ticked, the extension version, your browser build, and how many tabs, rules and accounts you have. Never your label names, tab names, contacts or mail. Your message reaches our team and is kept for a year so we can plan fixes from it, without your network address.
 
 Sender icons are off until you turn them on, and even then they draw a coloured letter and request nothing. Only if you also turn on "Load website icons" does the extension ask Google's icon service, at t0.gstatic.com or www.google.com, for each sender's website icon. What it sends is the domain alone, such as example.com: never the address, the name, the subject or anything in the message.
 
@@ -245,7 +247,6 @@ The full source is public and auditable, with more than a thousand automated tes
 
 🌐 Website: https://palworks.github.io/Gmail-Labels-As-Tabs/
 🔒 Privacy policy: https://palworks.github.io/Gmail-Labels-As-Tabs/privacy/
-💻 Source code: https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs
 ✉️ Support: support@palworks.ai
 ```
 
@@ -404,7 +405,7 @@ without having to ask.
 https://palworks.github.io/Gmail-Labels-As-Tabs/privacy/
 ```
 
-This page states the storage model, both outbound paths in full, all three permissions (four until 1.10.0, which dropped `management`; update the page when 1.10.0 goes live), the
+This page states the storage model, both outbound paths in full, all three permissions (four until 1.10.0, which dropped `management`), the
 Apps Script boundary, and separately that the marketing site itself runs Google Analytics
 and Microsoft Clarity while the extension runs neither.
 
@@ -426,6 +427,8 @@ the help link stops matching a real route, or if a `website/` folder reappears.
 
 ## 3. Contact and links
 
+**Table L2: Contact and links**
+
 | Field | Value |
 |---|---|
 | Homepage URL | `https://palworks.github.io/Gmail-Labels-As-Tabs/` |
@@ -443,9 +446,11 @@ addresses (`#/privacy`, `#/contact`) still redirect. Checked on the deployed sit
 
 ## 4. Graphic assets
 
-_Updated 2026-11-22T17:33:28+00:00._
+_Updated 2026-12-04T17:39:15+00:00._
 
-All generated from the real extension by `scripts/store-assets/build.mjs`. Files are in
+All generated from the real extension by `scripts/store-assets/build.mjs`. The captures in
+`store-assets/raw/` date from 2026-11-22; for 1.11.0 the framed screenshots and both tiles were
+redrawn with the new logo from them (`build.mjs --compose-only`), and the video re-recorded. Files are in
 [store-assets/](store-assets/). The store takes at most five screenshots.
 
 **Table T6: Asset inventory**
@@ -459,7 +464,7 @@ All generated from the real extension by `scripts/store-assets/build.mjs`. Files
 | Screenshot 3 | 1280x800 | `store-assets/screenshot-3-label-menu.png` | |
 | Screenshot 4 | 1280x800 | `store-assets/screenshot-4-cleanup-rules.png` | |
 | Screenshot 5 | 1280x800 | `store-assets/screenshot-5-privacy.png` | |
-| YouTube video | 1:31, 1080p | `https://youtu.be/PtjGAnSIG5o`, from `store-assets/video/` | No, but it is the only moving asset |
+| YouTube video | 1:35, 1080p | `https://youtu.be/D7nxxl-SSFU` (re-recorded 2026-12-04 from 1.11.0), from `store-assets/video/` | No, but it is the only moving asset |
 
 **The store has no caption field for screenshots.** Whatever the image has to say must be
 in the image, which is why the generator draws a headline and a subhead onto every one.
@@ -506,6 +511,8 @@ we can plan fixes from it. Your network address is never kept.
 
 New: after you have used drag-to-tab or added a few tabs, the bar asks once whether you would
 like to rate the extension. You can say Not now or Don't ask again.
+
+New: a fresh icon, and many small fixes from a full review before this release.
 ```
 
 **No new permission, no new host the extension calls, and no new data usage tick.** The feedback
@@ -818,9 +825,11 @@ Corrected on 2026-09-22 by reading the website repository rather than assuming. 
 draft of this table said the site had no `FAQPage` and no `SoftwareApplication` markup. It
 had both, and had done for months.
 
+**Table L3: GEO: being recommended by name**
+
 | Surface | State |
 |---|---|
-| Store listing | Ready for 1.9.0. Paste sections 1 to 5 |
+| Store listing | Ready for 1.11.0. Paste section 1.4 (changed: the cleanup paragraph, the feedback line, no source link) and section 5's notes; upload the redrawn screenshots and tiles; set the video |
 | Extension README | Done. Heading carries the full product name |
 | Website homepage | Done. Design A, with the extension's own tour under "Take the tour" (vendored by the website's `sync-wizard.mjs`) and the demo video under "Watch it" |
 | Website FAQ | Done. 15 questions for 1.6.2, two more that appear when `LIVE_VERSION` reaches 1.7.0 and 1.8.0, feeding `FAQPage` |
@@ -829,7 +838,7 @@ had both, and had done for months.
 | `llms.txt`, `llms-full.txt` | Done, generated at build. See the caveat below |
 | `robots.txt` | Present, and names the AI crawlers explicitly. See the caveat below |
 | Website `/changelog/` | Generated from the website's `content/releases.ts`, gated by `LIVE_VERSION`. Keep adding each release |
-| YouTube | Done. `https://youtu.be/PtjGAnSIG5o` on the palworks-ai channel, linking back to the store, the site and both guides |
+| YouTube | Done. `https://youtu.be/D7nxxl-SSFU` on the palworks-ai channel (public since 2026-12-04; the 1.8.0 cut `PtjGAnSIG5o` stays up), linking back to the store, the site and both guides |
 | Third-party mentions (blogs, Reddit, alternative-to directories) | None known. The largest gap, and the slowest to close |
 
 **The caveat on both crawler files.** This is a GitHub Pages *project* site, so they serve
@@ -844,6 +853,8 @@ require either a custom domain or a root Pages repository.
 modules, so the site, its structured data and its `llms.txt` cannot disagree. Rebuilt on
 2026-09-29 and extended on 2026-09-30:
 
+**Table L4: GEO: being recommended by name**
+
 | What | Where it comes from in the website repository | What it carries |
 |---|---|---|
 | JSON-LD, one linked graph per page | `content/schema.ts` | Organization, WebSite, SoftwareApplication (the live version, `LIVE_VERSION` in `content/site.ts`, never a version still in review), SoftwareSourceCode for this repository, FAQPage, HowTo, TechArticle for both guides, the releases as an ItemList, and a VideoObject whose chapters are Clips |
@@ -853,8 +864,8 @@ modules, so the site, its structured data and its `llms.txt` cannot disagree. Re
 `LIVE_VERSION` in the website's `content/site.ts` decides which version every surface
 describes as available, so one change moves a release's features and FAQ answers from
 "coming" to "available" everywhere at once. It was bumped to 1.8.1 on 2026-11-22, once 1.8.1
-was live, and to 1.9.0 on 2026-11-26, ahead of store approval, so the site describes 1.9.0
-while the store still serves 1.8.1.
+was live, to 1.9.0 on 2026-11-26 ahead of store approval, and to 1.10.0 when it went live on
+2026-12-04. It moves to 1.11.0 only when the store approves it.
 
 A note on crawler policy, which is a decision rather than a task: allowing `GPTBot`,
 `PerplexityBot`, `ClaudeBot` and `Google-Extended` in the website's `robots.txt` is what
@@ -885,17 +896,24 @@ something, a single reading is worth nothing.
 
 ### For 1.11.0
 
-- [ ] `manifest.json` and `package.json` both read 1.11.0; the full suite passes, serially too;
-      the worker's tests pass (`cd worker && npm test`).
+- [x] `manifest.json` and `package.json` both read 1.11.0; the full suite passes, serially too
+      (1329 tests); the worker's tests pass (35) (2026-12-04, after the pre-release audit).
+- [x] The drift canary passes against live Gmail with the 1.11.0 build (2026-12-04, all 18 checks).
+- [x] A slow connection (400 ms, 50 kB/s, no cache) in the 9226 browser with Hiver, Mixmax and
+      ClickUp: one bar, under the toolbar, no extension errors (2026-12-04).
 - [ ] In a real Apps Script project: paste a generated script, press Run, allow, and see the
       daily trigger; run `removeDailyCleanup` and see it gone.
 - [ ] The rating ask at the third success, live in the 9226 browser, then its state restored.
-- [x] A drop on a tab, live in the 9226 browser (2026-12-04): the menu hidden throughout and
-      closed after; "Added to" on a new label, "Already in" on one it had; state restored.
+- [x] A drop on a tab, live (2026-12-04, again after the audit in a headless copy of the 9226
+      profile): the menu hidden throughout and closed after; "Added to" on a new label,
+      "Already in" on one it had, "Moved to" from the inbox; state restored, test mail deleted.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
-- [ ] With the submission, Store listing tab: the new screenshots and promo tiles (new logo),
-      and "YouTube video" set to `https://youtu.be/D7nxxl-SSFU` (uploaded Unlisted 2026-12-04;
-      make it Public in Studio when 1.11.0 is approved).
+- [ ] With the submission, Store listing tab: section 1.4 pasted again (the cleanup paragraph,
+      the feedback line, and no source code line), the new screenshots and promo tiles (new
+      logo), "Global promo video" set to `https://youtu.be/D7nxxl-SSFU` (public since
+      2026-12-04), and "Support URL" set to the website's contact page,
+      `https://palworks.github.io/Gmail-Labels-As-Tabs/contact/`, instead of the GitHub issues
+      page, which also led straight to the repository.
 - [ ] On approval, also: the website's logo deploy (committed 7704fee, not yet deployed) and its
       `content/video.ts` pointed at the new video id.
 - [ ] **On approval, in this order:** (1) the website's privacy page, section 4a, says feedback

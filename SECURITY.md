@@ -2,7 +2,7 @@
 
 Security and privacy policy for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-03T09:30:26+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Privacy promise
 
@@ -51,8 +51,9 @@ and only you decide whether to answer (ADR-039). An answer goes through the webs
 own relay to the support mailbox. Until 1.9.0 this was a Tally form at `tally.so`. See
 ADR-014 and ADR-031.
 
-The rating ask (v1.9.0, ADR-032) sends nothing. Its progress, a first-run time, a click
-count and the user's answer, is kept in `chrome.storage.local` under `ratingNudge` on this
+The rating ask (v1.9.0, ADR-032; the one-off ask at the third success, 1.11.0, ADR-042) sends
+nothing. Its progress, a first-run time, a click count, a success count and the user's answers,
+is kept in `chrome.storage.local` under `ratingNudge` on this
 device only, and the Chrome Web Store reviews page opens only when the user clicks
 "Rate it".
 
@@ -143,6 +144,8 @@ itself runs. Treat that page as part of the release, not as marketing.
   | `escapeForScript` for string literals, `escapeForComment` for block comments, applied per context | A `*/` in a tab title or an account id ending the comment and injecting live top-level code. Both have happened |
   | Every label is quoted in the search | `label:Old Stuff` being read as `label:Old AND Stuff`, trashing mail that was never in the label. An ordinary multi-word label was enough |
   | 200 threads per rule per run, and each thread re-checked for the exact label name before it is touched | A rule matching far more than intended running to completion |
+  | `installDailyCleanup` and `autoCleanup` both refuse to run as any account but the one the script was made for (compared without case), and the schedule is replaced, never added to (1.11.0) | A script pasted into another account's project cleaning that account; a second trigger running every rule twice a day |
+  | Only the four known actions and a clamped age reach the script; a move with no target, or onto its own label, is left out (1.11.0 audit) | A corrupt or future stored rule breaking or injecting into the script; a move that strips a label from 200 threads a day |
 
   [test/rulesProperty.test.ts](test/rulesProperty.test.ts) drives 1,000 generated hostile
   inputs through the generator, evaluates each result, and fails on a parse error, a lossy
@@ -153,8 +156,10 @@ itself runs. Treat that page as part of the release, not as marketing.
   is used, and a class name learned from the page is put in a selector only if it is a
   plain token (`[A-Za-z_][A-Za-z0-9_-]*`). The drift canary's selector proposals are held
   to the same shape before anything is written to the registry.
-- **No secrets.** The extension holds no API keys, OAuth tokens, or credentials. There is
-  nothing server-side to compromise.
+- **No secrets.** The extension holds no API keys, OAuth tokens, or credentials. The only
+  server-side state is the feedback relay's: rate-limit counters, a delivery tally, and, from
+  1.11.0, the messages users chose to send, kept 365 days in D1 with no network address
+  (ADR-040). The relay's own secrets live in Cloudflare, never in the extension.
 
 ## Secrets handling
 

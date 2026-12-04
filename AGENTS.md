@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-12-03T09:32:28+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## What this project is
 
@@ -28,13 +28,16 @@ Orientation reading order for a new agent:
    feed for a label the sidebar hides, and Gmail's XHR responses for views the sidebar does
    not list. No analytics, telemetry, or remote config, ever. Exactly three outbound paths
    exist, and none happens on its own: the relay in [worker/](worker/), reached from
-   [src/modules/feedback.ts](src/modules/feedback.ts) when the user presses Send; the
+   [src/modules/feedback.ts](src/modules/feedback.ts) when the user presses Send (from 1.11.0
+   the relay posts it to the maintainer's Google Chat, emails it only if Chat fails, and keeps
+   it 365 days in D1 with no network address, ADR-040; what Settings and the store say about
+   that must stay true); the
    uninstall URL, a page on our own website that Chrome opens after the user has already
    removed the extension (ADR-014, ADR-031); and website icons for sender icons, fetched
    from `t0.gstatic.com` (then `www.google.com`) only after the user has turned on both
    sender icons and, separately, "Load website icons" (ADR-027). Both of those settings default to off and must stay off by
    default. Any other request to a non `mail.google.com` origin, or any request the user did
-   not explicitly turn on, is a blocking defect. The rating ask (ADR-032) is not a request:
+   not explicitly turn on, is a blocking defect. The rating ask (ADR-032, ADR-042) is not a request:
    its state stays in `chrome.storage.local`, and the store page opens only when the user
    clicks "Rate it".
    Adding a host is not enough on its own: `test/repoConsistency.test.ts` fails the build
@@ -154,7 +157,8 @@ Orientation reading order for a new agent:
 ## Coding conventions
 
 - TypeScript, ES2022, strict. Four-space indentation, single quotes, semicolons
-  (Prettier enforced via `.prettierrc`; ESLint via `.eslintrc.json`).
+  (Prettier configured in `.prettierrc` and applied with `npm run format` over src/ and test/;
+  ESLint via `.eslintrc.json`. CI does not check formatting, so run it before committing).
 - Match the surrounding code's comment density and naming. Modules carry a top-of-file
   block comment describing their responsibility.
 - Circular dependencies between the content script and its modules are resolved with the
@@ -190,6 +194,7 @@ npx jest --coverage       # meets thresholds in jest.config.js
 npm run lint              # 0 errors (warnings tolerated). Type-aware over src/, so it
                           # is slower than it used to be and catches dropped promises
 npm run build             # succeeds; then confirm no console.log in dist/js
+(cd worker && npm test && npm run typecheck)   # the feedback relay; CI only typechecks it
 ```
 
 Four of the suites are guards rather than unit tests, and a failure from them is a
@@ -241,7 +246,9 @@ Then verify `manifest.json` and `package.json` versions match. See
   under the user's own Google account, unattended, with destructive actions. Generated code
   must remain safe (delete means Trash, never permanent delete), every label must stay
   quoted in the search, the per-run cap must stay, and every thread must keep being checked
-  for the exact label before it is touched. Changes here need
+  for the exact label before it is touched. Since 1.11.0 the script schedules itself:
+  `installDailyCleanup` must stay its first function, keep the account check (without case),
+  replace its trigger rather than add one, and clean nothing when it is run. Changes here need
   [test/rulesProperty.test.ts](test/rulesProperty.test.ts) to stay green.
 - [src/utils/storage.ts](src/utils/storage.ts): the single write path for everything the
   user configures. `applyOp` must stay pure, total (an unknown op throws, never returns

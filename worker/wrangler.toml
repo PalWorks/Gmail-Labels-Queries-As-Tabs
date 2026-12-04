@@ -34,7 +34,7 @@ name = "BURST"
 namespace_id = "2002"
 simple = { limit = 3, period = 60 }
 
-# Feedback counter for the PalWorks ops dashboard (2026-11-30): one key per delivered message
+# Feedback counter for the PalWorks ops dashboard (2026-11-29): one key per delivered message
 # (product, category, time; never the message, address or diagnostics), in a namespace shared
 # by every PalWorks form Worker and read by the dashboard with a read-only token.
 #   wrangler kv namespace create palworks-feedback-log
