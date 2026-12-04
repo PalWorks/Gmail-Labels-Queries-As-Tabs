@@ -39,41 +39,72 @@ typing Alt+digits in compose, the search box and Chat types as before.
 
 ## 2. Starter tabs
 
-**What it means.** A short menu of ready-made tabs a user can add with one click, so a new user
-has a useful bar in seconds instead of facing an empty one. Each is an ordinary search tab: after
-adding, it can be renamed, coloured, reordered or removed like any other. Nothing new is stored.
+Revised 2026-12-04T13:47:47+00:00, after the owner found the first list (eight generic searches) flat. Research
+behind it: what Superhuman, Shortwave and the most-shared Gmail "multiple inboxes" setups give
+people first (sources at the end of this section).
 
-**The proposed set** (every one a plain Gmail search that works in every account and language):
+**What it means.** One click gives a new user a useful bar instead of an empty one. Every
+starter tab is an ordinary label or search tab: renamed, coloured, reordered or removed like any
+other. Nothing new is stored.
 
-| Starter tab | Search | For |
+**What the research says.** The tabs people keep are about *people and jobs*, not about mail
+types: Superhuman's defaults are Important, VIP, Team, News and Calendar, and its executive
+template adds Needs my decision and Team updates; the popular Gmail setups are "Unread from
+people", "Waiting on reply", "VIPs or clients" and "Receipts". A list of eight generic searches
+reads like a manual. So the offer is built in three layers, best first.
+
+**Layer 1: your own labels (shown first).** The labels the user already has, busiest first, one
+click each, with "Add all". Nothing beats the user's own system, and it costs one read of
+Gmail's sidebar, which the bar already does for unread counts. TabMail lists this as "label
+import". Hidden when the user has no labels.
+
+**Layer 2: a pack for how you use email.** One choice, three packs, nothing pre-ticked:
+
+| Pack | Tabs (name: search) | Why these |
 |---|---|---|
-| Unread | `is:unread in:inbox` | What is new |
-| Needs a reply | `in:inbox is:important -from:me older_than:2d` | Important mail sitting unanswered |
-| Starred | `is:starred` | Already a Gmail view; here it gains a count |
-| Attachments | `has:attachment newer_than:30d` | Files from the last month |
-| Receipts | `subject:(receipt OR invoice OR order) newer_than:1y` | Purchases and bills |
-| Newsletters | `unsubscribe -category:primary newer_than:30d` | Mailing lists |
-| Snoozed | `in:snoozed` | What comes back later |
-| Sent, waiting | `in:sent newer_than:7d` | What you sent this week |
+| **Focus** (everyone) | People, unread: `is:unread in:inbox -category:(promotions OR social OR updates OR forums)`; Important: `is:important is:unread`; Starred: `is:starred` | The Superhuman "Important / Other" idea, in plain Gmail search: mail from humans, not robots |
+| **Work** | My team: `from:@yourcompany.com` (the domain read from the signed-in account; not offered on gmail.com and other public domains); Meetings: `filename:ics newer_than:30d`; Files: `has:attachment newer_than:30d`; Sent, last 2 weeks: `in:sent newer_than:14d` | Team and Calendar are Superhuman defaults; the team tab is the one no generic list can give, and it is filled in for the user |
+| **Life admin** | Receipts and bills: `subject:(receipt OR invoice OR order OR payment) newer_than:1y`; Travel: `subject:(flight OR booking OR reservation OR itinerary OR "boarding pass") newer_than:6m`; Deliveries: `subject:(shipped OR delivery OR delivered OR tracking) newer_than:30d`; Newsletters: `unsubscribe -category:primary newer_than:30d` | Shortwave's default bundles are travel, purchases, finance and newsletters |
+
+**Layer 3: tidy-up tabs, paired with cleanup rules.** Big emails: `larger:10M`; Old unread:
+`is:unread older_than:3m`; Old promotions: `category:promotions older_than:30d`. Each one offers
+the matching cleanup rule in the same click ("archive promotions older than 30 days"), which no
+competitor has and which makes the cleanup feature discoverable.
+
+**Honest limits.** Gmail search cannot see "nobody has replied", so there is no true "waiting
+on reply" tab; "Sent, last 2 weeks" is the nearest plain search, and it is named for what it
+is. Subject keywords in Life admin are English; outside English they match less, so that pack
+says so. `category:` and `is:` work in every language.
 
 **Where it appears.**
 
-1. **The first-run tour**, as an optional step: tick the ones you want, or skip. The default is
-   nothing ticked: the user chooses, nothing appears they did not pick.
-2. **Settings, Tabs section**: an "Add a starter tab" list under the add box, showing only those
-   not already on the bar.
+1. **The first-run tour**, as an optional step: Layer 1, then the three packs. Skip is one click;
+   nothing is ticked for the user.
+2. **Settings, Tabs section**: "Add starter tabs", the same three layers, showing only tabs not
+   already on the bar (compared without case).
 3. **The bar's own "Manage tabs" dialog**, the same list.
 
-**Design notes.** A starter whose search is already a tab is hidden, compared without case. The
-searches live in one new data file, starterTabs.ts in src/modules, so the website's operators page and
-llms.txt can quote the same list. "Needs a reply" depends on Gmail's importance markers, which
-some users turn off; its tooltip says so.
+**Design notes.** The packs live in one data file, starterTabs.ts in src/modules, so the website's
+operators page and llms.txt can quote the same searches. The team domain is computed in the
+content script from the signed-in account and never leaves the browser; a public-mail domain
+list (gmail.com, outlook.com, yahoo.com, icloud.com and the like) keeps the tab from becoming
+"everyone on Gmail".
 
-**Files.** The new starterTabs.ts (the list and the "not already added" filter),
-`src/modules/onboarding/wizardContent.ts` and `wizardView.ts` (the optional step),
-`src/options.html` and `src/options.ts`, `src/modules/tabManager.ts`, and tests for each.
+**Files.** The new starterTabs.ts (packs, public-domain list, "not already added" filter, team
+search builder), `src/modules/onboarding/wizardContent.ts` and `wizardView.ts` (the optional
+step), `src/options.html` and `src/options.ts`, `src/modules/tabManager.ts`, the cleanup-rule
+pairing in the rules form, and tests for each.
 
-**Effort.** About a day and a half, tests and the tour step included.
+**Effort.** About two days, tests and the tour step included (half a day more than the flat
+list, for the labels layer and the rule pairing).
+
+**Sources.** [Superhuman: Default Split Inbox](https://help.superhuman.com/hc/en-us/articles/38458392810643-Default-Split-Inbox),
+[Superhuman: Executives](https://help.superhuman.com/hc/en-us/articles/47718700548621-Executives),
+[Shortwave review (XDA)](https://www.xda-developers.com/replaced-gmail-with-an-email-app-that-finally-makes-inbox-zero-feel-realistic/),
+[Gmail multiple inboxes setups](https://aiemaily.com/blog/gmail-multiple-inboxes-setup),
+[Android Police: multiple inboxes like Superhuman](https://www.androidpolice.com/set-up-gmails-multiple-inboxes-auto-filter-promos-feels-like-free-superhuman/),
+[cmdk.email: tabs across the top](https://cmdk.email/post/gmail-split-inbox-tabs/),
+[TabMail listing](https://chromewebstore.google.com/detail/tabmail/gccbaemahdbndlkbcclaompnfnaanjld).
 
 ## 3. Release
 
@@ -86,5 +117,5 @@ permission and no new outbound request, so no change to the store's privacy answ
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | Shortcuts on by default, with a Settings toggle? | Yes |
-| 2 | The eight starter tabs above, or a shorter list? | The eight; trim after feedback |
+| 2 | Starter tabs as three layers: your own labels, then one of three packs (Focus, Work, Life admin), then tidy-up tabs paired with cleanup rules? | Yes |
 | 3 | Starter step in the first-run tour, nothing pre-ticked? | Yes |
