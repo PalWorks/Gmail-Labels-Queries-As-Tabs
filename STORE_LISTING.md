@@ -893,6 +893,11 @@ something, a single reading is worth nothing.
 - [x] A drop on a tab, live in the 9226 browser (2026-12-04): the menu hidden throughout and
       closed after; "Added to" on a new label, "Already in" on one it had; state restored.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [ ] With the submission, Store listing tab: the new screenshots and promo tiles (new logo),
+      and "YouTube video" set to `https://youtu.be/D7nxxl-SSFU` (uploaded Unlisted 2026-12-04;
+      make it Public in Studio when 1.11.0 is approved).
+- [ ] On approval, also: the website's logo deploy (committed 7704fee, not yet deployed) and its
+      `content/video.ts` pointed at the new video id.
 - [ ] **On approval, in this order:** (1) the website's privacy page, section 4a, says feedback
       goes to Google Chat (email as fallback) and is kept for a year (website repository,
       `pages/Privacy.tsx`), deployed; (2) `cd worker && npx wrangler secret put GCHAT_WEBHOOK_URL`

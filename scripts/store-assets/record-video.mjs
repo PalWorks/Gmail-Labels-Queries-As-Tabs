@@ -20,6 +20,11 @@
  * ffmpeg joins them into one 1920x1080, 30 fps H.264 file.
  *
  *   NODE_PATH=$(npm root -g) node scripts/store-assets/record-video.mjs [--profile <dir>] [--out <dir>]
+ *       [--account <address>] [--probe]
+ *
+ * --account opens that Gmail account of the profile rather than /u/0. The
+ * demo mail the drop scene needs (store-assets/video/README.md) comes from
+ * DEMO_SENDER, and only rows from that sender are shown unblurred.
  *
  * Needs a global Playwright and ffmpeg. Output: store-assets/video/.
  */
@@ -42,6 +47,9 @@ const arg = (n, d) => {
     return i !== -1 ? process.argv[i + 1] : d;
 };
 const SRC = arg('--profile', path.join(os.homedir(), '.config/antigravity-chrome-profile'));
+const ACCOUNT = arg('--account', null);
+/** The demo mail is sent from this address, so its rows can be shown while every other row stays blurred. */
+const DEMO_SENDER = 'support@palworks.ai';
 const OUT = path.resolve(arg('--out', path.join(ROOT, 'store-assets', 'video')));
 const DIST = path.join(ROOT, 'dist');
 const W = 1920;
@@ -68,6 +76,7 @@ const BLUR = `
   tr.zA, .aeN, .aim, .byl, .bq9, .brC-brG, [role="complementary"],
   a[aria-label^="Google Account"], img.gb_Q, .gb_A, .gb_B,
   [role="listbox"], [role="option"] { filter: blur(9px) !important; }
+  tr.zA:has(span[email="${DEMO_SENDER}"]) { filter: none !important; }
 
 `;
 
@@ -87,6 +96,26 @@ const OVERLAY = `
     transition: transform .08s; }
   #glt-ptr.down { transform: scale(.85); }
 `;
+
+/**
+ * Gmail's "Happening soon" card above the list names real orders and trips. It
+ * has no stable selector, so it is found by its heading and blurred, again
+ * every half second for as long as the page lives, since Gmail redraws it.
+ */
+async function blurCards(page) {
+    await page.evaluate(() => {
+        const run = () => {
+            for (const el of document.querySelectorAll('[role="main"] *')) {
+                if (el.childElementCount || el.textContent.trim() !== 'Happening soon') continue;
+                let box = el;
+                while (box.parentElement && box.getBoundingClientRect().height < 60) box = box.parentElement;
+                box.style.setProperty('filter', 'blur(9px)', 'important');
+            }
+        };
+        run();
+        setInterval(run, 500);
+    });
+}
 
 async function installOverlay(page) {
     await page.addStyleTag({ content: OVERLAY });
@@ -325,25 +354,58 @@ try {
     }
     if (!sw) throw new Error('the extension did not start');
     // No tour on first load: the video opens it on purpose, later.
-    await sw.evaluate(() => chrome.storage.local.set({ pendingOnboarding: false, globalTheme: 'light' }));
+    // An extension page reaches storage whether or not the worker is awake.
+    const store = await ctx.newPage();
+    await store.goto(`chrome-extension://${extId}/popup.html`, { waitUntil: 'domcontentloaded' });
+    await store.evaluate(() => chrome.storage.local.set({ pendingOnboarding: false, globalTheme: 'light' }));
+    // The rules page can copy the generated script, which needs the clipboard.
+    await session.send('Browser.grantPermissions', {
+        origin: `chrome-extension://${extId}`,
+        permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+    });
 
     const page = await ctx.newPage();
     await page.setViewportSize({ width: W, height: H });
+    // The account's own /u/N, found once through authuser so later loads stay on it.
+    let gmailBase = 'https://mail.google.com/mail/u/0/';
+    if (ACCOUNT) {
+        // Gmail redirects to the account's /u/N, which can abort a navigation: try again.
+        for (let i = 0; i < 4; i++) {
+            const ok = await page
+                .goto(`https://mail.google.com/mail/?authuser=${encodeURIComponent(ACCOUNT)}`, {
+                    waitUntil: 'domcontentloaded',
+                    timeout: 60000,
+                })
+                .then(() => true)
+                .catch((e) => (console.log('retrying the account page:', String(e.message).split('\n')[0]), false));
+            if (ok) break;
+            await wait(page, 3000);
+        }
+        await page.waitForSelector('tr[role=row]', { timeout: 90000 });
+        if (!(await page.title()).toLowerCase().includes(ACCOUNT.toLowerCase()))
+            throw new Error('that account is not signed in to this profile');
+        gmailBase = new URL(page.url()).origin + new URL(page.url()).pathname;
+    }
     const gmail = async () => {
-        await page.goto('https://mail.google.com/mail/u/0/#inbox', { waitUntil: 'commit', timeout: 90000 });
+        await page.goto(`${gmailBase}#inbox`, { waitUntil: 'commit', timeout: 90000 });
         await page.waitForSelector('tr[role=row]', { state: 'visible', timeout: 90000 });
         await page.addStyleTag({ content: BLUR });
+        await blurCards(page);
         await page.waitForSelector('.gmail-tabs-bar .gmail-tab', { timeout: 30000 });
     };
     await gmail();
 
     // Seed the demo tabs into whichever account the content script registered.
-    await sw.evaluate(async (tabs) => {
+    await store.evaluate(async (tabs) => {
         const all = await chrome.storage.sync.get(null);
         for (const k of Object.keys(all).filter((k) => k.startsWith('account_'))) {
-            await chrome.storage.sync.set({ [k]: { ...all[k], tabs, rules: [] } });
+            await chrome.storage.sync.set({
+                [k]: { ...all[k], tabs, rules: [{ tabId: 'v3', action: 'archive', daysOld: 90, enabled: true }] },
+            });
         }
     }, DEMO_TABS);
+    await store.close();
+    await page.bringToFront();
     await gmail();
     await page.addStyleTag({ content: BLUR });
     await installOverlay(page);
@@ -406,7 +468,40 @@ try {
         await wait(page, 400);
     });
 
-    // 3. A colour
+    // 3. Drop an email on a tab (1.10.0), with the notice that says it worked (1.11.0)
+    await clickOn(page, tab('Inbox').locator('.tab-name'));
+    await wait(page, 2500);
+    const demoRow = (subject) =>
+        page.locator('[role="main"] tr[role="row"]', { hasText: subject }).filter({ visible: true }).first();
+    const dragRow = async (row, target) => {
+        const from = await row.boundingBox();
+        const to = await target.boundingBox();
+        const sx = from.x + from.width * 0.45;
+        const sy = from.y + from.height / 2;
+        await page.mouse.move(sx, sy, { steps: 12 });
+        await wait(page, 250);
+        await page.mouse.down();
+        for (let i = 1; i <= 30; i++) {
+            await page.mouse.move(sx + ((to.x + to.width / 2 - sx) * i) / 30, sy + ((to.y + to.height / 2 - sy) * i) / 30);
+            await wait(page, 30);
+        }
+        await wait(page, 450);
+        await page.mouse.up();
+    };
+    // Gmail does not start the first row drag after a page load; one into empty space wakes it.
+    await dragRow(demoRow('Photos from the offsite'), page.locator('[role="main"]').first());
+    await wait(page, 1500);
+    await scene(page, 'drop', async () => {
+        await caption(page, 'Drag an email onto a tab to label it');
+        await wait(page, 900);
+        await dragRow(demoRow('Revised proposal'), tab('Clients'));
+        await page.waitForSelector('#glt-drop-toast.glt-drop-toast-in', { timeout: 10000 });
+        await wait(page, 2600);
+        await caption(page, '');
+        await wait(page, 400);
+    });
+
+    // 4. A colour
     await scene(page, 'colour', async () => {
         await caption(page, 'Give the views that matter a colour');
         await clickOn(page, tab('Recent files').locator('.gmail-tab-menu-btn'));
@@ -422,7 +517,7 @@ try {
         await wait(page, 400);
     });
 
-    // 4. Reorder
+    // 5. Reorder
     await scene(page, 'reorder', async () => {
         await caption(page, 'Drag tabs into the order you work');
         await clickOn(page, tab('Recent files').locator('.gmail-tab-menu-btn'));
@@ -442,7 +537,7 @@ try {
         await wait(page, 400);
     });
 
-    // 5. The tour
+    // 6. The tour
     await scene(page, 'tour', async () => {
         const opt = await ctx.newPage();
         await opt.goto(`chrome-extension://${extId}/options.html`, { waitUntil: 'domcontentloaded' });
@@ -467,7 +562,7 @@ try {
         await wait(page, 400);
     });
 
-    // 6. Cleanup rules and privacy, on the extension's own pages
+    // 7. Cleanup rules and privacy, on the extension's own pages
     const opt = await ctx.newPage();
     await opt.setViewportSize({ width: W, height: H });
     await opt.goto(`chrome-extension://${extId}/options.html#rules`, { waitUntil: 'domcontentloaded' });
@@ -477,6 +572,18 @@ try {
     await scene(opt, 'rules', async () => {
         await caption(opt, 'Cleanup rules that run in your own Google account');
         await opt.mouse.move(W * 0.5, H * 0.45, { steps: 20 });
+        await wait(opt, 2600);
+        // 1.11.0: copy, paste into a new Apps Script project, press Run. The panel says so.
+        const gen = opt.locator('#generate-script-btn');
+        await gen.scrollIntoViewIfNeeded();
+        await wait(opt, 500);
+        await caption(opt, 'Copy the script, paste it, press Run: it schedules itself');
+        await clickOn(opt, gen);
+        await opt.waitForSelector('#script-next:not([hidden])', { timeout: 8000 });
+        // Above the caption, so the next step can be read.
+        await opt.evaluate(() =>
+            document.getElementById('script-next').scrollIntoView({ block: 'center', behavior: 'smooth' })
+        );
         await wait(opt, 4200);
         await caption(opt, '');
         await wait(opt, 300);
@@ -492,7 +599,7 @@ try {
         await wait(opt, 300);
     });
 
-    // 7. Title and end cards, drawn from cards.html
+    // 8. Title and end cards, drawn from cards.html
     const card = await ctx.newPage();
     await card.setViewportSize({ width: W, height: H });
     for (const which of ['title', 'end']) {

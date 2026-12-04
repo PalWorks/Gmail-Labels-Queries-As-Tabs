@@ -30,6 +30,12 @@ _Updated 2026-12-04T13:44:18+00:00._
 
 ### Changed
 
+- **A new logo** (owner's choice, 2026-12-04, option C of three): a white envelope with tabs
+  along its top and an unread dot, on the same blue. A bolder version is used at 16 and 32
+  pixels, where the tabs would otherwise blur. Sources in `store-assets/logo/`; the store
+  screenshots, promo tiles and video cards are redrawn with it (`build.mjs --compose-only`
+  redraws them without a new capture). Before choosing it, the old icon's white centre, lost to
+  a background remover, was filled in again (2026-12-04T16:10:58+00:00).
 - **Cleanup rules start in three steps instead of five** (owner's decision, 2026-12-04, option
   D). The generated script schedules itself: `installDailyCleanup` is its first function, so
   pressing Run in the Apps Script editor sets the daily run (3 to 4 am in the project's time
