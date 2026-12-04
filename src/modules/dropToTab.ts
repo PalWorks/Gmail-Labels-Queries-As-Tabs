@@ -28,6 +28,7 @@ import { LABELS_BUTTON_SELECTORS, MOVE_TO_BUTTON_SELECTORS, TOOLBAR_SELECTORS } 
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 import { openGmailMenus } from '../utils/gmailMenus';
 import { recordIntegrationHealth } from './health';
+import { recordSuccess } from './ratingNudge';
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_THRESHOLD_PX = 6;
@@ -359,6 +360,10 @@ function onMouseMove(e: MouseEvent): void {
 function run(subject: DropSubject, label: string, mode: Mode): void {
     busy = true;
     applyLabelThroughGmail(subject, label, mode)
+        .then((applied) => {
+            // A drop that labelled mail is a successful moment (rating ask, 1.11.0).
+            if (applied) void recordSuccess();
+        })
         .catch((err: unknown) => console.error('Gmail Tabs: drop on a tab failed', err))
         .finally(() => {
             busy = false;

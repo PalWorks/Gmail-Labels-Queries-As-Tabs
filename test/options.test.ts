@@ -218,6 +218,7 @@ function buildOptionsDOM(): void {
         <section id="section-rules" class="hidden">
             <div id="rules-list"></div>
             <button id="generate-script-btn">Generate and copy script</button>
+            <div id="script-next" hidden></div>
             <input id="sheet-url" type="text" placeholder="Sheet URL">
             <a id="view-guide-link" href="#">View Guide</a>
         </section>
@@ -1080,6 +1081,28 @@ describe('rule edits', () => {
         const firstGenerate = Math.min(...mockGenerateAppsScript.mock.invocationCallOrder);
         expect(firstPatch).toBeLessThan(firstGenerate);
         expect(mockGenerateAppsScript.mock.calls[0][1]).toEqual(fresh.rules);
+    });
+
+    test('a successful copy puts the next step in front of the user (1.11.0)', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        expect(document.getElementById('script-next')!.hidden).toBe(true);
+        document.getElementById('generate-script-btn')!.click();
+        await flush(30);
+        expect(writeText).toHaveBeenCalled();
+        expect(document.getElementById('script-next')!.hidden).toBe(false);
+    });
+
+    test('a failed copy does not claim the next step', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const writeText = jest.fn().mockRejectedValue(new Error('denied'));
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+        document.getElementById('generate-script-btn')!.click();
+        await flush(30);
+        expect(document.getElementById('script-next')!.hidden).toBe(true);
     });
 
     test('an edit is saved to the account it was made on, even after switching account', async () => {

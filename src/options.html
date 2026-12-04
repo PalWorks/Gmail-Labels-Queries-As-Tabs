@@ -278,6 +278,12 @@
                             placeholder="https://docs.google.com/spreadsheets/d/...">
                     </div>
                     <button type="button" id="generate-script-btn" class="btn-primary full-width">Generate and copy script</button>
+                    <div class="script-next" id="script-next" role="status" hidden>
+                        <p><strong>Copied.</strong> Next: in a new Apps Script project, paste (<kbd>Ctrl+V</kbd>), save
+                            (<kbd>Ctrl+S</kbd>), then press <strong>Run</strong> and allow access. That is all.</p>
+                        <a href="https://script.new" target="_blank" rel="noopener"
+                            class="btn-secondary full-width script-next-open">Open a new Apps Script project ↗</a>
+                    </div>
                     <a href="#guide" class="link-subtle" id="view-guide-link" style="text-align:center;">📖 View Setup
                         Guide →</a>
                 </div>
@@ -287,7 +293,7 @@
             <section class="section hidden" id="section-guide" data-section="guide">
                 <div class="section-header">
                     <h1>📖 User guide</h1>
-                    <p class="section-subtitle">How to set up email automation in 6 simple steps.</p>
+                    <p class="section-subtitle">How to set up email automation in five steps, about two minutes.</p>
                 </div>
                 <div class="card guide-card">
                     <ol class="guide-steps">
@@ -302,26 +308,28 @@
                                 clipboard.</p>
                         </li>
                         <li>
-                            <strong>Open Google Apps Script</strong>
-                            <p><a href="https://script.google.com" target="_blank" rel="noopener" class="btn-link">Open
-                                    script.google.com ↗</a></p>
+                            <strong>Open a new Apps Script project</strong>
+                            <p><a href="https://script.new" target="_blank" rel="noopener" class="btn-link">Open a new
+                                    Apps Script project ↗</a> It opens in your own Google account.</p>
                         </li>
                         <li>
-                            <strong>Create a new project and paste</strong>
-                            <p>Click <strong>"New Project"</strong>, select all existing code (<kbd>Ctrl+A</kbd>), paste
-                                your code (<kbd>Ctrl+V</kbd>), and save (<kbd>Ctrl+S</kbd>).</p>
+                            <strong>Paste and save</strong>
+                            <p>Select the code that is already there (<kbd>Ctrl+A</kbd>), paste yours
+                                (<kbd>Ctrl+V</kbd>), and save (<kbd>Ctrl+S</kbd>).</p>
                         </li>
                         <li>
-                            <strong>Set up a daily trigger</strong>
-                            <p>Click the <strong>⏰ Triggers</strong> icon in the sidebar → "Add Trigger" → choose
-                                <code>autoCleanup</code>, <code>Time-driven</code>, <code>Day timer</code> → Save.
-                            </p>
-                        </li>
-                        <li>
-                            <strong>Authorize when prompted</strong>
-                            <p>Click "Advanced" → "Go to autoCleanup (unsafe)" → "Allow". This lets the script manage
-                                <em>your</em> Gmail under <em>your</em> account.
-                            </p>
+                            <strong>Press Run, then allow access</strong>
+                            <p>Press <strong>Run</strong> at the top. <code>installDailyCleanup</code> is already
+                                selected: it schedules the cleanup for once a day and cleans nothing yet. Google then
+                                asks for access:</p>
+                            <ol class="guide-substeps">
+                                <li>Choose your Google account.</li>
+                                <li>You will see <em>"Google hasn&rsquo;t verified this app"</em>. That is expected:
+                                    the app is the script you just pasted, in your own account, and nobody else
+                                    reviews it. Click <strong>Advanced</strong>, then <strong>Go to Untitled project
+                                    (unsafe)</strong> (or your project&rsquo;s name).</li>
+                                <li>Click <strong>Allow</strong>. The log at the bottom says <em>Done</em>.</li>
+                            </ol>
                         </li>
                     </ol>
                 </div>
@@ -329,7 +337,7 @@
                     <h3>Frequently asked questions</h3>
                     <div class="faq-item">
                         <strong>How often does it run?</strong>
-                        <p>Based on your trigger. We recommend daily (e.g., 1am to 2am).</p>
+                        <p>Once a day, between 3 and 4 am in your Apps Script project&rsquo;s time zone.</p>
                     </div>
                     <div class="faq-item">
                         <strong>Is it safe?</strong>
@@ -338,14 +346,14 @@
                     </div>
                     <div class="faq-item">
                         <strong>How do I stop it?</strong>
-                        <p>Open <a href="https://script.google.com" target="_blank"
-                                rel="noopener">script.google.com</a>, go to <strong>Triggers</strong>, and delete the
-                            trigger.</p>
+                        <p>Open your project at <a href="https://script.google.com" target="_blank"
+                                rel="noopener">script.google.com</a>, choose <code>removeDailyCleanup</code> in the list
+                            next to <strong>Run</strong>, and press <strong>Run</strong>.</p>
                     </div>
                     <div class="faq-item">
                         <strong>What if I change a rule?</strong>
-                        <p>Update your rules here → click "Generate and copy script" again → paste over the old script in
-                            Apps Script → Save. Takes 15 seconds.</p>
+                        <p>Update your rules here, click "Generate and copy script" again, paste over the old script in
+                            Apps Script, and save. The daily run uses the new code; there is no need to press Run again.</p>
                     </div>
                 </div>
             </section>

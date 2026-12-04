@@ -13,6 +13,10 @@ export {};
  */
 
 const mockRecord = jest.fn();
+const mockRecordSuccess = jest.fn().mockResolvedValue(undefined);
+jest.mock('../src/modules/ratingNudge', () => ({
+    recordSuccess: (...args: unknown[]) => mockRecordSuccess(...args),
+}));
 jest.mock('../src/modules/health', () => ({
     recordIntegrationHealth: (...args: unknown[]) => mockRecord(...args),
 }));
@@ -155,6 +159,7 @@ function buildGmail(labels: string[], opts: { jslog?: boolean; rows?: number; sp
 
 beforeEach(() => {
     mockRecord.mockReset();
+    mockRecordSuccess.mockClear();
     window.location.hash = '#search/test';
 });
 
@@ -426,6 +431,8 @@ describe('the drag itself', () => {
         expect(tab.classList.contains(DROP_TARGET_CLASS)).toBe(false);
         await new Promise((r) => setTimeout(r, 800));
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        // A drop that labelled mail counts towards the rating ask (1.11.0).
+        expect(mockRecordSuccess).toHaveBeenCalledTimes(1);
     });
 
     test('a press Gmail did not turn into a drag labels nothing', async () => {
@@ -439,6 +446,7 @@ describe('the drag itself', () => {
         mouse('mouseup', 50, 60, window, 0);
         await new Promise((r) => setTimeout(r, 800));
         expect(fx.menuClicks).toEqual([]);
+        expect(mockRecordSuccess).not.toHaveBeenCalled();
     });
 
     test('a drop on a search tab labels nothing', async () => {

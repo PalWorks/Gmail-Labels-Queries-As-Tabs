@@ -24,6 +24,12 @@ import {
     resetRatingNudgeForTests,
     RATING_STORAGE_KEY,
     recordTabClick,
+    isMomentDue,
+    anyDue,
+    afterSuccess,
+    recordSuccess,
+    RATING_MOMENT_AT,
+    RATING_MOMENT_GAP_DAYS,
 } from '../src/modules/ratingNudge';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -185,5 +191,95 @@ describe('initRatingNudge with chrome.storage', () => {
         );
         expect(ratingNudgeDue()).toBe(false);
         expect(redraw).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the one-off ask at the third successful moment (1.11.0)', () => {
+    const withSuccesses = (n: number, base = freshState(T0)) => ({ ...base, successes: n });
+
+    test('the third success brings it, the first and second do not, whatever the days and clicks', () => {
+        expect(RATING_MOMENT_AT).toBe(3);
+        expect(isMomentDue(withSuccesses(1), T0)).toBe(false);
+        expect(isMomentDue(withSuccesses(2), T0)).toBe(false);
+        expect(isMomentDue(withSuccesses(3), T0)).toBe(true);
+        expect(isDue(withSuccesses(3), T0)).toBe(false);
+        expect(anyDue(withSuccesses(3), T0)).toBe(true);
+    });
+
+    test('its "Not now" is not one of the three showings, and ends only this ask', () => {
+        const after = afterNotNow(withSuccesses(3), T0);
+        expect(after.shows).toBe(0);
+        expect(after.momentAsked).toBe(true);
+        expect(after.done).toBe(false);
+        expect(isMomentDue(after, T0 + 400 * DAY)).toBe(false);
+    });
+
+    test('the regular ask does not follow straight after it', () => {
+        const after = afterNotNow({ ...qualified(), successes: 3 }, T0 + RATING_MIN_DAYS * DAY);
+        expect(isDue(after, T0 + RATING_MIN_DAYS * DAY + DAY)).toBe(false);
+        expect(isDue(after, T0 + RATING_MIN_DAYS * DAY + RATING_SNOOZE_DAYS * DAY)).toBe(true);
+        // and its own three showings are all still to come
+        expect(after.shows).toBe(0);
+    });
+
+    test('it waits a week after a "Not now" on the regular ask', () => {
+        const notNow = afterNotNow(qualified(), T0);
+        const ready = withSuccesses(3, notNow);
+        expect(isMomentDue(ready, T0 + DAY)).toBe(false);
+        expect(isMomentDue(ready, T0 + RATING_MOMENT_GAP_DAYS * DAY)).toBe(true);
+    });
+
+    test('"Rate it" and "Don\'t ask again" end both asks', () => {
+        expect(anyDue(afterRate(withSuccesses(5)), T0)).toBe(false);
+        expect(anyDue(afterNever({ ...qualified(), successes: 5 }), T0 + 400 * DAY)).toBe(false);
+    });
+
+    test('a stored state from 1.10.0 reads with no successes and no moment asked', () => {
+        const old = { firstSeen: T0, tabClicks: 4, done: false, snoozedUntil: 0, shows: 1 };
+        expect(parseState(old, T0)).toMatchObject({ successes: 0, momentAsked: false, shows: 1 });
+        expect(afterSuccess(parseState(old, T0)).successes).toBe(1);
+    });
+
+    describe('recordSuccess with chrome.storage', () => {
+        let store: Record<string, unknown>;
+        beforeEach(() => {
+            resetRatingNudgeForTests();
+            store = {};
+            (global as any).chrome = {
+                runtime: { id: 'test' },
+                storage: {
+                    local: {
+                        get: jest.fn(async (key: string) => (key in store ? { [key]: store[key] } : {})),
+                        set: jest.fn(async (items: Record<string, unknown>) => Object.assign(store, items)),
+                    },
+                    onChanged: { addListener: jest.fn() },
+                },
+            };
+        });
+        afterEach(() => {
+            delete (global as any).chrome;
+        });
+
+        test('the third success shows the ask and tells the bar to redraw, once', async () => {
+            const redraw = jest.fn();
+            await initRatingNudge(redraw);
+            await recordSuccess();
+            await recordSuccess();
+            expect(ratingNudgeDue()).toBe(false);
+            expect(redraw).not.toHaveBeenCalled();
+            await recordSuccess();
+            expect(ratingNudgeDue()).toBe(true);
+            expect(redraw).toHaveBeenCalledTimes(1);
+            await recordSuccess();
+            expect(redraw).toHaveBeenCalledTimes(1);
+            expect((store[RATING_STORAGE_KEY] as any).successes).toBe(4);
+        });
+
+        test('a storage failure is swallowed', async () => {
+            (global as any).chrome.storage.local.get = jest.fn(async () => {
+                throw new Error('gone');
+            });
+            await expect(recordSuccess()).resolves.toBeUndefined();
+        });
     });
 });

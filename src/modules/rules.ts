@@ -109,6 +109,9 @@ export function tabToRuleTarget(tab: Tab): RuleTarget | null {
 // Script Generation
 // ---------------------------------------------------------------------------
 
+/** The hour (in the script project's time zone) installDailyCleanup() schedules the daily run for. */
+export const DAILY_RUN_HOUR = 3;
+
 /**
  * Generates a complete, copy-pasteable Google Apps Script from user rules.
  *
@@ -156,11 +159,48 @@ export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string
  * Generated for: ${commentAccountId}
  *
  * This script automatically manages emails based on your configured rules.
- * Set up a daily time-driven trigger to run autoCleanup().
+ *
+ * TO START: press Run (▷) at the top. installDailyCleanup is the first
+ * function, so it is already selected. Allow access when Google asks, and
+ * autoCleanup() then runs once a day on its own. Nothing is cleaned until then.
+ * TO STOP: choose removeDailyCleanup in the list next to Run, and press Run.
  *
  * IMPORTANT: This script uses moveThreadsToTrash(): emails are recoverable
  * from Trash for 30 days. Nothing is permanently deleted.
  */
+
+// ── Start and stop ─────────────────────────────────────────────────
+// First in the file on purpose: the editor's Run button runs the first function.
+
+/**
+ * Schedules autoCleanup() once a day, between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am in this project's time
+ * zone. Safe to run again after pasting a new version: it replaces the
+ * schedule, it never adds a second one.
+ */
+function installDailyCleanup() {
+  var currentUser = Session.getActiveUser().getEmail();
+  if (currentUser !== EXPECTED_USER) {
+    Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Nothing was scheduled.');
+    return;
+  }
+  removeDailyCleanup();
+  ScriptApp.newTrigger('autoCleanup').timeBased().everyDays(1).atHour(${DAILY_RUN_HOUR}).create();
+  Logger.log('Done. autoCleanup() will run every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am (' + Session.getScriptTimeZone() + '). Nothing has been cleaned yet. To stop it, choose removeDailyCleanup and press Run.');
+}
+
+/** Stops the daily run. Your rules and this script stay; run installDailyCleanup to start again. */
+function removeDailyCleanup() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'autoCleanup') {
+      ScriptApp.deleteTrigger(triggers[i]);
+      removed++;
+    }
+  }
+  Logger.log(removed ? 'Stopped: the daily run is off.' : 'There was no daily run to stop.');
+  return removed;
+}
 
 // ── Configuration ──────────────────────────────────────────────────
 var EXPECTED_USER = '${escapedAccountId}';

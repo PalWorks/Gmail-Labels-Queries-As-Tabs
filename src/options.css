@@ -829,6 +829,23 @@ body.theme-light .account-selector-bar.is-empty .account-select {
     margin: 20px 0;
 }
 
+/* ── After "Generate and copy script" (1.11.0) ───────────────────
+   The next step, in front of the user the moment the copy worked. */
+.script-next {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid rgba(79, 195, 247, 0.3);
+    border-radius: 8px;
+}
+
+.script-next p {
+    margin: 0 0 10px;
+}
+
+.script-next-open {
+    justify-content: center;
+}
+
 /* ── Guide Steps ──────────────────────────────────────────────── */
 .guide-steps {
     padding-left: 0;
@@ -845,6 +862,23 @@ body.theme-light .account-selector-bar.is-empty .account-select {
 
 .guide-steps li:last-child {
     border-bottom: none;
+}
+
+/* Sub-steps inside a step: plain numbers, none of the step's circle or counter. */
+.guide-steps .guide-substeps {
+    list-style: decimal;
+    padding-left: 20px;
+    margin: 8px 0 0;
+}
+
+.guide-steps .guide-substeps li {
+    padding: 4px 0;
+    border-bottom: none;
+    counter-increment: none;
+}
+
+.guide-steps .guide-substeps li::before {
+    content: none;
 }
 
 .guide-steps li::before {

@@ -11,6 +11,7 @@ import { getUserEmail, setAppSettings } from '../state';
 import { getRenderCallback } from './index';
 import { guardModalAction } from './contextNotice';
 import { makeDialog } from './dialogA11y';
+import { recordSuccess } from '../ratingNudge';
 import { decodeGmailHashSegment, hashTabTarget, viewOfHash } from '../../utils/gmailHash';
 
 export function showPinModal(): void {
@@ -115,6 +116,7 @@ export function showPinModal(): void {
         guardModalAction(
             async () => {
                 await addTab(getUserEmail()!, title, currentHash, 'hash');
+                void recordSuccess();
                 close();
                 setAppSettings(await getSettings(getUserEmail()!));
                 getRenderCallback()();

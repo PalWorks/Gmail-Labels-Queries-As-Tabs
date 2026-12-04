@@ -1065,6 +1065,9 @@ function setupScriptGeneration(): void {
             await navigator.clipboard.writeText(script);
             btn.textContent = '\u2705 Copied to clipboard!';
             btn.classList.add('success');
+            // The next step, in front of the user: where to paste it (1.11.0).
+            const next = document.getElementById('script-next');
+            if (next) next.hidden = false;
         } catch {
             btn.textContent = '\u26a0\ufe0f Copy failed. Please try again.';
         }

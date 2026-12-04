@@ -19,6 +19,7 @@ import {
     tabToRuleTarget,
     GMAIL_BATCH_LIMIT,
     TIME_BUDGET_MS,
+    DAILY_RUN_HOUR,
 } from '../src/modules/rules';
 import { Tab, Rule } from '../src/utils/storage';
 
@@ -280,5 +281,75 @@ describe('the onboarding demo matches the generator', () => {
         expect(text).toContain(h.searches[0]);
         // No line hands GmailApp the whole 200-thread search result at once.
         expect(text).not.toMatch(/moveThreadsToArchive\(t\)/);
+    });
+});
+
+describe('the script schedules and stops itself (1.11.0, option D)', () => {
+    function runFn(
+        fn: 'installDailyCleanup' | 'removeDailyCleanup',
+        options: { user?: string; existing?: string[] } = {}
+    ) {
+        const logs: string[] = [];
+        const triggers = (options.existing ?? []).map((handler) => ({ getHandlerFunction: () => handler }));
+        const created: { handler: string; everyDays?: number; atHour?: number }[] = [];
+        const deleted: string[] = [];
+        const ScriptApp = {
+            getProjectTriggers: () => triggers.slice(),
+            deleteTrigger: (t: { getHandlerFunction: () => string }) => deleted.push(t.getHandlerFunction()),
+            newTrigger: (handler: string) => {
+                const spec: { handler: string; everyDays?: number; atHour?: number } = { handler };
+                const builder = {
+                    timeBased: () => builder,
+                    everyDays: (n: number) => ((spec.everyDays = n), builder),
+                    atHour: (h: number) => ((spec.atHour = h), builder),
+                    create: () => created.push(spec),
+                };
+                return builder;
+            },
+        };
+        const Session = {
+            getActiveUser: () => ({ getEmail: () => options.user ?? 'me@example.com' }),
+            getScriptTimeZone: () => 'Asia/Kolkata',
+        };
+        const Logger = { log: (m: string) => logs.push(String(m)) };
+        const source = generateAppsScript([LABEL_TAB], [rule('archive')], 'me@example.com');
+        new Function('ScriptApp', 'Session', 'Logger', 'GmailApp', `${source}\n${fn}();`)(
+            ScriptApp,
+            Session,
+            Logger,
+            {}
+        );
+        return { logs, created, deleted };
+    }
+
+    test('installDailyCleanup is the first function, so Run starts it', () => {
+        const source = generateAppsScript([LABEL_TAB], [rule('archive')], 'me@example.com');
+        const first = source.match(/^function (\w+)\(/m);
+        expect(first?.[1]).toBe('installDailyCleanup');
+    });
+
+    test('it schedules autoCleanup once a day at the stated hour, and cleans nothing', () => {
+        const r = runFn('installDailyCleanup');
+        expect(r.created).toEqual([{ handler: 'autoCleanup', everyDays: 1, atHour: DAILY_RUN_HOUR }]);
+        expect(r.logs.join('\n')).toMatch(/Nothing has been cleaned yet/);
+    });
+
+    test('running it again replaces the schedule instead of adding a second', () => {
+        const r = runFn('installDailyCleanup', { existing: ['autoCleanup', 'somethingElse'] });
+        expect(r.deleted).toEqual(['autoCleanup']);
+        expect(r.created).toHaveLength(1);
+    });
+
+    test('it refuses to schedule under another Google account', () => {
+        const r = runFn('installDailyCleanup', { user: 'someone@else.com' });
+        expect(r.created).toEqual([]);
+        expect(r.logs.join('\n')).toMatch(/Nothing was scheduled/);
+    });
+
+    test('removeDailyCleanup stops only the daily run', () => {
+        const r = runFn('removeDailyCleanup', { existing: ['autoCleanup', 'mine'] });
+        expect(r.deleted).toEqual(['autoCleanup']);
+        expect(r.logs.join('\n')).toMatch(/Stopped/);
+        expect(runFn('removeDailyCleanup').logs.join('\n')).toMatch(/no daily run to stop/);
     });
 });

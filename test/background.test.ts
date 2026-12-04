@@ -135,16 +135,45 @@ function setupChromeMocks(): void {
 // Setup: fresh chrome mocks + fresh module import per test
 // ---------------------------------------------------------------------------
 
+/**
+ * Timers a loaded worker set at top level. The worker defers its re-enable
+ * check by a second, and every test loads a fresh copy, so on a slow run an
+ * earlier test's check fired inside a later test and injected into that
+ * test's Gmail tab (a flake seen 2026-12-04). Each copy's timers are cleared
+ * when its test ends.
+ */
+let loadTimers: ReturnType<typeof setTimeout>[] = [];
+
+function loadWorker(): void {
+    const original = global.setTimeout;
+    const spy = jest.spyOn(global, 'setTimeout').mockImplementation(((fn: any, ms?: number, ...args: any[]) => {
+        const id = original(fn, ms, ...args);
+        loadTimers.push(id);
+        return id;
+    }) as any);
+    try {
+        jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            require('../src/background');
+        });
+    } finally {
+        spy.mockRestore();
+    }
+}
+
+function clearLoadTimers(): void {
+    loadTimers.forEach((t) => clearTimeout(t));
+    loadTimers = [];
+}
+
 beforeEach(() => {
     jest.clearAllMocks();
     jest.resetModules();
     setupChromeMocks();
-
-    jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        require('../src/background');
-    });
+    loadWorker();
 });
+
+afterEach(() => clearLoadTimers());
 
 // ---------------------------------------------------------------------------
 // DOWNLOAD_FILE handler
@@ -583,10 +612,7 @@ describe('uninstall page reply address (ADR-039)', () => {
 
     test('a restarted worker sets the stored address again', async () => {
         localStore.uninstallReplyAddress = 'me@x.com';
-        jest.isolateModules(() => {
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
-            require('../src/background');
-        });
+        loadWorker();
         await flush();
         await flush();
         expect(new URL(lastUrl()).hash).toBe('#e=me%40x.com');
@@ -703,6 +729,9 @@ describe('a worker started by no install, update or browser start', () => {
     }
 
     beforeEach(() => {
+        // The copy the outer beforeEach loaded must not fire its own check
+        // in the middle of these tests.
+        clearLoadTimers();
         jest.useFakeTimers();
         jest.resetModules();
         setupChromeMocks();

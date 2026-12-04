@@ -54,6 +54,11 @@ jest.mock('../../src/utils/storage', () => ({
     }),
 }));
 
+const mockRecordSuccess = jest.fn().mockResolvedValue(undefined);
+jest.mock('../../src/modules/ratingNudge', () => ({
+    recordSuccess: (...args: unknown[]) => mockRecordSuccess(...args),
+}));
+
 // Mock barrel getRenderCallback
 const mockRenderTabs = jest.fn();
 jest.mock('../../src/modules/modals/index', () => ({
@@ -174,6 +179,8 @@ describe('showPinModal', () => {
 
         expect(addTab).toHaveBeenCalledWith('test@gmail.com', expect.any(String), '#label/Test', 'hash');
         expect(mockRenderTabs).toHaveBeenCalled();
+        // A tab added from inside Gmail is a successful moment (rating ask, 1.11.0).
+        expect(mockRecordSuccess).toHaveBeenCalledTimes(1);
     });
 
     it('is a named modal dialog that takes focus', () => {
@@ -198,6 +205,7 @@ describe('showPinModal', () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
 
         expect(document.querySelector('.gmail-tabs-modal')).not.toBeNull();
+        expect(mockRecordSuccess).not.toHaveBeenCalled();
         expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain('Settings are full');
         expect(saveBtn.disabled).toBe(false);
         expect(mockRenderTabs).not.toHaveBeenCalled();
