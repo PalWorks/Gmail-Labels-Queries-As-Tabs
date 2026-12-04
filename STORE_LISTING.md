@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.9.0
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-03T09:31:30+00:00 (v1.10.0)
+**Last updated:** 2026-12-04T09:39:08+00:00 (v1.10.0, live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -491,7 +491,7 @@ published item sends the listing back to review, so they waited for a version su
 
 ## 5. Release notes for 1.10.0
 
-Paste this one when 1.10.0 is submitted. 1.9.0 is live; its notes follow below.
+Pasted for the 1.10.0 submission (2026-12-03); 1.10.0 went live 2026-12-04. 1.9.0's notes follow below.
 
 ```
 New: drag emails onto a tab to label them. Drop conversations on any label tab and they get
@@ -903,13 +903,19 @@ something, a single reading is worth nothing.
 - [x] Privacy tab: no `management` justification left (the dashboard dropped it with the
       new package); data usage ticks match section 2.4. Description: section 1.4 pasted and
       saved, read back after a reload (2026-12-03T12:41:08+00:00).
-- [ ] After approval: the website's privacy page lists three permissions, not four (website
-      repository), and its "Twelve colours" and version are current.
+- [x] 1.10.0 approved: PUBLISHED at 100%, nothing in review, read with
+      `node scripts/cws-upload.mjs` at 2026-12-04T09:38:57+00:00.
+- [x] After approval: the website's privacy page lists three permissions (with a note that
+      1.9.0 and earlier also had `management`) and covers 1.10.0; `LIVE_VERSION` 1.10.0; a
+      1.10.0 changelog entry and the drag-to-tab feature; "Twelve colours" still current.
+      Deployed (website commit 5c8d20a, run 47307917508) and read back live (2026-12-04T09:38:57+00:00).
 - [x] Uploaded as a draft through the API from `main` at tag `v1.10.0`, and submitted:
       PENDING_REVIEW, 1.10.0 at 100%, read back at 2026-12-03T12:41:08+00:00.
 - [x] Separate from the store: the feedback relay redeployed so messages keep their line
       breaks (`cd worker && npx wrangler deploy`, version 534ad15a, 2026-12-03T12:47:52+00:00; 17 worker tests pass).
-- [ ] After approval: reply to the user who reported both bugs on 2026-12-02.
+- [x] After approval: replied to the user who reported both bugs on 2026-12-02, threaded
+      under their last message, through Resend from support@ (2026-12-04T09:38:57+00:00). Note posted on GitHub
+      issue #2 asking the Sortd user to retry on 1.10.0.
 
 ### For 1.9.0, verified on 2026-11-26
 
