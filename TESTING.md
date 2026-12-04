@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 52 suites, 1329 tests as of v1.11.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 52 suites, 1330 tests as of v1.11.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and

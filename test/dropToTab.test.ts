@@ -200,6 +200,12 @@ beforeEach(() => {
     window.location.hash = '#search/test';
 });
 
+/** Resolves once `test` holds, polling, or after `ms` regardless (the assertion then says what was wrong). */
+async function waitUntil(test: () => boolean, ms: number): Promise<void> {
+    const start = Date.now();
+    while (!test() && Date.now() - start < ms) await new Promise((r) => setTimeout(r, 50));
+}
+
 /** What a mousedown would have read: the row, its conversation, the view and the selection. */
 function subjectOf(fx: Fixture, i: number, rowChecked = false, others = 0) {
     return { row: fx.rows[i], thread: `thread-${i}`, hash: window.location.hash, rowChecked, others };
@@ -544,7 +550,7 @@ describe('the drag itself', () => {
         mouse('mousedown', 300, 240, fx.rows[1].querySelector('span')!);
         mouse('mousemove', 170, 60);
         mouse('mouseup', 170, 60, window, 0);
-        await new Promise((r) => setTimeout(r, 2500));
+        await waitUntil(() => fx.labelsOnRow.get(fx.rows[1])!.length > 0, 9000);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['Home']);
     });
@@ -597,10 +603,11 @@ describe('the drag itself', () => {
         await new Promise((r) => setTimeout(r, 700));
         mouse('mousemove', 171, 60);
         mouse('mouseup', 171, 60, window, 0);
-        await new Promise((r) => setTimeout(r, 3500));
+        // Polled, not a fixed wait: under a loaded parallel run each drop's settle takes longer.
+        await waitUntil(() => fx.labelsOnRow.get(fx.rows[1])!.length > 0, 9000);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['Home']);
-    });
+    }, 15000);
 
     test('three quick drops are all applied, in order', async () => {
         const fx = buildGmail(['Work', 'Home', 'Bills'], { rows: 3 });
@@ -615,11 +622,11 @@ describe('the drag itself', () => {
             mouse('mousemove', xs[i], 60);
             mouse('mouseup', xs[i], 60, window, 0);
         }
-        await new Promise((r) => setTimeout(r, 6000));
+        await waitUntil(() => fx.labelsOnRow.get(fx.rows[2])!.length > 0, 12000);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['Home']);
         expect(fx.labelsOnRow.get(fx.rows[2])).toEqual(['Bills']);
-    }, 10000);
+    }, 20000);
 
     test('standing down mid-drop: no notice afterwards, and a waiting drop never starts', async () => {
         const fx = buildGmail(['Work'], { rows: 1 });

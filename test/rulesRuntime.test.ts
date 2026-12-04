@@ -338,6 +338,14 @@ describe('the script schedules and stops itself (1.11.0, option D)', () => {
         const r = runFn('installDailyCleanup', { existing: ['autoCleanup', 'somethingElse'] });
         expect(r.deleted).toEqual(['autoCleanup']);
         expect(r.created).toHaveLength(1);
+        // Says it replaced the schedule; never "Stopped", which read as if it had failed (live, 2026-12-04).
+        expect(r.logs.join('\n')).toMatch(/earlier schedule replaced/);
+        expect(r.logs.join('\n')).not.toMatch(/Stopped/);
+    });
+
+    test('an account address in another case is the same account', () => {
+        const r = runFn('installDailyCleanup', { user: 'ME@Example.com' });
+        expect(r.created).toHaveLength(1);
     });
 
     test('it refuses to schedule under another Google account', () => {

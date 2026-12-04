@@ -78,7 +78,9 @@ _Updated 2026-12-04T17:39:15+00:00._
     trigger, which could have set the cleanup up twice; they now match. The account check
     ignores case. A rule with an unknown action, or a move with no target or onto its own
     label, is left out, and Settings says why beside the rule; ages are clamped before they
-    reach the script.
+    reach the script. Run again, the script now says it replaced the earlier schedule instead
+    of logging "Stopped" before "Done" (seen in a real Apps Script project, 2026-12-04), and
+    the guide matches the consent screens Google shows today.
   - Settings: Export includes a rule edit made a moment before; the panel after copying says
     to select what is already in the new project and names the account Apps Script must be
     open in; the feedback box cannot be typed into while it sends, so a success never wipes

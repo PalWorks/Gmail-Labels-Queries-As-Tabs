@@ -37,7 +37,7 @@ so a future edit does not quietly undo the placement.
 | Screenshots | 1280x800 or 640x400, 1 required, 5 allowed | Dashboard | 4 |
 | Small promo tile | 440x280 | Dashboard | 4 |
 | Marquee promo tile | 1400x560, featured placement only | Dashboard | 4 |
-| YouTube video | one YouTube URL, no file upload | Dashboard, Store listing tab | `https://youtu.be/D7nxxl-SSFU` ([store-assets/video/](store-assets/video/README.md)) |
+| YouTube video | one YouTube URL, no file upload | Dashboard, Store listing tab | `https://www.youtube.com/watch?v=D7nxxl-SSFU` (the dashboard takes only this form) ([store-assets/video/](store-assets/video/README.md)) |
 | Single purpose | free text | Privacy tab | 2.1 |
 | Permission justifications | one per permission, keep each under 1,000 characters | Privacy tab | 2.2 |
 | Data usage disclosure | checkboxes plus three certifications | Privacy tab | 2.4 |
@@ -897,21 +897,27 @@ something, a single reading is worth nothing.
 ### For 1.11.0
 
 - [x] `manifest.json` and `package.json` both read 1.11.0; the full suite passes, serially too
-      (1329 tests); the worker's tests pass (35) (2026-12-04, after the pre-release audit).
+      (1330 tests); the worker's tests pass (35) (2026-12-04, after the pre-release audit).
 - [x] The drift canary passes against live Gmail with the 1.11.0 build (2026-12-04, all 18 checks).
 - [x] A slow connection (400 ms, 50 kB/s, no cache) in the 9226 browser with Hiver, Mixmax and
       ClickUp: one bar, under the toolbar, no extension errors (2026-12-04).
-- [ ] In a real Apps Script project: paste a generated script, press Run, allow, and see the
-      daily trigger; run `removeDailyCleanup` and see it gone.
-- [ ] The rating ask at the third success, live in the 9226 browser, then its state restored.
+- [x] In a real Apps Script project (2026-12-04, the owner's account, a harmless test rule, in a
+      headless copy of the 9226 profile): pasted over the `myFunction` stub with select-all,
+      saved, and `installDailyCleanup` was already the selected function; Run, Review
+      permissions, Allow, and the log said Done; Run again said the earlier schedule was
+      replaced; `removeDailyCleanup` said Stopped. The project was then removed. Its access
+      grant stays listed in the account's third-party access until removed there.
+- [x] The rating ask at the third success, live in the 9226 browser, then its state restored
+      (2026-12-04).
 - [x] A drop on a tab, live (2026-12-04, again after the audit in a headless copy of the 9226
       profile): the menu hidden throughout and closed after; "Added to" on a new label,
       "Already in" on one it had, "Moved to" from the inbox; state restored, test mail deleted.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
-- [ ] With the submission, Store listing tab: section 1.4 pasted again (the cleanup paragraph,
+- [x] Store listing draft saved in the dashboard (2026-12-04, not submitted): section 1.4 pasted again (the cleanup paragraph,
       the feedback line, and no source code line), the new screenshots and promo tiles (new
-      logo), "Global promo video" set to `https://youtu.be/D7nxxl-SSFU` (public since
-      2026-12-04), and "Support URL" set to the website's contact page,
+      logo, store icon included, both the global and the English screenshot sets), "Global promo
+      video" set to `https://www.youtube.com/watch?v=D7nxxl-SSFU` (the dashboard refuses the
+      `youtu.be` form with a bare "Error saving item"), and "Support URL" set to the website's contact page,
       `https://palworks.github.io/Gmail-Labels-As-Tabs/contact/`, instead of the GitHub issues
       page, which also led straight to the repository.
 - [ ] On approval, also: the website's logo deploy (committed 7704fee, not yet deployed) and its

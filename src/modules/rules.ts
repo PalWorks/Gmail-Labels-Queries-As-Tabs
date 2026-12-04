@@ -211,13 +211,20 @@ function installDailyCleanup() {
     Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Nothing was scheduled.');
     return;
   }
-  removeDailyCleanup();
+  var replaced = deleteDailyRuns_();
   ScriptApp.newTrigger('autoCleanup').timeBased().everyDays(1).atHour(${DAILY_RUN_HOUR}).create();
-  Logger.log('Done. autoCleanup() will run every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am (' + Session.getScriptTimeZone() + '). Nothing has been cleaned yet. To stop it, choose removeDailyCleanup and press Run.');
+  Logger.log((replaced ? 'Done, and the earlier schedule replaced. ' : 'Done. ') + 'autoCleanup() will run every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am (' + Session.getScriptTimeZone() + '). Nothing has been cleaned yet. To stop it, choose removeDailyCleanup and press Run.');
 }
 
 /** Stops the daily run. Your rules and this script stay; run installDailyCleanup to start again. */
 function removeDailyCleanup() {
+  var removed = deleteDailyRuns_();
+  Logger.log(removed ? 'Stopped: the daily run is off.' : 'There was no daily run to stop.');
+  return removed;
+}
+
+/** Deletes this project's autoCleanup triggers, quietly; how many. The trailing _ keeps it out of the Run list. */
+function deleteDailyRuns_() {
   var triggers = ScriptApp.getProjectTriggers();
   var removed = 0;
   for (var i = 0; i < triggers.length; i++) {
@@ -226,7 +233,6 @@ function removeDailyCleanup() {
       removed++;
     }
   }
-  Logger.log(removed ? 'Stopped: the daily run is off.' : 'There was no daily run to stop.');
   return removed;
 }
 
