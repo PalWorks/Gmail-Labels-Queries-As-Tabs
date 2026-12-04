@@ -8,9 +8,17 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.11.0] - not yet released
 
-_Updated 2026-12-04T10:43:38+00:00._
+_Updated 2026-12-04T13:44:18+00:00._
 
 ### Added
+
+- **A drop on a tab ends with a short green notice, and never with Gmail's menu on screen**
+  (owner's decision, 2026-12-04, after a user's screenshot of Gmail's "Label as" menu left
+  open). Gmail's menu is no longer shown while a drop drives it; when the drop has labelled or
+  moved the mail, "Added to Clients" (or "Moved to", or "Already in") slides in at the bottom
+  right and fades after about two seconds, beside Gmail's own confirmation with its Undo. When
+  nothing changed it says why in grey: other conversations ticked, the list redrawn, a label
+  renamed or named twice, or Gmail not answering. ADR-043.
 
 - **A rating ask at the third successful moment** (owner's decision, 2026-12-04). Once, when
   someone has had three successes (a drop on a tab that labelled mail, or a tab added from
@@ -37,6 +45,14 @@ _Updated 2026-12-04T10:43:38+00:00._
 
 ### Fixed
 
+- **Gmail's "Label as" menu could stay open, and stop responding, after a drop on a tab**
+  (reported by a user, 2026-12-04). Two causes, both measured in live Gmail. Gmail finishes
+  placing a menu a frame after opening it, and that late step put back a menu the drop had
+  already closed: the label was applied, then the menu reappeared. The drop now lets the menu
+  settle before choosing, and checks it stayed closed. And a menu closed without choosing
+  anything (the conversation already had the label, or the label was missing) was closed with
+  an Escape that Gmail ignores, because its search box has focus; it is now closed with Gmail's
+  own Labels button, or a click outside it. ADR-043.
 - **A flaky service worker test.** Each test loads a fresh copy of the worker, whose re-enable
   check waits a second; on a slow run an earlier copy's check fired inside a later test. Each
   copy's timers are now cleared when its test ends.

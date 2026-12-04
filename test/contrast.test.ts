@@ -209,6 +209,24 @@ describe('sender icon badges', () => {
 });
 
 // ---------------------------------------------------------------------------
+// The notice after a drop on a tab
+// ---------------------------------------------------------------------------
+
+describe('drop notice', () => {
+    function toastTokens(): Record<string, string> {
+        for (let i = 0; ; i++) {
+            const tokens = readTokens('src/ui/toolbar.css', ':root', i);
+            if (tokens['--glt-toast-text']) return tokens;
+        }
+    }
+    const tokens = toastTokens();
+
+    test.each(['--glt-toast-ok', '--glt-toast-info'])('%s holds white text at AA', (bg) => {
+        expectContrast(`drop notice ${bg}`, tokens['--glt-toast-text'], tokens[bg], AA_NORMAL);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // Welcome page palette
 // ---------------------------------------------------------------------------
 

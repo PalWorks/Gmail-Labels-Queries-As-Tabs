@@ -1459,3 +1459,44 @@ not add to `shows` and snoozes the regular ask for its usual 30 days, so the bar
 in a row; it does not appear within 7 days of a regular "Not now". "Rate it" and "Don't ask
 again" end both. Records from 1.10.0 read with `successes: 0`.
 
+## ADR-043: A drop on a tab shows its result, never Gmail's menu
+
+Decided 2026-12-04 by the owner, from Table D4 ("once an email is dragged into a label, instead
+of showing that pop-up, we just show a pop-over from the sides in green color, that fades in a
+second or two"), after a user sent a screenshot of Gmail's "Label as" menu left open after a
+drop. Recorded 2026-12-04T13:44:18+00:00.
+
+**Context.** A drop works through Gmail's own menus (ADR-037): tick the conversation, open
+"Labels" or "Move to", choose the label. The menu was meant to flash and close. Measured in live
+Gmail on 2026-12-04, it could stay open, unresponsive, for two reasons. Gmail finishes placing a
+menu it has just opened a frame or so later, and that late write undoes a close made before it:
+an item pressed within about 50 ms applied the label, the menu closed, and 50 ms later it was back.
+And when the drop closed the menu without choosing (the label was already there, or missing), it
+sent an Escape, which Gmail ignores because focus is in the menu's search box.
+
+**Decision.**
+
+1. While a drop drives Gmail, the menu is not shown: a class on `<html>` (`glt-dropping`) hides
+   menus that hold menu items with `filter: opacity(0)`. Never with the `opacity` property:
+   Gmail closes a menu by fading its opacity and sets `display: none` only on `transitionend`,
+   so pinning opacity left the menu open and dead once the class went (measured). The class is
+   removed in a `finally`.
+2. The menu is given two animation frames and 150 ms to settle before an item is pressed, and
+   is checked again the same way after it closes, before the selection is put back.
+3. A menu is closed without choosing by pressing its own toolbar button again, then, if it is
+   still open, a mousedown outside it. Both close it in live Gmail; Escape does not.
+4. The result is a short notice at the bottom right (`dropToast.ts`), clear of Gmail's own
+   confirmation at the bottom left, which keeps its Undo: green "Added to", "Moved to" or
+   "Already in", gone after 1.8 s; grey, held 5 s, when nothing changed, saying why in words a
+   user can act on. It never takes focus or a click and is announced politely.
+5. Only a drop that labelled or moved mail counts as a success moment for the rating ask
+   (ADR-042); "Already in" does not.
+
+**Rejected.** Replacing Gmail's own confirmation and Undo with ours: ours could not undo, and
+Gmail's Undo is the safety net the owner asked for in ADR-037. Applying the label any other way:
+there is none without an API or a new host (AGENTS.md constraint 1).
+
+**Consequences.** A drop takes about 0.3 s longer, the settle time. The hidden menu still exists
+and still has focus while it is driven; a key pressed in that half second goes to Gmail's menu
+search box. The toast colours are tokens in toolbar.css, held at 4.5:1 by contrast.test.ts.
+

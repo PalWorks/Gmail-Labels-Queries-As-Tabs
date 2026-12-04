@@ -81,6 +81,7 @@ Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
 | Whether the Gmail integrations (tab bar, label menu item, drop on a tab, sender icons) are working, and how a user reports that they are not | [src/modules/health.ts](src/modules/health.ts) |
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |
 | Conversations dropped on a label tab getting the label through Gmail's own menus (ADR-037) | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
+| The green notice after a drop on a tab, and the plain one when nothing changed (ADR-043) | [src/modules/dropToast.ts](src/modules/dropToast.ts) |
 | Sender icons in the inbox list: ARIA first, a fallback behind every step, opt-in website icons | [src/modules/senderIcons.ts](src/modules/senderIcons.ts) |
 | From a sender's address to the organisation's domain (`email.mashreq.com` → `mashreq.com`) | [src/utils/domain.ts](src/utils/domain.ts) |
 | The script that stamps that theme before any content is parsed | [src/themeBoot.ts](src/themeBoot.ts) |

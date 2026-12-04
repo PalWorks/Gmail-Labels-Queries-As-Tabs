@@ -491,9 +491,12 @@ published item sends the listing back to review, so they waited for a version su
 
 ## 5. Release notes for 1.11.0
 
-Written 2026-12-04T10:43:56+00:00. Paste this when 1.11.0 is submitted. 1.10.0 is live; its notes follow below.
+Written 2026-12-04T10:43:56+00:00, updated 2026-12-04T13:44:18+00:00. Paste this when 1.11.0 is submitted. 1.10.0 is live; its notes follow below.
 
 ```
+Improved: dropping an email on a tab now just works. A green note confirms "Added to" the
+label and fades away, and Gmail's Label menu no longer appears or stays open.
+
 Changed: cleanup rules are quicker to start. After you copy the script, paste it into a new
 Apps Script project and press Run: it schedules itself to run once a day. No more setting up
 a trigger by hand, and the guide walks you through Google's access screen.
@@ -887,6 +890,8 @@ something, a single reading is worth nothing.
 - [ ] In a real Apps Script project: paste a generated script, press Run, allow, and see the
       daily trigger; run `removeDailyCleanup` and see it gone.
 - [ ] The rating ask at the third success, live in the 9226 browser, then its state restored.
+- [x] A drop on a tab, live in the 9226 browser (2026-12-04): the menu hidden throughout and
+      closed after; "Added to" on a new label, "Already in" on one it had; state restored.
 - [ ] Uploaded as a draft, the release notes above pasted, and submitted.
 - [ ] **On approval, in this order:** (1) the website's privacy page, section 4a, says feedback
       goes to Google Chat (email as fallback) and is kept for a year (website repository,
