@@ -275,6 +275,23 @@ describe('the one-off ask at the third successful moment (1.11.0)', () => {
             expect((store[RATING_STORAGE_KEY] as any).successes).toBe(4);
         });
 
+        test('successes landing together are all counted (writes run one after another)', async () => {
+            await initRatingNudge(jest.fn());
+            await Promise.all([recordSuccess(), recordSuccess(), recordSuccess()]);
+            expect((store[RATING_STORAGE_KEY] as any).successes).toBe(3);
+        });
+
+        test('an answer in a tab cut off by an update says so, instead of being lost quietly', async () => {
+            await initRatingNudge(jest.fn());
+            (global as any).chrome.runtime.id = undefined;
+            const nudge = createRatingNudge();
+            document.body.appendChild(nudge);
+            nudge.querySelector<HTMLButtonElement>('.rating-nudge-never')!.click();
+            await new Promise((r) => setTimeout(r, 0));
+            expect(document.querySelector('.gmail-tabs-modal')).not.toBeNull();
+            document.body.innerHTML = '';
+        });
+
         test('a storage failure is swallowed', async () => {
             (global as any).chrome.storage.local.get = jest.fn(async () => {
                 throw new Error('gone');

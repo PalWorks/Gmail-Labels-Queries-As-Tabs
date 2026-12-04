@@ -7,7 +7,14 @@ export {};
  * brief when mail was labelled or moved, grey and longer when nothing changed.
  */
 
-import { DROP_TOAST_ID, hideDropToast, NOTICE_MS, showDropToast, SUCCESS_MS, toastText } from '../src/modules/dropToast';
+import {
+    DROP_TOAST_ID,
+    hideDropToast,
+    NOTICE_MS,
+    showDropToast,
+    SUCCESS_MS,
+    toastText,
+} from '../src/modules/dropToast';
 import type { DropOutcome } from '../src/modules/dropToTab';
 
 const toast = (): HTMLElement | null => document.getElementById(DROP_TOAST_ID);
@@ -47,6 +54,9 @@ describe('showDropToast', () => {
     test('a success is green, slides in, and is removed after its time', () => {
         showDropToast('labelled', 'Clients');
         const el = toast()!;
+        // Empty when it arrives, filled a frame later, so it is announced.
+        expect(el.textContent).toBe('✓');
+        jest.advanceTimersByTime(20);
         expect(el.textContent).toBe('✓Added to Clients');
         expect(el.className).toContain('glt-drop-toast-ok');
         expect(el.getAttribute('aria-live')).toBe('polite');
@@ -80,6 +90,7 @@ describe('showDropToast', () => {
 
     test('a label name is text, never markup', () => {
         showDropToast('labelled', '<img src=x onerror=alert(1)>');
+        jest.advanceTimersByTime(20);
         expect(toast()!.querySelector('img')).toBeNull();
         expect(toast()!.textContent).toContain('<img');
     });

@@ -61,6 +61,11 @@ export function showOnboarding(): void {
     };
 
     const onKeyDown = (e: KeyboardEvent): void => {
+        // Removed by a copy of the extension that stood down (an update): stop listening.
+        if (!scrim.isConnected) {
+            document.removeEventListener('keydown', onKeyDown);
+            return;
+        }
         if (e.key === 'Escape') close();
     };
 

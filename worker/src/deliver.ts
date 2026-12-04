@@ -18,7 +18,13 @@
 
 export const RETENTION_DAYS = 365;
 const CHAT_MAX_CHARS = 3800;
-const CHAT_TIMEOUT_MS = 8000;
+/**
+ * Chat then email run one after the other, and the extension gives up after
+ * 12 s (feedback.ts). 4 s here and 5 s for email keep the worst case under
+ * that, so the sender never sees a timeout for a message that then arrived
+ * (1.11.0 audit).
+ */
+export const CHAT_TIMEOUT_MS = 4000;
 
 /**
  * Text that cannot ping anyone or break out of plain text in Google Chat. Chat turns `<users/all>`
@@ -73,7 +79,27 @@ export interface FeedbackRow {
 
 /** The subset of D1 used here, so tests can pass a stand-in. */
 export interface DbLike {
-  prepare(sql: string): { bind(...v: unknown[]): { run(): Promise<unknown> } };
+  prepare(sql: string): {
+    bind(...v: unknown[]): { run(): Promise<unknown>; first?<T = Record<string, unknown>>(): Promise<T | null> };
+  };
+}
+
+/**
+ * True when `product` has already kept `cap` messages since midnight UTC. D1 is
+ * consistent, unlike a KV counter written from many locations at once, so this
+ * holds the daily ceiling under a spread-out flood. Unknown means allowed.
+ */
+export async function overDailyCap(db: DbLike | undefined, product: string, cap: number, now = new Date()): Promise<boolean> {
+  if (!db) return false;
+  try {
+    const midnight = now.toISOString().slice(0, 10) + 'T00:00:00.000Z';
+    const stmt = db.prepare('SELECT COUNT(*) AS n FROM feedback WHERE product = ? AND created_at >= ?').bind(product, midnight);
+    if (!stmt.first) return false;
+    const row = await stmt.first<{ n: number }>();
+    return Number(row?.n ?? 0) >= cap;
+  } catch {
+    return false;
+  }
 }
 
 /** Keep one submission; true when it was written. Never throws. */

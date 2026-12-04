@@ -210,6 +210,11 @@ function createSettingsModal(): void {
     document.body.appendChild(modal);
 
     const onKeyDown = (e: KeyboardEvent) => {
+        // Removed by a copy of the extension that stood down (an update): stop listening.
+        if (!modal.isConnected) {
+            document.removeEventListener('keydown', onKeyDown);
+            return;
+        }
         if (e.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKeyDown);

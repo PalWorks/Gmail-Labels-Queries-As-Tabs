@@ -33,15 +33,25 @@ interface InstrumentedXHR extends XMLHttpRequest {
 
 let knownLabels: Set<string> | null = null;
 
-/** Normalize a label token for set membership (case/separator-insensitive, keeps ^ for system ids). */
+/**
+ * Normalize a label token for set membership (case/separator-insensitive, keeps ^ for system ids).
+ * Letters and digits of every script are kept: an ASCII-only class turned "Работа" and "仕事"
+ * into '' and made every non-Latin tuple "known" (1.11.0 audit).
+ */
 function normalizeToken(s: string): string {
-    return s.toLowerCase().replace(/[^a-z0-9^]/g, '');
+    return s.toLowerCase().replace(/[^\p{L}\p{N}^]/gu, '');
 }
 
 document.addEventListener('gmailTabs:setKnownLabels', (e: Event) => {
     const detail = (e as CustomEvent).detail;
     if (Array.isArray(detail)) {
-        knownLabels = new Set(detail.filter((t) => typeof t === 'string').map(normalizeToken));
+        // A name that normalizes to nothing could never be matched safely, so it is left out.
+        knownLabels = new Set(
+            detail
+                .filter((t) => typeof t === 'string')
+                .map(normalizeToken)
+                .filter((t) => t !== '')
+        );
     }
 });
 
@@ -219,7 +229,8 @@ function isValidCount(count: number): boolean {
  */
 function isKnownLabel(labelId: string): boolean {
     if (!knownLabels) return true;
-    return knownLabels.has(normalizeToken(labelId));
+    const token = normalizeToken(labelId);
+    return token !== '' && knownLabels.has(token);
 }
 
 // Start interception, or take over the interception already in place.

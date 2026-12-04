@@ -548,6 +548,45 @@ describe('OPEN_OPTIONS_PAGE with an account', () => {
         });
     });
 
+    test('the same page already open is brought forward instead of opened again', async () => {
+        const update = jest.fn().mockResolvedValue({ windowId: 3 });
+        const focusWindow = jest.fn().mockResolvedValue({});
+        (global as any).chrome.runtime.ContextType = { TAB: 'TAB' };
+        (global as any).chrome.runtime.getContexts = jest.fn().mockResolvedValue([
+            {
+                contextType: 'TAB',
+                tabId: 9,
+                documentUrl: 'chrome-extension://id/options.html?account=me%40x.com#contact',
+            },
+        ]);
+        (global as any).chrome.tabs.update = update;
+        (global as any).chrome.windows = { update: focusWindow };
+        messageListeners[0]({ action: 'OPEN_OPTIONS_PAGE', account: 'me@x.com', hash: '#contact' }, {}, jest.fn());
+        await flush();
+        expect(update).toHaveBeenCalledWith(9, { active: true });
+        expect(focusWindow).toHaveBeenCalledWith(3, { focused: true });
+        expect(mockTabsCreate).not.toHaveBeenCalled();
+        delete (global as any).chrome.runtime.getContexts;
+    });
+
+    test('a Settings tab open at another address is left alone, and a new one opened', async () => {
+        const update = jest.fn();
+        (global as any).chrome.runtime.ContextType = { TAB: 'TAB' };
+        (global as any).chrome.runtime.getContexts = jest.fn().mockResolvedValue([
+            {
+                contextType: 'TAB',
+                tabId: 9,
+                documentUrl: 'chrome-extension://id/options.html?account=me%40x.com#rules',
+            },
+        ]);
+        (global as any).chrome.tabs.update = update;
+        messageListeners[0]({ action: 'OPEN_OPTIONS_PAGE', account: 'me@x.com', hash: '#contact' }, {}, jest.fn());
+        await flush();
+        expect(update).not.toHaveBeenCalled();
+        expect(mockTabsCreate).toHaveBeenCalled();
+        delete (global as any).chrome.runtime.getContexts;
+    });
+
     test.each([['not an address'], ['a b@x.com'], [42], ['x'.repeat(70) + '@x.com']])(
         'ignores an account that is not an address: %p',
         async (bad) => {

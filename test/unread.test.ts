@@ -245,6 +245,27 @@ describe('handleUnreadUpdates', () => {
         expect(countSpan?.textContent).toBe('3');
     });
 
+    test('a label in another script takes only its own count (1.11.0 audit)', () => {
+        createMockTabBar([{ value: 'Работа', type: 'label' }]);
+
+        handleUnreadUpdates([
+            { label: '仕事', count: 7 },
+            { label: 'работа', count: 2 },
+        ]);
+
+        const countSpan = document.getElementById('gmail-labels-as-tabs-bar')!.querySelector('.unread-count');
+        expect(countSpan?.textContent).toBe('2');
+    });
+
+    test('a label in another script with no tuple of its own gets no borrowed count', () => {
+        createMockTabBar([{ value: 'Работа', type: 'label' }]);
+
+        handleUnreadUpdates([{ label: '仕事', count: 7 }]);
+
+        const countSpan = document.getElementById('gmail-labels-as-tabs-bar')!.querySelector('.unread-count');
+        expect(countSpan?.textContent).toBe('');
+    });
+
     test('updates badge for system label ^t (starred)', () => {
         createMockTabBar([{ value: '#starred', type: 'hash' }]);
 

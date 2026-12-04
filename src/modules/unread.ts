@@ -152,7 +152,8 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
     const domLabelMap = buildLabelMapFromDOM();
     const sidebar = sidebarLinkIndex();
 
-    const normalize = (str: string) => str.toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Every script's letters and digits, so "Работа" is not '' (1.11.0 audit).
+    const normalize = (str: string) => str.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar) return;
@@ -189,7 +190,7 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
         let count = updateMap.get(resolvedId);
         if (count === undefined && resolvedId && !resolvedId.startsWith('^')) {
             const normalizedTarget = normalize(resolvedId);
-            for (const [key, val] of updateMap.entries()) {
+            for (const [key, val] of normalizedTarget ? updateMap.entries() : []) {
                 const normalizedKey = normalize(key);
                 if (normalizedKey === normalizedTarget) {
                     count = val;

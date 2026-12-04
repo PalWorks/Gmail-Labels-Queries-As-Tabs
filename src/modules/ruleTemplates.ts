@@ -120,14 +120,14 @@ export const RULE_TEMPLATES: readonly RuleTemplate[] = [
 // Apply
 // ---------------------------------------------------------------------------
 
-export interface ApplyTemplateResult {
+interface ApplyTemplateResult {
     tabId: string;
     createdTab: boolean;
     createdRule: boolean;
 }
 
 /** The tab value a template's tab carries. */
-export function templateTabValue(template: RuleTemplate): string {
+function templateTabValue(template: RuleTemplate): string {
     return template.category ? `#category/${template.category}` : template.labelName;
 }
 

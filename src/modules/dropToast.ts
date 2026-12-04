@@ -72,11 +72,15 @@ export function showDropToast(outcome: DropOutcome, label: string): void {
     }
     const text = document.createElement('span');
     text.className = 'glt-drop-toast-text';
-    text.textContent = toastText(outcome, label);
     toast.appendChild(text);
     document.body.appendChild(toast);
-    // Next frame, so the slide-in transition runs from the starting position.
-    requestAnimationFrame(() => toast.classList.add('glt-drop-toast-in'));
+    // Next frame: the slide-in runs from its starting position, and the words
+    // arrive in a live region that already exists, which is what makes screen
+    // readers announce them (a region inserted already filled is often skipped).
+    requestAnimationFrame(() => {
+        text.textContent = toastText(outcome, label);
+        toast.classList.add('glt-drop-toast-in');
+    });
     hideTimer = setTimeout(
         () => {
             toast.classList.remove('glt-drop-toast-in');

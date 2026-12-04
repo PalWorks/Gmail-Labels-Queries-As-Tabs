@@ -18,8 +18,6 @@
     --card-bg: #fff;
     --card-border: #dadce0;
     --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    --logo-circle-bg: #e8f0fe;
-    --logo-circle-text: #1967d2;
 }
 
 /* Force Dark Theme */
@@ -31,8 +29,6 @@ html[data-theme="dark"] {
     --card-bg: #303134;
     --card-border: #5f6368;
     --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-    --logo-circle-bg: #41331c;
-    --logo-circle-text: #8ab4f8;
 }
 
 /* System Dark Theme (overrides root if not forced light) */
@@ -45,8 +41,6 @@ html[data-theme="dark"] {
         --card-bg: #303134;
         --card-border: #5f6368;
         --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-        --logo-circle-bg: #41331c;
-        --logo-circle-text: #8ab4f8;
     }
 }
 
@@ -84,20 +78,10 @@ body {
     gap: 12px;
 }
 
-.logo-circle {
+.logo-mark {
+    display: block;
     width: 56px;
     height: 56px;
-    border-radius: 50%;
-    background: var(--logo-circle-bg);
-    color: var(--logo-circle-text);
-    display: grid;
-    place-items: center;
-}
-
-.logo-icon {
-    width: 28px;
-    height: 28px;
-    fill: currentColor;
 }
 
 .welcome-head h1 {

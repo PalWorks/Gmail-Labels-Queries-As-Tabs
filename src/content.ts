@@ -317,7 +317,8 @@ function reportUninstallAddress(): void {
     }
 }
 
-document.addEventListener('visibilitychange', () => {
+// Through listen(), so a copy that stands down stops reporting (1.11.0 audit).
+listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'visible') reportUninstallAddress();
 });
 

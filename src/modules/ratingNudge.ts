@@ -28,6 +28,9 @@
  * leaves the browser; the store page opens only when the user clicks.
  */
 
+import { isExtensionContextAlive } from './extensionContext';
+import { reportSettingsWriteFailure } from './modals/contextNotice';
+
 export const RATING_STORAGE_KEY = 'ratingNudge';
 export const RATING_MIN_DAYS = 7;
 export const RATING_MIN_CLICKS = 30;
@@ -228,15 +231,32 @@ export function recordTabClick(): void {
     }, CLICK_FLUSH_MS);
 }
 
+/**
+ * Every read-change-write of the stored state runs here, one after another,
+ * so a click flush, a success and an answer landing together cannot write
+ * back a copy taken before the others (1.11.0 audit).
+ */
+let queue: Promise<void> = Promise.resolve();
+function update(change: (s: RatingState) => RatingState): Promise<{ before: RatingState; after: RatingState }> {
+    const run = queue.then(async () => {
+        const before = await read();
+        const after = change(before);
+        await write(after);
+        return { before, after };
+    });
+    queue = run.then(
+        () => undefined,
+        () => undefined
+    );
+    return run;
+}
+
 async function flushClicks(): Promise<void> {
     if (pendingClicks === 0) return;
     const add = pendingClicks;
     pendingClicks = 0;
-    const current = await read();
-    const wasDue = anyDue(current, Date.now());
-    const next = { ...current, tabClicks: current.tabClicks + add };
-    await write(next);
-    if (!wasDue && anyDue(next, Date.now())) onDueChange?.();
+    const { before, after } = await update((s) => ({ ...s, tabClicks: s.tabClicks + add }));
+    if (!anyDue(before, Date.now()) && anyDue(after, Date.now())) onDueChange?.();
 }
 
 /**
@@ -245,11 +265,8 @@ async function flushClicks(): Promise<void> {
  */
 export async function recordSuccess(): Promise<void> {
     try {
-        const current = await read();
-        const wasDue = anyDue(current, Date.now());
-        const next = afterSuccess(current);
-        await write(next);
-        if (!wasDue && anyDue(next, Date.now())) onDueChange?.();
+        const { before, after } = await update(afterSuccess);
+        if (!anyDue(before, Date.now()) && anyDue(after, Date.now())) onDueChange?.();
     } catch {
         /* a lost count only means asking a moment later */
     }
@@ -263,6 +280,7 @@ export function resetRatingNudgeForTests(): void {
     flushTimer = null;
     onDueChange = null;
     listening = false;
+    queue = Promise.resolve();
 }
 
 // ---------------------------------------------------------------------------
@@ -270,9 +288,19 @@ export function resetRatingNudgeForTests(): void {
 // ---------------------------------------------------------------------------
 
 async function settle(next: (s: RatingState) => RatingState): Promise<void> {
-    const current = await read();
-    await write(next(current));
+    // After an update, this tab is cut off from the extension: the answer
+    // could not be kept, so say so rather than let it come back (constraint 14).
+    if (!isExtensionContextAlive()) {
+        reportSettingsWriteFailure(new Error('Extension context invalidated.'));
+        return;
+    }
+    const hadFocus = document.activeElement?.closest('.rating-nudge') != null;
+    await update(next);
     onDueChange?.();
+    // The bar is redrawn without the ask; a keyboard user lands on the first tab, not on <body>.
+    if (hadFocus && (!document.activeElement || document.activeElement === document.body)) {
+        document.querySelector<HTMLElement>('#gmail-labels-as-tabs-bar .tab-name')?.focus();
+    }
 }
 
 /**

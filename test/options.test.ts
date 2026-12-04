@@ -218,7 +218,7 @@ function buildOptionsDOM(): void {
         <section id="section-rules" class="hidden">
             <div id="rules-list"></div>
             <button id="generate-script-btn">Generate and copy script</button>
-            <div id="script-next" hidden></div>
+            <div id="script-next" hidden><strong id="script-next-account"></strong></div>
             <input id="sheet-url" type="text" placeholder="Sheet URL">
             <a id="view-guide-link" href="#">View Guide</a>
         </section>
@@ -1093,6 +1093,43 @@ describe('rule edits', () => {
         await flush(30);
         expect(writeText).toHaveBeenCalled();
         expect(document.getElementById('script-next')!.hidden).toBe(false);
+    });
+
+    test('the next step names the account Apps Script must be opened in', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: jest.fn().mockResolvedValue(undefined) },
+            configurable: true,
+        });
+        document.getElementById('generate-script-btn')!.click();
+        await flush(30);
+        expect(document.getElementById('script-next-account')!.textContent).toBe('user@gmail.com');
+    });
+
+    test('a move with no target label says why it will not run', async () => {
+        mockGetSettings.mockResolvedValue({
+            ...LABEL_SETTINGS,
+            rules: [{ ...LABEL_SETTINGS.rules[0], action: 'moveToLabel', targetLabel: '' }],
+        });
+        buildOptionsDOM();
+        await loadOptionsPage();
+        expect(document.querySelector('.rule-problem')!.textContent).toBe('Choose the label to move to.');
+    });
+
+    test('Export commits a pending rule edit first, so the backup matches the screen', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const fresh = { ...LABEL_SETTINGS, rules: [{ ...LABEL_SETTINGS.rules[0], daysOld: 21 }], rev: 5 };
+        edit('.rule-days[data-tab-id="news"]', '21');
+        mockGetSettings.mockResolvedValue(fresh);
+        document.getElementById('settings-export-btn')!.click();
+        await flush(30);
+        expect(mockPatchRule).toHaveBeenCalledWith('user@gmail.com', 'news', { daysOld: 21 }, expect.anything());
+        const firstPatch = Math.min(...mockPatchRule.mock.invocationCallOrder);
+        const firstExport = Math.min(...mockBuildExportPayload.mock.invocationCallOrder);
+        expect(firstPatch).toBeLessThan(firstExport);
+        expect(mockBuildExportPayload.mock.calls[0][2]).toEqual(fresh.rules);
     });
 
     test('a failed copy does not claim the next step', async () => {

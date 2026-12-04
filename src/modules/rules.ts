@@ -10,7 +10,7 @@
  * clicks "Generate and copy script".
  */
 
-import { Tab, Rule } from '../utils/storage';
+import { Tab, Rule, RuleAction, clampDaysOld } from '../utils/storage';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 
 // ---------------------------------------------------------------------------
@@ -121,6 +121,22 @@ export const DAILY_RUN_HOUR = 3;
  * @param sheetUrl - Optional Google Sheet URL for activity logging
  * @returns Valid Apps Script source code as a string
  */
+const RULE_ACTIONS: readonly RuleAction[] = ['trash', 'archive', 'markRead', 'moveToLabel'];
+
+/**
+ * Why a rule cannot run, or null when it can. Shown beside the rule in
+ * Settings; generateAppsScript leaves such a rule out of the script.
+ */
+export function ruleProblem(rule: Rule, tab: Tab | undefined): string | null {
+    if (rule.action !== 'moveToLabel') return null;
+    const to = (rule.targetLabel ?? '').trim();
+    if (!to) return 'Choose the label to move to.';
+    const target = tab ? tabToRuleTarget(tab) : null;
+    if (target?.kind === 'label' && to.toLowerCase() === target.label.toLowerCase())
+        return 'Choose a different label: this is the tab’s own label.';
+    return null;
+}
+
 export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string, sheetUrl?: string): string {
     const enabledRules = rules.filter((r) => r.enabled);
 
@@ -133,7 +149,19 @@ export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string
             if (!tab) return null;
             const target = tabToRuleTarget(tab);
             if (!target) return null;
-            const base = { ...rule, tabTitle: tab.title, tabValue: tab.value };
+            // Only the four known actions and a sane age ever reach the script,
+            // whatever storage held (constraint 2: nothing unchecked is spliced in).
+            if (!RULE_ACTIONS.includes(rule.action)) return null;
+            const daysOld = clampDaysOld(rule.daysOld);
+            // A move needs somewhere to move to, and somewhere else: an empty
+            // target moves nothing, and the tab's own label as target would
+            // strip that label from every matching thread.
+            if (rule.action === 'moveToLabel') {
+                const to = (rule.targetLabel ?? '').trim();
+                if (!to) return null;
+                if (target.kind === 'label' && to.toLowerCase() === target.label.toLowerCase()) return null;
+            }
+            const base = { ...rule, daysOld, tabTitle: tab.title, tabValue: tab.value };
             return target.kind === 'label'
                 ? { ...base, gmailLabel: target.label }
                 : { ...base, gmailLabel: '', gmailCategory: target.category };
@@ -179,7 +207,7 @@ export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string
  */
 function installDailyCleanup() {
   var currentUser = Session.getActiveUser().getEmail();
-  if (currentUser !== EXPECTED_USER) {
+  if (String(currentUser).toLowerCase() !== EXPECTED_USER.toLowerCase()) {
     Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Nothing was scheduled.');
     return;
   }
@@ -289,7 +317,7 @@ function autoCleanup() {
   RUN_STARTED_AT = Date.now();
 
   var currentUser = Session.getActiveUser().getEmail();
-  if (currentUser !== EXPECTED_USER) {
+  if (String(currentUser).toLowerCase() !== EXPECTED_USER.toLowerCase()) {
     Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Aborting.');
     return;
   }
@@ -369,20 +397,18 @@ function runRule(rule, results) {
 }
 ${sheetSection}
 /**
- * ── Setup Instructions ─────────────────────────────────────────────
+ * ── Setup ──────────────────────────────────────────────────────────
  *
- * 1. Save this script (Ctrl+S / Cmd+S)
- * 2. Click the clock icon (⏰ Triggers) in the left sidebar
- * 3. Click "+ Add Trigger"
- * 4. Configure:
- *    - Function: autoCleanup
- *    - Event source: Time-driven
- *    - Type: Day timer
- *    - Time of day: 1am to 2am (or your preference)
- * 5. Click "Save" and authorize when prompted
+ * 1. In a new Apps Script project, select everything already there
+ *    (Ctrl+A / Cmd+A), paste this script over it, and save (Ctrl+S / Cmd+S).
+ * 2. Press Run (▷). installDailyCleanup runs, asks for access once, and
+ *    schedules autoCleanup() every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am. Do not add a
+ *    trigger by hand as well: that would run the cleanup twice a day.
+ * 3. After changing your rules, paste the new version over this one. The
+ *    schedule stays; press Run again only if you ran removeDailyCleanup.
  *
- * To test: Run autoCleanup() manually from the editor toolbar.
- * To stop: Delete the trigger from the Triggers panel.
+ * To clean up once now: choose autoCleanup in the list next to Run, press Run.
+ * To stop: choose removeDailyCleanup in the list next to Run, press Run.
  */
 `;
 }

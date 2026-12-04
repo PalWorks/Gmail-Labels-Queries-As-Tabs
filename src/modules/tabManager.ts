@@ -115,7 +115,7 @@ export interface ManagedTabListDeps {
 }
 
 /** Attach drag-and-drop listeners to each draggable <li> in the list. */
-export function wireTabListDragListeners(listEl: HTMLElement, handlers: ModalDragHandlers): void {
+function wireTabListDragListeners(listEl: HTMLElement, handlers: ModalDragHandlers): void {
     listEl.querySelectorAll<HTMLElement>('li[draggable]').forEach((li) => {
         li.addEventListener('dragstart', handlers.handleModalDragStart as EventListener);
         li.addEventListener('dragover', handlers.handleModalDragOver as unknown as EventListener);

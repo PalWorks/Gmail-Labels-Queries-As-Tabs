@@ -168,6 +168,21 @@ async function startTour(): Promise<void> {
     await chrome.tabs.create({ url: 'welcome.html' });
 }
 
+/** Bring an extension page already open at exactly `url` forward. False when there is none. */
+async function focusOpenPage(url: string): Promise<boolean> {
+    try {
+        if (!chrome.runtime.getContexts) return false;
+        const contexts = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] });
+        const open = contexts.find((c) => c.documentUrl === url && c.tabId !== undefined && c.tabId >= 0);
+        if (!open) return false;
+        const tab = await chrome.tabs.update(open.tabId, { active: true });
+        if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Open the options page, preferring Chrome's own opener so an already-open
  * tab is focused rather than duplicated.
@@ -182,7 +197,12 @@ async function openOptionsPage(hash?: string, account?: string): Promise<void> {
     // either means a real tab.
     if (hash || account) {
         const query = account ? `?account=${encodeURIComponent(account)}` : '';
-        await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') + query + (hash || '') });
+        const url = chrome.runtime.getURL('options.html') + query + (hash || '');
+        // The same page already open is brought forward rather than opened
+        // again (1.11.0 audit). Only the very same address: navigating an open
+        // Settings tab elsewhere would reload it and lose anything typed there.
+        if (await focusOpenPage(url)) return;
+        await chrome.tabs.create({ url });
         return;
     }
     if (chrome.runtime.openOptionsPage) {

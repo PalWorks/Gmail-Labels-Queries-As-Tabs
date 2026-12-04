@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chatSafe, chatUrl, isChatWebhook, postChat, storeRow, purgeOld, deliver, RETENTION_DAYS } from '../src/deliver.ts';
+import { chatSafe, chatUrl, isChatWebhook, postChat, storeRow, purgeOld, deliver, overDailyCap, CHAT_TIMEOUT_MS, RETENTION_DAYS } from '../src/deliver.ts';
 
 const HOOK = 'https://chat.googleapis.com/v1/spaces/AAA/messages?key=k&token=t';
 const row = { product: 'gmail-tabs', kind: 'uninstall' as const, category: 'slow', message: 'hi', replyTo: '', extra: { version: '1.10.0' } };
@@ -91,4 +91,26 @@ test('deliver: kept is enough when both channels fail', async () => {
 test('deliver: an error only when nothing worked', async () => {
   const r = await deliver({ chat: async () => false, email: async () => false, store: async () => false });
   assert.deepEqual(r, { ok: false, delivered: 'none' });
+});
+
+test('overDailyCap counts this product since midnight UTC, and allows when unknown', async () => {
+  const seen: unknown[][] = [];
+  const db = {
+    prepare: (sql: string) => ({
+      bind: (...v: unknown[]) => {
+        seen.push([sql, ...v]);
+        return { run: async () => ({}), first: async () => ({ n: 300 }) };
+      },
+    }),
+  };
+  assert.equal(await overDailyCap(db, 'gmail-tabs', 300, new Date('2026-12-04T15:00:00Z')), true);
+  assert.deepEqual(seen[0].slice(1), ['gmail-tabs', '2026-12-04T00:00:00.000Z']);
+  assert.equal(await overDailyCap(db, 'gmail-tabs', 301), false);
+  assert.equal(await overDailyCap(undefined, 'gmail-tabs', 1), false);
+  const broken = { prepare: () => { throw new Error('down'); } };
+  assert.equal(await overDailyCap(broken as never, 'gmail-tabs', 1), false);
+});
+
+test('Chat and email together stay inside the extension\'s 12 s', () => {
+  assert.ok(CHAT_TIMEOUT_MS + 5000 < 12000);
 });

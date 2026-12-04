@@ -20,7 +20,7 @@
  * days, for the ops dashboard (countFeedback below).
  */
 
-import { deliver, postChat, purgeOld, storeRow, chatSafe, type DbLike } from './deliver.ts';
+import { deliver, overDailyCap, postChat, purgeOld, storeRow, chatSafe, type DbLike } from './deliver.ts';
 
 export interface Env {
     RESEND_API_KEY: string;
@@ -74,7 +74,7 @@ const RATE_LIMIT_WINDOW_SECONDS = 3600;
 const DAILY_GLOBAL_MAX = 300;
 const DAILY_WINDOW_SECONDS = 60 * 60 * 26;
 /** Resend normally answers in well under a second; past this, give up and say so. */
-const SEND_TIMEOUT_MS = 8000;
+const SEND_TIMEOUT_MS = 5000;
 
 const CATEGORIES = ['bug', 'feature', 'question', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -257,7 +257,10 @@ async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: P
     if (await overCap(env, `rl:${who}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS)) {
         return json({ error: 'Too many messages from this network. Try again later.' }, 429);
     }
-    if (await overCap(env, `all:${today()}`, DAILY_GLOBAL_MAX, DAILY_WINDOW_SECONDS)) {
+    if (
+        (await overCap(env, `all:${today()}`, DAILY_GLOBAL_MAX, DAILY_WINDOW_SECONDS)) ||
+        (await overDailyCap(env.FEEDBACK_DB as unknown as DbLike | undefined, FEEDBACK_PRODUCT, DAILY_GLOBAL_MAX))
+    ) {
         return json({ error: 'Feedback is busy today. Please try again tomorrow.' }, 503);
     }
 

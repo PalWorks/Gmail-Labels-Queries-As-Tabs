@@ -263,7 +263,7 @@
                 </div>
                 <div class="card hidden" id="rule-templates-card">
                     <h3>Starter templates</h3>
-                    <p class="muted">One click sets up a common cleanup: creates the label tab (if missing) and an
+                    <p class="muted">One click sets up a common cleanup: creates the tab (if missing) and an
                         enabled rule. Rename or tweak afterward.</p>
                     <div id="rule-templates-grid" class="rule-templates-grid"></div>
                 </div>
@@ -279,8 +279,12 @@
                     </div>
                     <button type="button" id="generate-script-btn" class="btn-primary full-width">Generate and copy script</button>
                     <div class="script-next" id="script-next" role="status" hidden>
-                        <p><strong>Copied.</strong> Next: in a new Apps Script project, paste (<kbd>Ctrl+V</kbd>), save
-                            (<kbd>Ctrl+S</kbd>), then press <strong>Run</strong> and allow access. That is all.</p>
+                        <p><strong>Copied.</strong> Next: in a new Apps Script project, select what is already there
+                            (<kbd>Ctrl+A</kbd>), paste over it (<kbd>Ctrl+V</kbd>), save (<kbd>Ctrl+S</kbd>), then press
+                            <strong>Run</strong> and allow access. That is all.</p>
+                        <p class="script-next-account">Open Apps Script in the same Google account:
+                            <strong id="script-next-account"></strong>. If it opens in another, switch account from the
+                            picture at its top right first.</p>
                         <a href="https://script.new" target="_blank" rel="noopener"
                             class="btn-secondary full-width script-next-open">Open a new Apps Script project ↗</a>
                     </div>

@@ -1351,6 +1351,11 @@ body.force-dark {
 
 html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']) {
     filter: opacity(0) !important;
+    /* Invisible must also mean untouchable: a click meant for the tab bar
+       under it would otherwise choose whichever label sits there. A real
+       click then lands outside the menu, which closes it, and the drop says
+       so (menu-closed). */
+    pointer-events: none !important;
 }
 
 :root {

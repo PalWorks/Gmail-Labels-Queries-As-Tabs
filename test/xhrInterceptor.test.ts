@@ -35,11 +35,11 @@ function parseGmailJson(text: string): any {
 let knownLabels: Set<string> | null = null;
 
 function normalizeToken(s: string): string {
-    return s.toLowerCase().replace(/[^a-z0-9^]/g, '');
+    return s.toLowerCase().replace(/[^\p{L}\p{N}^]/gu, '');
 }
 
 function setKnownLabels(tokens: string[] | null): void {
-    knownLabels = tokens ? new Set(tokens.map(normalizeToken)) : null;
+    knownLabels = tokens ? new Set(tokens.map(normalizeToken).filter((t) => t !== '')) : null;
 }
 
 function isValidLabel(label: string): boolean {
@@ -57,8 +57,9 @@ function isValidCount(count: number): boolean {
 }
 
 function isKnownLabel(labelId: string): boolean {
-    if (!knownLabels || knownLabels.size === 0) return true;
-    return knownLabels.has(normalizeToken(labelId));
+    if (!knownLabels) return true;
+    const token = normalizeToken(labelId);
+    return token !== '' && knownLabels.has(token);
 }
 
 function findCounts(obj: any, updates: UnreadUpdate[]): void {
@@ -226,6 +227,41 @@ describe('findCounts known-label filter', () => {
         expect(updates).toContainEqual({ label: '^i', count: 3 });
         expect(updates).toContainEqual({ label: 'Work', count: 2 });
         expect(updates.find((u) => u.label === 'Random')).toBeUndefined();
+    });
+
+    test('a label in another script is matched by its own letters, and nothing else is', () => {
+        // An ASCII-only normaliser turned both into '' and let every non-Latin tuple through.
+        setKnownLabels(['Работа']);
+        const updates: UnreadUpdate[] = [];
+        findCounts(
+            [
+                ['Работа', 5],
+                ['仕事', 7],
+                ['Иван Петров', 2],
+            ],
+            updates
+        );
+        expect(updates).toEqual([{ label: 'Работа', count: 5 }]);
+    });
+
+    test('accented names keep their letters, so Äpfel and pfel are different labels', () => {
+        setKnownLabels(['Äpfel']);
+        const updates: UnreadUpdate[] = [];
+        findCounts(
+            [
+                ['pfel', 1],
+                ['äpfel', 3],
+            ],
+            updates
+        );
+        expect(updates).toEqual([{ label: 'äpfel', count: 3 }]);
+    });
+
+    test('a name of only punctuation is never known', () => {
+        setKnownLabels(['---']);
+        const updates: UnreadUpdate[] = [];
+        findCounts([['***', 4]], updates);
+        expect(updates).toEqual([]);
     });
 
     test('matches known labels case/separator-insensitively', () => {

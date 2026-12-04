@@ -30,8 +30,8 @@ import * as fs from 'fs';
 import * as path from 'path';
 import {
     applyDrop,
-    applyLabelThroughGmail,
     DROPPING_CLASS,
+    isApplied,
     installDropToTab,
     labelForTab,
     modeForView,
@@ -65,7 +65,15 @@ interface Fixture {
  */
 function buildGmail(
     labels: string[],
-    opts: { jslog?: boolean; rows?: number; splitPane?: boolean; ignoresToggle?: boolean; neverCloses?: boolean } = {}
+    opts: {
+        jslog?: boolean;
+        rows?: number;
+        splitPane?: boolean;
+        ignoresToggle?: boolean;
+        neverCloses?: boolean;
+        noTitles?: boolean;
+        onOpen?: (menu: HTMLElement) => void;
+    } = {}
 ): Fixture {
     document.body.innerHTML = '';
     const main = document.createElement('div');
@@ -116,14 +124,16 @@ function buildGmail(
     }
 
     const openMenu = (role: 'menuitem' | 'menuitemcheckbox'): void => {
-        document.querySelectorAll('[role="menu"]:not([data-test-panel])').forEach((m) => m.remove());
+        document
+            .querySelectorAll('[role="menu"]:not([data-test-panel]):not([data-test-foreign])')
+            .forEach((m) => m.remove());
         const menu = document.createElement('div');
         menu.setAttribute('role', 'menu');
         menu.getBoundingClientRect = () => visibleRect(100);
         for (const name of labels) {
             const item = document.createElement('div');
             item.setAttribute('role', role);
-            item.setAttribute('title', name);
+            if (!opts.noTitles) item.setAttribute('title', name);
             item.textContent = name;
             item.getBoundingClientRect = () => visibleRect(120);
             const ticked = fx.rows.filter((r, i) => fx.boxes[i].getAttribute('aria-checked') === 'true');
@@ -148,8 +158,10 @@ function buildGmail(
             }
         });
         document.body.appendChild(menu);
+        opts.onOpen?.(menu);
     };
-    const menuOpen = (): boolean => !!document.querySelector('[role="menu"]:not([data-test-panel])');
+    const menuOpen = (): boolean =>
+        !!document.querySelector('[role="menu"]:not([data-test-panel]):not([data-test-foreign])');
 
     // Gmail's list toolbar, where the action buttons live.
     const toolbar = document.createElement('div');
@@ -167,7 +179,9 @@ function buildGmail(
             // Pressed again while its menu is open, the button closes it.
             if (menuOpen()) {
                 if (!opts.ignoresToggle && !opts.neverCloses) {
-                    document.querySelectorAll('[role="menu"]:not([data-test-panel])').forEach((m) => m.remove());
+                    document
+                        .querySelectorAll('[role="menu"]:not([data-test-panel]):not([data-test-foreign])')
+                        .forEach((m) => m.remove());
                 }
                 return;
             }
@@ -235,10 +249,10 @@ describe('modeForView', () => {
     });
 });
 
-describe('applyLabelThroughGmail', () => {
+describe('applyDrop', () => {
     test('labels an unselected conversation, then leaves it unselected as it was', async () => {
         const fx = buildGmail(['Bills/Finance', 'Work']);
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Bills/Finance', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Bills/Finance', 'label'));
         expect(ok).toBe(true);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Bills/Finance']);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
@@ -247,14 +261,14 @@ describe('applyLabelThroughGmail', () => {
 
     test('moves through "Move to" from the inbox', async () => {
         const fx = buildGmail(['Work']);
-        await applyLabelThroughGmail(subjectOf(fx, 1, false, 0), 'Work', 'move');
+        isApplied(await applyDrop(subjectOf(fx, 1, false, 0), 'Work', 'move'));
         expect(fx.menuClicks).toEqual(['menuitem:Work']);
     });
 
     test('a selected conversation keeps its selection', async () => {
         const fx = buildGmail(['Work']);
         fx.boxes[0].click();
-        await applyLabelThroughGmail(subjectOf(fx, 0, true, 0), 'Work', 'label');
+        isApplied(await applyDrop(subjectOf(fx, 0, true, 0), 'Work', 'label'));
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('true');
     });
@@ -262,7 +276,7 @@ describe('applyLabelThroughGmail', () => {
     test('does nothing when another conversation is selected and the dragged one is not', async () => {
         const fx = buildGmail(['Work']);
         fx.boxes[1].click();
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 1), 'Work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 1), 'Work', 'label'));
         expect(ok).toBe(false);
         expect(fx.menuClicks).toEqual([]);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
@@ -272,7 +286,7 @@ describe('applyLabelThroughGmail', () => {
     test('a label the conversation already has is left alone', async () => {
         const fx = buildGmail(['Work']);
         fx.labelsOnRow.get(fx.rows[0])!.push('Work');
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label'));
         expect(ok).toBe(true);
         expect(fx.menuClicks).toEqual([]);
         expect(document.querySelector('[role="menu"]')).toBeNull();
@@ -280,7 +294,7 @@ describe('applyLabelThroughGmail', () => {
 
     test('never guesses between two labels Gmail shows under the same name', async () => {
         const fx = buildGmail(['Work', 'Work']);
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label'));
         expect(ok).toBe(false);
         expect(fx.menuClicks).toEqual([]);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
@@ -289,7 +303,7 @@ describe('applyLabelThroughGmail', () => {
 
     test('a label missing from the menu changes nothing and is not blamed on Gmail', async () => {
         const fx = buildGmail(['Other']);
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Work', 'move');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'move'));
         expect(ok).toBe(false);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
         expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active');
@@ -297,7 +311,7 @@ describe('applyLabelThroughGmail', () => {
 
     test('finding the button only by its English name is recorded as degraded', async () => {
         const fx = buildGmail(['Work'], { jslog: false });
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label'));
         expect(ok).toBe(true);
         expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'degraded', 'fallback-button');
     });
@@ -305,7 +319,7 @@ describe('applyLabelThroughGmail', () => {
     test('no button at all: the selection is put back and the reason recorded', async () => {
         const fx = buildGmail(['Work']);
         document.querySelectorAll('[role="button"]').forEach((b) => b.remove());
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0, false, 0), 'Work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label'));
         expect(ok).toBe(false);
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
         expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-menu');
@@ -315,7 +329,7 @@ describe('applyLabelThroughGmail', () => {
 describe('the 1.10.0 audit', () => {
     test('a label tab typed in another case still reaches the label', async () => {
         const fx = buildGmail(['Work']);
-        const ok = await applyLabelThroughGmail(subjectOf(fx, 0), 'work', 'label');
+        const ok = isApplied(await applyDrop(subjectOf(fx, 0), 'work', 'label'));
         expect(ok).toBe(true);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
     });
@@ -324,7 +338,7 @@ describe('the 1.10.0 audit', () => {
         const fx = buildGmail(['Work']);
         const subject = subjectOf(fx, 0);
         fx.rows[0].remove();
-        expect(await applyLabelThroughGmail(subject, 'Work', 'label')).toBe(false);
+        expect(isApplied(await applyDrop(subject, 'Work', 'label'))).toBe(false);
         expect(fx.menuClicks).toEqual([]);
         expect(mockRecord).not.toHaveBeenCalled();
     });
@@ -333,7 +347,7 @@ describe('the 1.10.0 audit', () => {
         const fx = buildGmail(['Work']);
         const subject = subjectOf(fx, 0);
         fx.rows[0].querySelector('[data-legacy-thread-id]')!.setAttribute('data-legacy-thread-id', 'someone-else');
-        expect(await applyLabelThroughGmail(subject, 'Work', 'label')).toBe(false);
+        expect(isApplied(await applyDrop(subject, 'Work', 'label'))).toBe(false);
         expect(fx.menuClicks).toEqual([]);
     });
 
@@ -341,7 +355,7 @@ describe('the 1.10.0 audit', () => {
         const fx = buildGmail(['Work']);
         const subject = subjectOf(fx, 0);
         window.location.hash = '#starred';
-        expect(await applyLabelThroughGmail(subject, 'Work', 'label')).toBe(false);
+        expect(isApplied(await applyDrop(subject, 'Work', 'label'))).toBe(false);
     });
 
     test('two visible "Labels" buttons are ambiguous, so neither is pressed', async () => {
@@ -350,7 +364,7 @@ describe('the 1.10.0 audit', () => {
         const twin = toolbar.querySelector('[jslog^="56747;"]')!.cloneNode(true) as HTMLElement;
         twin.getBoundingClientRect = () => visibleRect(60);
         toolbar.appendChild(twin);
-        expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(false);
+        expect(isApplied(await applyDrop(subjectOf(fx, 0), 'Work', 'label'))).toBe(false);
         expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-menu');
     });
 
@@ -358,7 +372,7 @@ describe('the 1.10.0 audit', () => {
         const fx = buildGmail(['Work']);
         const toolbar = document.querySelector('.G-atb')!;
         document.body.append(...Array.from(toolbar.children));
-        expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(false);
+        expect(isApplied(await applyDrop(subjectOf(fx, 0), 'Work', 'label'))).toBe(false);
         expect(fx.menuClicks).toEqual([]);
     });
 });
@@ -382,7 +396,7 @@ describe('Quick settings open beside the menu', () => {
     test('a label drop still lands', async () => {
         const fx = buildGmail(['Work']);
         openQuickSettings();
-        expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(true);
+        expect(isApplied(await applyDrop(subjectOf(fx, 0), 'Work', 'label'))).toBe(true);
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active', undefined);
     });
@@ -390,7 +404,7 @@ describe('Quick settings open beside the menu', () => {
     test('a move from the inbox still lands', async () => {
         const fx = buildGmail(['Work']);
         openQuickSettings();
-        expect(await applyLabelThroughGmail(subjectOf(fx, 1, false, 0), 'Work', 'move')).toBe(true);
+        expect(isApplied(await applyDrop(subjectOf(fx, 1, false, 0), 'Work', 'move'))).toBe(true);
         expect(fx.menuClicks).toEqual(['menuitem:Work']);
     });
 });
@@ -567,6 +581,60 @@ describe('the drag itself', () => {
         expect(mockRecordSuccess).not.toHaveBeenCalled();
     });
 
+    test("the extension's own presses on Gmail do not cancel a drag the user has already started", async () => {
+        const fx = buildGmail(['Work', 'Home'], { rows: 2 });
+        addTab('Work');
+        addTab('Home');
+        stop = installDropToTab();
+        setGmailCursor(true);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        mouse('mouseup', 50, 60, window, 0);
+        // While the first drop is being applied, the user picks up the second conversation.
+        await new Promise((r) => setTimeout(r, 320));
+        mouse('mousedown', 300, 240, fx.rows[1].querySelector('span')!);
+        mouse('mousemove', 170, 60);
+        await new Promise((r) => setTimeout(r, 700));
+        mouse('mousemove', 171, 60);
+        mouse('mouseup', 171, 60, window, 0);
+        await new Promise((r) => setTimeout(r, 3500));
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['Home']);
+    });
+
+    test('three quick drops are all applied, in order', async () => {
+        const fx = buildGmail(['Work', 'Home', 'Bills'], { rows: 3 });
+        addTab('Work');
+        addTab('Home');
+        addTab('Bills');
+        stop = installDropToTab();
+        setGmailCursor(true);
+        const xs = [50, 170, 290];
+        for (let i = 0; i < 3; i++) {
+            mouse('mousedown', 300, 210 + i * 30, fx.rows[i].querySelector('span')!);
+            mouse('mousemove', xs[i], 60);
+            mouse('mouseup', xs[i], 60, window, 0);
+        }
+        await new Promise((r) => setTimeout(r, 6000));
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['Home']);
+        expect(fx.labelsOnRow.get(fx.rows[2])).toEqual(['Bills']);
+    }, 10000);
+
+    test('standing down mid-drop: no notice afterwards, and a waiting drop never starts', async () => {
+        const fx = buildGmail(['Work'], { rows: 1 });
+        addTab('Work');
+        stop = installDropToTab();
+        setGmailCursor(true);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        mouse('mouseup', 50, 60, window, 0);
+        stop();
+        await new Promise((r) => setTimeout(r, 1500));
+        expect(fx.menuClicks).toEqual([]);
+        expect(document.getElementById('glt-drop-toast')).toBeNull();
+    });
+
     test('teardown removes the listeners', async () => {
         const fx = buildGmail(['Work']);
         const tab = addTab('Work');
@@ -649,7 +717,7 @@ describe('a drop that ends without the menu showing (1.11.0)', () => {
         expect(document.documentElement.classList.contains(DROPPING_CLASS)).toBe(false);
     });
 
-    test("the menu is hidden without touching the opacity Gmail animates to close it", () => {
+    test('the menu is hidden without touching the opacity Gmail animates to close it', () => {
         // Pinning opacity stopped Gmail's closing transition, and the menu came
         // back open and dead (measured 2026-12-04).
         const css = fs.readFileSync(path.join(__dirname, '../src/ui/toolbar.css'), 'utf8');
@@ -667,9 +735,48 @@ describe('a drop that ends without the menu showing (1.11.0)', () => {
         expect(document.documentElement.classList.contains(DROPPING_CLASS)).toBe(false);
     });
 
-    test('the boolean wrapper counts "already" as carrying the label', async () => {
+    test('isApplied counts "already" as carrying the label', async () => {
         const fx = buildGmail(['Work']);
         fx.labelsOnRow.get(fx.rows[0])!.push('Work');
-        expect(await applyLabelThroughGmail(subjectOf(fx, 0), 'Work', 'label')).toBe(true);
+        expect(isApplied(await applyDrop(subjectOf(fx, 0), 'Work', 'label'))).toBe(true);
+    });
+});
+
+describe('the 1.11.0 audit', () => {
+    test('a menu that closes while it settles: nothing changes, the selection is put back, the reason recorded', async () => {
+        const fx = buildGmail(['Work'], { onOpen: (menu) => setTimeout(() => menu.remove(), 20) });
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('failed');
+        expect(fx.menuClicks).toEqual([]);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'menu-closed');
+    });
+
+    test('a menu whose items carry no names is Gmail changing, not a missing label', async () => {
+        const fx = buildGmail(['Work'], { noTitles: true });
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('failed');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-items');
+        expect(document.querySelector('[role="menu"]:not([data-test-panel])')).toBeNull();
+    });
+
+    test("another extension's menu, open before the press, is never taken for Gmail's", async () => {
+        const fx = buildGmail(['Work']);
+        const foreign = document.createElement('div');
+        foreign.setAttribute('role', 'menu');
+        foreign.setAttribute('data-test-foreign', '');
+        foreign.getBoundingClientRect = () => visibleRect(300);
+        const item = document.createElement('div');
+        item.setAttribute('role', 'menuitem');
+        item.setAttribute('title', 'Something else');
+        item.getBoundingClientRect = () => visibleRect(310);
+        foreign.appendChild(item);
+        document.body.appendChild(foreign);
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('labelled');
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+    });
+
+    test('the hidden menu is not clickable either', () => {
+        const css = fs.readFileSync(path.join(__dirname, '../src/ui/toolbar.css'), 'utf8');
+        const rule = css.match(/html\.glt-dropping[^{]*\{([^}]*)\}/)!;
+        expect(rule[1]).toMatch(/pointer-events:\s*none/);
     });
 });
