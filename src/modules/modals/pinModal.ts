@@ -11,6 +11,7 @@ import { getUserEmail, setAppSettings } from '../state';
 import { getRenderCallback } from './index';
 import { guardModalAction } from './contextNotice';
 import { makeDialog } from './dialogA11y';
+import { recordSuccess } from '../ratingNudge';
 import { decodeGmailHashSegment, hashTabTarget, viewOfHash } from '../../utils/gmailHash';
 
 export function showPinModal(): void {
@@ -86,6 +87,11 @@ export function showPinModal(): void {
     document.body.appendChild(modal);
 
     const onKeyDown = (e: KeyboardEvent) => {
+        // Removed by a copy of the extension that stood down (an update): stop listening.
+        if (!modal.isConnected) {
+            document.removeEventListener('keydown', onKeyDown);
+            return;
+        }
         if (e.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKeyDown);
@@ -115,6 +121,7 @@ export function showPinModal(): void {
         guardModalAction(
             async () => {
                 await addTab(getUserEmail()!, title, currentHash, 'hash');
+                void recordSuccess();
                 close();
                 setAppSettings(await getSettings(getUserEmail()!));
                 getRenderCallback()();

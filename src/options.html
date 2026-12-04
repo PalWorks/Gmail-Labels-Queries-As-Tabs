@@ -263,7 +263,7 @@
                 </div>
                 <div class="card hidden" id="rule-templates-card">
                     <h3>Starter templates</h3>
-                    <p class="muted">One click sets up a common cleanup: creates the label tab (if missing) and an
+                    <p class="muted">One click sets up a common cleanup: creates the tab (if missing) and an
                         enabled rule. Rename or tweak afterward.</p>
                     <div id="rule-templates-grid" class="rule-templates-grid"></div>
                 </div>
@@ -278,6 +278,16 @@
                             placeholder="https://docs.google.com/spreadsheets/d/...">
                     </div>
                     <button type="button" id="generate-script-btn" class="btn-primary full-width">Generate and copy script</button>
+                    <div class="script-next" id="script-next" role="status" hidden>
+                        <p><strong>Copied.</strong> Next: in a new Apps Script project, select what is already there
+                            (<kbd>Ctrl+A</kbd>), paste over it (<kbd>Ctrl+V</kbd>), save (<kbd>Ctrl+S</kbd>), then press
+                            <strong>Run</strong> and allow access. That is all.</p>
+                        <p class="script-next-account">Open Apps Script in the same Google account:
+                            <strong id="script-next-account"></strong>. If it opens in another, switch account from the
+                            picture at its top right first.</p>
+                        <a href="https://script.new" target="_blank" rel="noopener"
+                            class="btn-secondary full-width script-next-open">Open a new Apps Script project ↗</a>
+                    </div>
                     <a href="#guide" class="link-subtle" id="view-guide-link" style="text-align:center;">📖 View Setup
                         Guide →</a>
                 </div>
@@ -287,7 +297,7 @@
             <section class="section hidden" id="section-guide" data-section="guide">
                 <div class="section-header">
                     <h1>📖 User guide</h1>
-                    <p class="section-subtitle">How to set up email automation in 6 simple steps.</p>
+                    <p class="section-subtitle">How to set up email automation in five steps, about two minutes.</p>
                 </div>
                 <div class="card guide-card">
                     <ol class="guide-steps">
@@ -302,26 +312,29 @@
                                 clipboard.</p>
                         </li>
                         <li>
-                            <strong>Open Google Apps Script</strong>
-                            <p><a href="https://script.google.com" target="_blank" rel="noopener" class="btn-link">Open
-                                    script.google.com ↗</a></p>
+                            <strong>Open a new Apps Script project</strong>
+                            <p><a href="https://script.new" target="_blank" rel="noopener" class="btn-link">Open a new
+                                    Apps Script project ↗</a> It opens in your own Google account.</p>
                         </li>
                         <li>
-                            <strong>Create a new project and paste</strong>
-                            <p>Click <strong>"New Project"</strong>, select all existing code (<kbd>Ctrl+A</kbd>), paste
-                                your code (<kbd>Ctrl+V</kbd>), and save (<kbd>Ctrl+S</kbd>).</p>
+                            <strong>Paste and save</strong>
+                            <p>Select the code that is already there (<kbd>Ctrl+A</kbd>), paste yours
+                                (<kbd>Ctrl+V</kbd>), and save (<kbd>Ctrl+S</kbd>).</p>
                         </li>
                         <li>
-                            <strong>Set up a daily trigger</strong>
-                            <p>Click the <strong>⏰ Triggers</strong> icon in the sidebar → "Add Trigger" → choose
-                                <code>autoCleanup</code>, <code>Time-driven</code>, <code>Day timer</code> → Save.
-                            </p>
-                        </li>
-                        <li>
-                            <strong>Authorize when prompted</strong>
-                            <p>Click "Advanced" → "Go to autoCleanup (unsafe)" → "Allow". This lets the script manage
-                                <em>your</em> Gmail under <em>your</em> account.
-                            </p>
+                            <strong>Press Run, then allow access</strong>
+                            <p>Press <strong>Run</strong> at the top. <code>installDailyCleanup</code> is already
+                                selected: it schedules the cleanup for once a day and cleans nothing yet. Google then
+                                asks for access:</p>
+                            <ol class="guide-substeps">
+                                <li>Click <strong>Review permissions</strong>, then choose your Google account.</li>
+                                <li>Google warns that it <em>hasn&rsquo;t verified this app</em>. That is expected:
+                                    the app is the script you just pasted, in your own account, and nobody else
+                                    reviews it. If the warning is a whole page, click <strong>Advanced</strong>, then
+                                    <strong>Go to Untitled project (unsafe)</strong> (or your project&rsquo;s name).</li>
+                                <li>Click <strong>Allow</strong> (or <strong>Continue</strong>). The log at the bottom
+                                    says <em>Done</em>.</li>
+                            </ol>
                         </li>
                     </ol>
                 </div>
@@ -329,7 +342,7 @@
                     <h3>Frequently asked questions</h3>
                     <div class="faq-item">
                         <strong>How often does it run?</strong>
-                        <p>Based on your trigger. We recommend daily (e.g., 1am to 2am).</p>
+                        <p>Once a day, between 3 and 4 am in your Apps Script project&rsquo;s time zone.</p>
                     </div>
                     <div class="faq-item">
                         <strong>Is it safe?</strong>
@@ -338,14 +351,14 @@
                     </div>
                     <div class="faq-item">
                         <strong>How do I stop it?</strong>
-                        <p>Open <a href="https://script.google.com" target="_blank"
-                                rel="noopener">script.google.com</a>, go to <strong>Triggers</strong>, and delete the
-                            trigger.</p>
+                        <p>Open your project at <a href="https://script.google.com" target="_blank"
+                                rel="noopener">script.google.com</a>, choose <code>removeDailyCleanup</code> in the list
+                            next to <strong>Run</strong>, and press <strong>Run</strong>.</p>
                     </div>
                     <div class="faq-item">
                         <strong>What if I change a rule?</strong>
-                        <p>Update your rules here → click "Generate and copy script" again → paste over the old script in
-                            Apps Script → Save. Takes 15 seconds.</p>
+                        <p>Update your rules here, click "Generate and copy script" again, paste over the old script in
+                            Apps Script, and save. The daily run uses the new code; there is no need to press Run again.</p>
                     </div>
                 </div>
             </section>
@@ -366,13 +379,15 @@
                         and, unless you untick the diagnostics box, the extension version, your browser build and how
                         many tabs, rules and accounts you have. Never your labels, tab names, contacts or mail.</p>
                     <p>Feedback travels through our own relay, which runs on Cloudflare at
-                        <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay hands your message to the
-                        email service Resend, which delivers it to <code>support@palworks.ai</code>. The relay does not
-                        keep your message. It stores two things: a short-lived counter that limits how often one
-                        network can send, kept under a hashed form of the network address rather than the address
-                        itself, and a tally of delivered messages (which product, which category and when, never
-                        the message, your address or anything about you) kept for up to 400 days. Resend and our
-                        support inbox hold the delivered email like any other email.</p>
+                        <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay posts your message to our
+                        team&rsquo;s Google Chat space, or, if Chat cannot be reached, hands it to the email service
+                        Resend, which delivers it to <code>support@palworks.ai</code>. The relay keeps your message,
+                        with the reply address and diagnostics you sent but never your network address, in a
+                        database on Cloudflare for one year so we can plan fixes, then deletes it. It also keeps a
+                        short-lived counter that limits how often one network can send, under a hashed form of the
+                        network address rather than the address itself, and a tally of messages (which product,
+                        which category and when) kept for up to 400 days. Google Chat, Resend and our support inbox
+                        hold what they deliver like any other message.</p>
                 </div>
                 <div class="card">
                     <h3>Website Icons, Only If You Ask</h3>
@@ -484,10 +499,11 @@
 
                         <p class="feedback-footnote">Prefer email? Write to <a
                                 href="mailto:support@palworks.ai">support@palworks.ai</a>. The form sends your message
-                            through our relay on Cloudflare to the email service Resend, which delivers it to that
-                            inbox. The relay keeps a short-lived rate-limit counter for your network, stored
-                            under a hashed network address, and a tally of delivered messages by category and date,
-                            never your message.</p>
+                            through our relay on Cloudflare to our team's Google Chat space, or by email through
+                            the email service Resend if Chat cannot be reached. The relay keeps your message, without
+                            your network address, for one year so we can plan fixes, then deletes it. It also keeps
+                            a short-lived rate-limit counter for your network, stored under a hashed network
+                            address, and a tally of messages by category and date.</p>
                     </div>
 
                     <div class="card contact-rating-card">

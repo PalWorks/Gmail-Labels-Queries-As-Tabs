@@ -1327,3 +1327,87 @@ body.force-dark {
     cursor: pointer;
 }
 
+
+/* ==========================================================================
+   Drop on a tab (ADR-037, ADR-043)
+
+   While a drop drives Gmail's "Label as" or "Move to" menu, the menu is not
+   shown: the user dropped on a tab and sees the result, never the menu. Only
+   menus holding menu items are hidden, so Gmail's Quick settings panel, which
+   also calls itself a menu, is left alone. dropToTab.ts removes the class in
+   a finally block, whatever happened.
+
+   Hidden with filter, never with the opacity property. Gmail closes a menu by
+   fading its opacity (transition: opacity 0.218s) and only sets display:
+   none on transitionend. Pinning opacity at 0 stops that transition, so the
+   end never comes and the menu reappears, open and dead, when the class goes
+   (measured 2026-12-04). filter: opacity(0) hides it without touching the
+   property Gmail animates.
+
+   Then a short notice at the bottom right, clear of Gmail's own confirmation
+   at the bottom left: green when the drop labelled or moved mail, grey when
+   nothing changed. Both hold white text at 4.5:1 (test/contrast.test.ts).
+   ========================================================================== */
+
+html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']) {
+    filter: opacity(0) !important;
+    /* Invisible must also mean untouchable: a click meant for the tab bar
+       under it would otherwise choose whichever label sits there. A real
+       click then lands outside the menu, which closes it, and the drop says
+       so (menu-closed). */
+    pointer-events: none !important;
+}
+
+:root {
+    --glt-toast-text: #fff;
+    --glt-toast-ok: #137333;
+    --glt-toast-info: #3c4043;
+}
+
+.glt-drop-toast {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 2147483000;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    box-sizing: border-box;
+    max-width: min(360px, calc(100vw - 48px));
+    padding: 12px 16px;
+    border-radius: 8px;
+    color: var(--glt-toast-text);
+    font: 500 14px/20px 'Google Sans', Roboto, Arial, sans-serif;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(24px);
+    transition:
+        opacity 0.4s ease,
+        transform 0.25s ease-out;
+}
+
+.glt-drop-toast-ok {
+    background: var(--glt-toast-ok);
+}
+
+.glt-drop-toast-info {
+    background: var(--glt-toast-info);
+    font-weight: 400;
+}
+
+.glt-drop-toast.glt-drop-toast-in {
+    opacity: 1;
+    transform: none;
+}
+
+.glt-drop-toast-mark {
+    font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .glt-drop-toast {
+        transform: none;
+        transition: opacity 0.2s linear;
+    }
+}

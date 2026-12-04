@@ -1,5 +1,10 @@
 # Roadmap: Gmail Labels & Queries as Tabs
 
+> **Historical (v1.0 planning, February 2026).** Kept for the record; it no longer describes the
+> repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the next
+> release's plan: [PLAN-1.12-shortcuts-and-starter-tabs.md](PLAN-1.12-shortcuts-and-starter-tabs.md).
+
+
 ## Overview
 
 This roadmap addresses the 30 actionable items identified in the production audit (AUDIT.md). The project is a brownfield Chrome extension with a working v1.0 that needs hardening before further feature development. Work is structured as three phases: fix critical bugs first (safety), then clean up code quality (hygeine), then decompose the monolith (architecture). Each phase delivers independently verifiable improvements.
@@ -17,11 +22,11 @@ This roadmap addresses the 30 actionable items identified in the production audi
 ## Phase Details
 
 ### Phase 1: Critical Fixes & Safety
-**Goal**: The extension is safe from data loss, XSS, and race conditions — all critical defects resolved
+**Goal**: The extension is safe from data loss, XSS, and race conditions: all critical defects resolved
 **Depends on**: Nothing (first phase)
 **Requirements**: QUAL-01, QUAL-02, QUAL-03, PERF-01, PERF-02, ARCH-02, ARCH-03, ARCH-04, ARCH-06, ARCH-07, CODE-06
 **Success Criteria** (what must be TRUE):
-  1. `migrateLegacySettingsIfNeeded()` awaits inner callback — legacy users' data survives upgrade
+  1. `migrateLegacySettingsIfNeeded()` awaits inner callback: legacy users' data survives upgrade
   2. All user-controlled strings in modals use `textContent` or `createElement`, never raw `innerHTML`
   3. `finalizeInit()` can never be called twice regardless of DOM/SDK detection timing
   4. MutationObserver fires ≤10 callbacks/second under normal Gmail usage
@@ -50,7 +55,7 @@ Plans:
 - [ ] 02-03: Remove @ts-ignore with type augmentation + fix CSS duplication + clean up legacy types
 
 ### Phase 3: Architecture & Decomposition
-**Goal**: content.ts is decomposed into focused modules — each responsibility is isolated and testable
+**Goal**: content.ts is decomposed into focused modules: each responsibility is isolated and testable
 **Depends on**: Phase 2
 **Requirements**: ARCH-01, CODE-04
 **Success Criteria** (what must be TRUE):

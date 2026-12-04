@@ -50,7 +50,7 @@ interface LegacyTabLabel {
 
 export type Theme = 'system' | 'light' | 'dark';
 
-export type SenderIconsMailbox = 'initial' | 'provider';
+type SenderIconsMailbox = 'initial' | 'provider';
 
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
@@ -451,7 +451,7 @@ export function applyOp(current: Settings, op: SettingsOp): Settings {
 /** Message action the service worker answers with a serialized mutation. */
 export const MUTATE_SETTINGS_ACTION = 'MUTATE_SETTINGS';
 
-export interface MutateSettingsMessage {
+interface MutateSettingsMessage {
     action: typeof MUTATE_SETTINGS_ACTION;
     accountId: string;
     op: SettingsOp;
@@ -600,7 +600,7 @@ export const QUOTA_WRITE_FAILURE_MESSAGE =
  * every account on this browser profile) is full, rather than one account.
  * Removing tabs from the current account may not be enough (1.10.0 audit).
  */
-export const TOTAL_QUOTA_WRITE_FAILURE_MESSAGE =
+const TOTAL_QUOTA_WRITE_FAILURE_MESSAGE =
     'Settings are full: Chrome sync is out of room across all your Gmail accounts. Remove tabs or rules, or remove an account you no longer use from Settings.';
 
 /** The sentence shown for any other failed write. */

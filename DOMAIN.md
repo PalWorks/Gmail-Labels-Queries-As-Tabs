@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## The problem it solves
 
@@ -39,7 +39,12 @@ away, and it can automate routine cleanup of those labels.
   the sole way to tell tabs apart.
 - **Rating ask.** One line at the end of the tab bar, after a week and 30 tab clicks on a
   device, asking for a rating on the Chrome Web Store. "Not now" waits 30 days, at most three
-  times; "Rate it" and "Don't ask again" end it. See ADR-032.
+  times; "Rate it" and "Don't ask again" end it. See ADR-032. Separately, once: at the third
+  **successful moment** (a drop that labelled or moved mail, or a tab added from inside Gmail),
+  outside those three showings (ADR-042).
+- **Drop notice.** The short notice at the bottom right after a drop on a tab: green "Added
+  to", "Moved to" or "Already in", or grey with the reason nothing changed. Gmail's own
+  confirmation, with its Undo, appears as well (ADR-043).
 - **Drop on a tab.** Dragging conversations from Gmail's list onto a label tab gives them
   that label, through Gmail's own "Move to" menu from the inbox itself and its "Labels" menu
   everywhere else. Only tabs for user labels take a drop. See ADR-037.
@@ -47,7 +52,13 @@ away, and it can automate routine cleanup of those labels.
   on a tab, sender icons), stored on the device and shown on the options page, so a user on
   a Gmail build the canary never sees can tell us what broke. See ADR-023 and ADR-038.
 - **Rule.** A per-tab automation instruction that becomes Google Apps Script. It targets
-  a tab's label and applies an action to messages older than a threshold.
+  a tab's label (or one of Gmail's inbox categories) and applies an action to messages older
+  than a threshold. A move with no target label, or onto the tab's own label, does not run,
+  and Settings says why.
+- **Daily cleanup trigger.** What `installDailyCleanup`, the generated script's first
+  function, creates when the user presses Run once: `autoCleanup` every day between 3 and 4 am
+  in the project's time zone, replacing any earlier one, never a second. `removeDailyCleanup`
+  stops it (ADR-041).
 - **Rule action.** One of `trash`, `archive`, `markRead`, `moveToLabel`. `moveToLabel`
   additionally carries a `targetLabel`.
 - **Sender chip.** The optional mark at the start of an inbox row naming the organisation
@@ -73,8 +84,10 @@ away, and it can automate routine cleanup of those labels.
    each rule stops at 200 threads per run, and every thread is re-checked for the exact
    label name before it is touched.
 3. **Automation runs under the user's own account.** The extension generates a script the
-   user pastes into their own Google Apps Script project and authorizes themselves. The
-   extension holds no OAuth tokens and has no server-side access to anyone's Gmail.
+   user pastes into their own Google Apps Script project and authorizes themselves; pressing
+   Run once schedules it (ADR-041), and it refuses to schedule or run as any account but the
+   one it was generated for. The extension holds no OAuth tokens and has no server-side access
+   to anyone's Gmail.
 4. **A badge shows the number Gmail shows (ADR-030).** The source depends on where Gmail
    shows the view:
    1. A view with a row in Gmail's left sidebar takes that row's count, digit for digit, and
@@ -114,6 +127,8 @@ away, and it can automate routine cleanup of those labels.
 9. **Nothing about a message leaves the browser unless the user asked for website icons.**
    Sender chips are drawn from what is already on the page. The one request, a website
    icon, is behind a second switch, and sends the organisation domain and nothing else.
+   (Feedback the user writes and sends is the user's own words, not a message's content;
+   see ADR-012 and ADR-040.)
 10. **A settings change is described, not performed.** Every surface that can edit settings
    sends a `SettingsOp` to the service worker, which applies them one at a time per
    account. Nothing reads settings, edits the object and saves it back; that is what used

@@ -177,8 +177,39 @@ describe('generateAppsScript', () => {
         expect(script).toContain('Logger.log');
         // Must reference GmailApp
         expect(script).toContain('GmailApp.search');
-        // Must include setup instructions
-        expect(script).toContain('Setup Instructions');
+        // Its setup notes match the self-scheduling script (1.11.0 audit): no hand-made trigger.
+        expect(script).toContain('── Setup');
+        expect(script).toContain('Do not add a\n *    trigger by hand');
+        expect(script).not.toMatch(/Add Trigger|Time of day|Delete the trigger/);
+        expect(script).toContain('To stop: choose removeDailyCleanup');
+    });
+
+    test('the account check ignores the case of the address', () => {
+        const script = generateAppsScript(TABS, [makeRule({ tabId: 'tab-1', action: 'trash' })], 'Test@Gmail.com');
+        expect(script.match(/String\(currentUser\)\.toLowerCase\(\) !== EXPECTED_USER\.toLowerCase\(\)/g)).toHaveLength(
+            2
+        );
+        expect(script).not.toMatch(/currentUser !== EXPECTED_USER/);
+    });
+
+    test('a rule with an unknown action, or a move with no target or onto its own label, is left out', () => {
+        const rules: Rule[] = [
+            makeRule({ tabId: 'tab-1', action: 'explode' as never }),
+            makeRule({ tabId: 'tab-1', action: 'moveToLabel', targetLabel: '  ' }),
+            makeRule({ tabId: 'tab-1', action: 'moveToLabel', targetLabel: TABS.find((t) => t.id === 'tab-1')!.value }),
+        ];
+        const script = generateAppsScript(TABS, rules, 'test@gmail.com');
+        expect(script).toMatch(/var RULES = \[\s*\]/);
+    });
+
+    test('an age out of range is clamped before it reaches the script', () => {
+        const script = generateAppsScript(
+            TABS,
+            [makeRule({ tabId: 'tab-1', action: 'trash', daysOld: '7); evil(' as never })],
+            'test@gmail.com'
+        );
+        expect(script).not.toContain('evil');
+        expect(script).toMatch(/daysOld: \d+/);
     });
 
     test('includes generation date in header', () => {

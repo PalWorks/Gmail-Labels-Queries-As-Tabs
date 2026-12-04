@@ -6,7 +6,108 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+## [1.11.0] - not yet released
+
+_Updated 2026-12-04T17:39:15+00:00._
+
+### Added
+
+- **A drop on a tab ends with a short green notice, and never with Gmail's menu on screen**
+  (owner's decision, 2026-12-04, after a user's screenshot of Gmail's "Label as" menu left
+  open). Gmail's menu is no longer shown while a drop drives it; when the drop has labelled or
+  moved the mail, "Added to Clients" (or "Moved to", or "Already in") slides in at the bottom
+  right and fades after about two seconds, beside Gmail's own confirmation with its Undo. When
+  nothing changed it says why in grey: other conversations ticked, the list redrawn, a label
+  renamed or named twice, or Gmail not answering. ADR-043.
+
+- **A rating ask at the third successful moment** (owner's decision, 2026-12-04). Once, when
+  someone has had three successes (a drop on a tab that labelled mail, or a tab added from
+  inside Gmail with "Show as Tabs" or "Save current view as tab"), the bar asks whether they
+  would like to rate the extension. It sits outside the regular ask's three showings: its "Not
+  now" ends only this ask and puts the regular one away for 30 days without counting, and it
+  never appears within a week of a "Not now" on the regular ask. "Rate it" and "Don't ask
+  again" end both. ADR-042.
+
 ### Changed
+
+- **A new logo** (owner's choice, 2026-12-04, option C of three): a white envelope with tabs
+  along its top and an unread dot, on the same blue. A bolder version is used at 16 and 32
+  pixels, where the tabs would otherwise blur. Sources in `store-assets/logo/`; the store
+  screenshots, promo tiles and video cards are redrawn with it (`build.mjs --compose-only`
+  redraws them without a new capture). Before choosing it, the old icon's white centre, lost to
+  a background remover, was filled in again (2026-12-04T16:10:58+00:00).
+- **Cleanup rules start in three steps instead of five** (owner's decision, 2026-12-04, option
+  D). The generated script schedules itself: `installDailyCleanup` is its first function, so
+  pressing Run in the Apps Script editor sets the daily run (3 to 4 am in the project's time
+  zone) after checking the account; running it again replaces the schedule, and
+  `removeDailyCleanup` stops it. The guide opens a new project at script.new, walks through
+  Google's "hasn't verified this app" screen, and once the script is copied a panel puts the
+  next step in front of the user. No sign-in, no new permission, no cost. ADR-041.
+- **Feedback goes to Google Chat, and is kept for a year** (owner's decision, 2026-12-04). The
+  relay posts each message to the maintainer's Chat space, emails it through Resend only if
+  Chat does not answer, and keeps it in Cloudflare D1 with no IP address for 365 days for
+  release planning. Settings, SECURITY.md and README say so. The relay change is deployed when
+  1.11.0 is live, because 1.10.0's Settings page says the relay keeps no message. ADR-040.
+
+### Fixed
+
+- **Gmail's "Label as" menu could stay open, and stop responding, after a drop on a tab**
+  (reported by a user, 2026-12-04). Two causes, both measured in live Gmail. Gmail finishes
+  placing a menu a frame after opening it, and that late step put back a menu the drop had
+  already closed: the label was applied, then the menu reappeared. The drop now lets the menu
+  settle before choosing, and checks it stayed closed. And a menu closed without choosing
+  anything (the conversation already had the label, or the label was missing) was closed with
+  an Escape that Gmail ignores, because its search box has focus; it is now closed with Gmail's
+  own Labels button, or a click outside it. ADR-043.
+- **A strict pre-release audit, and its fixes** (2026-12-04T17:39:15+00:00).
+  - Drop on a tab: Gmail's hidden menu takes no clicks, so a click meant for the bar can never
+    choose a label under it; a menu that closes while it settles ends the drop cleanly and puts
+    the selection back (`menu-closed`); the extension's own presses no longer cancel a drag the
+    user has already started, nor count its own tick as the user's selection; up to five drops
+    wait their turn instead of one; a menu open before the press, ours or another extension's,
+    is never taken for Gmail's; a menu whose items carry no names is recorded as Gmail changing
+    (`no-items`) rather than a missing label; standing down cancels a drop under way. The notice
+    is announced by screen readers.
+  - Unread counts: a label named in a non-Latin script (Работа, 仕事) or with accents is matched
+    by its own letters; before, such names all reduced to nothing and could borrow another
+    view's count.
+  - The rating ask: its writes run one after another, so two successes at once both count;
+    after an answer, keyboard focus lands on the first tab; in a tab cut off by an update, an
+    answer says it could not be kept.
+  - The generated cleanup script: its closing notes still described the old hand-made
+    trigger, which could have set the cleanup up twice; they now match. The account check
+    ignores case. A rule with an unknown action, or a move with no target or onto its own
+    label, is left out, and Settings says why beside the rule; ages are clamped before they
+    reach the script. Run again, the script now says it replaced the earlier schedule instead
+    of logging "Stopped" before "Done" (seen in a real Apps Script project, 2026-12-04), and
+    the guide matches the consent screens Google shows today.
+  - Settings: Export includes a rule edit made a moment before; the panel after copying says
+    to select what is already in the new project and names the account Apps Script must be
+    open in; the feedback box cannot be typed into while it sends, so a success never wipes
+    new text; the account list notices one account replaced by another; focus stays put when
+    a rule's action changes; "All settings" brings an identical Settings tab forward instead
+    of opening another.
+  - The relay: Chat gets 4 seconds and email 5, inside the extension's 12, so a message that
+    arrives is never reported as a timeout; the daily ceiling is also counted in D1, which
+    stays right under a flood from many locations.
+  - Dialogs and listeners left behind by a copy of the extension that stood down are removed;
+    exports nothing imported are no longer exported; the welcome page shows the logo.
+- **The options guide's sub-steps** read at body size, and their bold words are not mistaken
+  for step titles.
+- **A flaky service worker test.** Each test loads a fresh copy of the worker, whose re-enable
+  check waits a second; on a slow run an earlier copy's check fired inside a later test. Each
+  copy's timers are now cleared when its test ends.
+
+### Store and media
+
+- The demo video is re-recorded from 1.11.0, with a drop-on-tab scene and the three-step
+  cleanup setup: https://youtu.be/D7nxxl-SSFU (public 2026-12-04). New scripts:
+  `studio-upload.mjs` uploads through YouTube Studio, and `build.mjs --compose-only` redraws
+  the store screenshots and tiles without a new capture.
+- The store description no longer links the source repository (owner's decision,
+  2026-12-04); the source stays public and the listing still says it is open source.
+
+## Relay change, 2026-11-29 (no extension release)
 
 - **The feedback worker counts delivered messages for the maintainer's ops dashboard** (2026-11-29T20:18:18+00:00). After a message is sent, it writes one key to the shared `palworks-feedback-log` KV namespace (binding `FEEDBACK_LOG`) naming the product (`gmail-tabs`), the category and the time; never the message, the reply address or the diagnostics. Best-effort, after the reply through `waitUntil`; keys expire after 400 days. Failed sends and honeypot hits are not counted. The extension is unchanged.
 
@@ -678,7 +779,7 @@ Store alongside it.
 - **The theme chooser followed your operating system instead of Gmail.** With a
   dark desktop and a light Gmail, picking "System" turned the onboarding tour
   dark over a light inbox. Gmail's theme is an account setting, so the desktop
-  says nothing about the inbox the tab bar has to blend into — the extension has
+  says nothing about the inbox the tab bar has to blend into, the extension has
   always resolved "System" from Gmail's own rendered theme, and the wizard added
   in 1.6.0 was the one place that asked the OS instead.
 - **The same mistake in three more places**, found by auditing rather than
@@ -735,7 +836,7 @@ does; this one shows them.
 
 - **A theme chosen before the wizard finished reading storage was silently
   reverted.** The initial read resolves while the wizard is already
-  interactive, and its result overwrote the user's choice a moment later — the
+  interactive, and its result overwrote the user's choice a moment later, the
   value saved, the wrong card pressed. Found by a test, not by a person.
 - **First-run onboarding no longer races the content script.** On install the
   worker cannot message an open Gmail tab, because that tab is running no
@@ -791,7 +892,7 @@ coming back. One small addition, in the modal people actually use.
   type-aware errors over `src/` found twenty-five more, in the service worker, the
   options page, the welcome page, the content script, the tab bar and two modals. The
   ones a user could hit:
-  - **Uninstall, in an orphaned tab, removed its own dialog and uninstalled nothing** —
+  - **Uninstall, in an orphaned tab, removed its own dialog and uninstalled nothing**:
     indistinguishable from an uninstall that worked. It now checks first, leaves the
     dialog up, and shows the same reload notice as the settings modal.
   - **Delete and reorder in the managed tab list reported nothing when the write
@@ -809,7 +910,7 @@ coming back. One small addition, in the modal people actually use.
 
   Fire-and-forget calls now say so at the call site through `catchChromeError` or
   `ignoreChromeError`. A guard asserts the lint rules stay enabled, type-aware, and set
-  to `error` rather than `warn` — `npm run lint` tolerates warnings, so a downgrade would
+  to `error` rather than `warn`: `npm run lint` tolerates warnings, so a downgrade would
   have retired the check without failing anything. See ADR-017.
 - **The help control in the modal footer was a `<div>`**, so it was unreachable by keyboard
   and announced as nothing: its icon is an `<svg>` with no text and its only description

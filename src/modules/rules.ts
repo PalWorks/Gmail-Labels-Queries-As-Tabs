@@ -10,7 +10,7 @@
  * clicks "Generate and copy script".
  */
 
-import { Tab, Rule } from '../utils/storage';
+import { Tab, Rule, RuleAction, clampDaysOld } from '../utils/storage';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 
 // ---------------------------------------------------------------------------
@@ -109,6 +109,9 @@ export function tabToRuleTarget(tab: Tab): RuleTarget | null {
 // Script Generation
 // ---------------------------------------------------------------------------
 
+/** The hour (in the script project's time zone) installDailyCleanup() schedules the daily run for. */
+export const DAILY_RUN_HOUR = 3;
+
 /**
  * Generates a complete, copy-pasteable Google Apps Script from user rules.
  *
@@ -118,6 +121,22 @@ export function tabToRuleTarget(tab: Tab): RuleTarget | null {
  * @param sheetUrl - Optional Google Sheet URL for activity logging
  * @returns Valid Apps Script source code as a string
  */
+const RULE_ACTIONS: readonly RuleAction[] = ['trash', 'archive', 'markRead', 'moveToLabel'];
+
+/**
+ * Why a rule cannot run, or null when it can. Shown beside the rule in
+ * Settings; generateAppsScript leaves such a rule out of the script.
+ */
+export function ruleProblem(rule: Rule, tab: Tab | undefined): string | null {
+    if (rule.action !== 'moveToLabel') return null;
+    const to = (rule.targetLabel ?? '').trim();
+    if (!to) return 'Choose the label to move to.';
+    const target = tab ? tabToRuleTarget(tab) : null;
+    if (target?.kind === 'label' && to.toLowerCase() === target.label.toLowerCase())
+        return 'Choose a different label: this is the tab’s own label.';
+    return null;
+}
+
 export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string, sheetUrl?: string): string {
     const enabledRules = rules.filter((r) => r.enabled);
 
@@ -130,7 +149,19 @@ export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string
             if (!tab) return null;
             const target = tabToRuleTarget(tab);
             if (!target) return null;
-            const base = { ...rule, tabTitle: tab.title, tabValue: tab.value };
+            // Only the four known actions and a sane age ever reach the script,
+            // whatever storage held (constraint 2: nothing unchecked is spliced in).
+            if (!RULE_ACTIONS.includes(rule.action)) return null;
+            const daysOld = clampDaysOld(rule.daysOld);
+            // A move needs somewhere to move to, and somewhere else: an empty
+            // target moves nothing, and the tab's own label as target would
+            // strip that label from every matching thread.
+            if (rule.action === 'moveToLabel') {
+                const to = (rule.targetLabel ?? '').trim();
+                if (!to) return null;
+                if (target.kind === 'label' && to.toLowerCase() === target.label.toLowerCase()) return null;
+            }
+            const base = { ...rule, daysOld, tabTitle: tab.title, tabValue: tab.value };
             return target.kind === 'label'
                 ? { ...base, gmailLabel: target.label }
                 : { ...base, gmailLabel: '', gmailCategory: target.category };
@@ -156,11 +187,54 @@ export function generateAppsScript(tabs: Tab[], rules: Rule[], accountId: string
  * Generated for: ${commentAccountId}
  *
  * This script automatically manages emails based on your configured rules.
- * Set up a daily time-driven trigger to run autoCleanup().
+ *
+ * TO START: press Run (▷) at the top. installDailyCleanup is the first
+ * function, so it is already selected. Allow access when Google asks, and
+ * autoCleanup() then runs once a day on its own. Nothing is cleaned until then.
+ * TO STOP: choose removeDailyCleanup in the list next to Run, and press Run.
  *
  * IMPORTANT: This script uses moveThreadsToTrash(): emails are recoverable
  * from Trash for 30 days. Nothing is permanently deleted.
  */
+
+// ── Start and stop ─────────────────────────────────────────────────
+// First in the file on purpose: the editor's Run button runs the first function.
+
+/**
+ * Schedules autoCleanup() once a day, between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am in this project's time
+ * zone. Safe to run again after pasting a new version: it replaces the
+ * schedule, it never adds a second one.
+ */
+function installDailyCleanup() {
+  var currentUser = Session.getActiveUser().getEmail();
+  if (String(currentUser).toLowerCase() !== EXPECTED_USER.toLowerCase()) {
+    Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Nothing was scheduled.');
+    return;
+  }
+  var replaced = deleteDailyRuns_();
+  ScriptApp.newTrigger('autoCleanup').timeBased().everyDays(1).atHour(${DAILY_RUN_HOUR}).create();
+  Logger.log((replaced ? 'Done, and the earlier schedule replaced. ' : 'Done. ') + 'autoCleanup() will run every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am (' + Session.getScriptTimeZone() + '). Nothing has been cleaned yet. To stop it, choose removeDailyCleanup and press Run.');
+}
+
+/** Stops the daily run. Your rules and this script stay; run installDailyCleanup to start again. */
+function removeDailyCleanup() {
+  var removed = deleteDailyRuns_();
+  Logger.log(removed ? 'Stopped: the daily run is off.' : 'There was no daily run to stop.');
+  return removed;
+}
+
+/** Deletes this project's autoCleanup triggers, quietly; how many. The trailing _ keeps it out of the Run list. */
+function deleteDailyRuns_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  var removed = 0;
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'autoCleanup') {
+      ScriptApp.deleteTrigger(triggers[i]);
+      removed++;
+    }
+  }
+  return removed;
+}
 
 // ── Configuration ──────────────────────────────────────────────────
 var EXPECTED_USER = '${escapedAccountId}';
@@ -249,7 +323,7 @@ function autoCleanup() {
   RUN_STARTED_AT = Date.now();
 
   var currentUser = Session.getActiveUser().getEmail();
-  if (currentUser !== EXPECTED_USER) {
+  if (String(currentUser).toLowerCase() !== EXPECTED_USER.toLowerCase()) {
     Logger.log('SAFETY: Script generated for ' + EXPECTED_USER + ' but running as ' + currentUser + '. Aborting.');
     return;
   }
@@ -329,20 +403,18 @@ function runRule(rule, results) {
 }
 ${sheetSection}
 /**
- * ── Setup Instructions ─────────────────────────────────────────────
+ * ── Setup ──────────────────────────────────────────────────────────
  *
- * 1. Save this script (Ctrl+S / Cmd+S)
- * 2. Click the clock icon (⏰ Triggers) in the left sidebar
- * 3. Click "+ Add Trigger"
- * 4. Configure:
- *    - Function: autoCleanup
- *    - Event source: Time-driven
- *    - Type: Day timer
- *    - Time of day: 1am to 2am (or your preference)
- * 5. Click "Save" and authorize when prompted
+ * 1. In a new Apps Script project, select everything already there
+ *    (Ctrl+A / Cmd+A), paste this script over it, and save (Ctrl+S / Cmd+S).
+ * 2. Press Run (▷). installDailyCleanup runs, asks for access once, and
+ *    schedules autoCleanup() every day between ${DAILY_RUN_HOUR} and ${DAILY_RUN_HOUR + 1} am. Do not add a
+ *    trigger by hand as well: that would run the cleanup twice a day.
+ * 3. After changing your rules, paste the new version over this one. The
+ *    schedule stays; press Run again only if you ran removeDailyCleanup.
  *
- * To test: Run autoCleanup() manually from the editor toolbar.
- * To stop: Delete the trigger from the Triggers panel.
+ * To clean up once now: choose autoCleanup in the list next to Run, press Run.
+ * To stop: choose removeDailyCleanup in the list next to Run, press Run.
  */
 `;
 }

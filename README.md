@@ -20,11 +20,11 @@
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde">Install from Chrome Web Store</a> · 
   <a href="https://palworks.github.io/Gmail-Labels-As-Tabs/">Website</a> · 
-  <a href="https://youtu.be/PtjGAnSIG5o">Demo video</a> · 
+  <a href="https://youtu.be/D7nxxl-SSFU">Demo video</a> · 
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Table of Contents
 
@@ -75,18 +75,18 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
-| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox itself) or "Labels" menu (everywhere else, category tabs included), so Gmail shows its own confirmation and Undo. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 |
+| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox itself) or "Labels" menu (everywhere else, category tabs included), so Gmail shows its own confirmation and Undo. Gmail's menu stays out of sight while this happens, and a green notice ("Added to Clients", "Moved to", "Already in") confirms it, or a grey one says why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 and ADR-043 |
 | **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed. See ADR-030 |
 | **Theme Support** | Light (default), Dark, and a System theme that follows **Gmail's own theme**, not the desktop's; browser-wide across all accounts. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
 | **Multi-Account** | Per-account tab configurations namespaced by email address. Settings opened from Gmail open on that Gmail account |
-| **Automation Rules** | Generate Google Apps Script code for automated email cleanup (trash, archive, mark read, move) |
+| **Automation Rules** | Generate Google Apps Script code for automated email cleanup (trash, archive, mark read, move). From 1.11.0 the script schedules itself: paste it into a new Apps Script project and press Run once; `removeDailyCleanup` stops it (ADR-041) |
 | **Export / Import** | Backup and restore configuration as schema-validated JSON |
 | **Cross-Device Sync** | Settings sync across Chrome instances via `chrome.storage.sync` |
 | **Options Dashboard** | Full-featured settings page with theme control, tab management, automation rules, user guide, privacy info, and logging |
 | **Guided tour** | Six steps that demonstrate the tab bar in a working miniature inside the panel, not screenshots of it. Opens over Gmail so the theme step retints your real bar; falls back to a standalone page when no Gmail tab is open |
 | **Toolbar menu** | Configure tabs, Show me around, All settings, Help & support, behind the extension icon |
 | **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode |
-| **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again". Its state stays on the device. See ADR-032 |
+| **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again"; and once, at the third successful moment (a drop that labelled mail, or a tab added from inside Gmail), outside those three asks. Its state stays on the device. See ADR-032 and ADR-042 |
 | **Integration health** | Rows on the options page saying whether the tab bar, the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
 | **Privacy First** | No background network requests, no telemetry; everything stays local. The one optional request is website icons, which you turn on yourself |
 | **Chromium browsers** | Tested in Chrome, Microsoft Edge, Opera and Chromium |
@@ -140,6 +140,8 @@ Searches show no count: Gmail does not count them, and there is no feed for a se
 
 ### Key Architectural Patterns
 
+**Table R6: Key Architectural Patterns**
+
 | Pattern | Where | Purpose |
 |---------|-------|---------|
 | **Dual-World Injection** | content.ts + xhrInterceptor.ts | Content script cannot see Gmail XHR; a Main World script patches XMLHttpRequest and ferries data back via CustomEvent |
@@ -158,6 +160,8 @@ User clicks tab  →  window.location.hash changes (#inbox, #label/Work, #search
 ```
 
 ## Tech Stack
+
+**Table R7: Tech Stack**
 
 | Layer | Technology |
 |-------|------------|
@@ -279,6 +283,8 @@ Options page and passed directly to the Apps Script generator.
 
 ### Storage Limits
 
+**Table R8: Storage Limits**
+
 | Limit | Value |
 |-------|-------|
 | Total sync storage | 102,400 bytes |
@@ -286,6 +292,8 @@ Options page and passed directly to the Apps Script generator.
 | Max items | 512 |
 
 ### Permissions
+
+**Table R9: Permissions**
 
 | Permission | Purpose |
 |------------|---------|
@@ -312,6 +320,8 @@ Options page and passed directly to the Apps Script generator.
 
 Type any Gmail hash route directly:
 
+**Table R10: Adding a Hash View Tab**
+
 | Hash | View |
 |------|------|
 | `#inbox` | Inbox |
@@ -332,8 +342,8 @@ Type any Gmail hash route directly:
 2. Configure per-tab actions (trash, archive, mark read, or move to another label)
 3. Set the "older than" threshold in days
 4. Click **Generate and copy script**
-5. Paste the generated Google Apps Script into [script.google.com](https://script.google.com)
-6. Set up a daily trigger for automated execution
+5. Open a new Apps Script project ([script.new](https://script.new)), paste the script and save
+6. Press **Run**: `installDailyCleanup`, the script's first function, schedules the daily run (3 to 4 am in the project's time zone) once you allow access. `removeDailyCleanup` stops it (from 1.11.0, ADR-041)
 
 ## Project Structure
 
@@ -367,6 +377,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── themeMirror.ts            # The last painted theme, readable without yielding
 │   │   ├── labelMenu.ts              # "Show as Tabs" inside Gmail's own label menu
 │   │   ├── dropToTab.ts              # Conversations dropped on a label tab get the label
+│   │   ├── dropToast.ts              # The notice after a drop: green, or why nothing changed
 │   │   ├── senderIcons.ts            # Sender chips in the inbox list (opt-in)
 │   │   ├── health.ts                 # Whether the Gmail integrations are working, locally
 │   │   ├── unread.ts                 # Unread count (Gmail's sidebar, then the Atom feed)
@@ -389,6 +400,8 @@ Gmail-Labels-As-Tabs/
 │   ├── utils/                        # Shared utilities
 │   │   ├── storage.ts                # chrome.storage.sync wrapper (CRUD, migration)
 │   │   ├── gmailHash.ts              # Decodes a Gmail address fragment; never throws
+│   │   ├── gmailMenus.ts             # Which [role="menu"] elements are Gmail's open menus
+│   │   ├── uninstallUrl.ts           # The uninstall page address, reply address after #
 │   │   ├── importExport.ts           # Import/Export logic with schema validation
 │   │   ├── selectors.ts              # DOM selector constants
 │   │   ├── domain.ts                 # Sender address to organisation domain
@@ -401,7 +414,7 @@ Gmail-Labels-As-Tabs/
 │   │
 │   └── icons/                        # Extension icons (16/32/48/128 png)
 │
-├── test/                             # Test suite (50 files; the main ones below)
+├── test/                             # Test suite (52 files; the main ones below)
 │   ├── background.test.ts            # Service worker tests
 │   ├── content.test.ts               # Content script tests
 │   ├── dragdrop.test.ts              # Drag and drop tests
@@ -428,6 +441,9 @@ Gmail-Labels-As-Tabs/
 │       ├── importModal.test.ts
 │       └── uninstallModal.test.ts
 │
+├── worker/                           # The feedback relay on Cloudflare (Chat, email fallback, D1)
+├── scripts/                          # The drift canary, store uploads, store assets and the demo video
+├── store-assets/                     # Screenshots, promo tiles, the logo sources and the video
 ├── _locales/en/messages.json         # Chrome i18n strings
 ├── dist/                             # Built extension (load this in Chrome)
 ├── .github/workflows/
@@ -471,7 +487,8 @@ npx jest test/modals/
 | Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation |
 | Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
-| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, and every way it refuses (ambiguous selection, duplicate or missing label, no button) |
+| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, every way it refuses (ambiguous selection, duplicate or missing label, no button), the menu hidden and closed without Escape, a menu that closes while it settles, queued drops, standing down mid-drop |
+| Drop notice | `dropToast.test.ts` | The words for each outcome, green or grey, filled after it is on the page, replaced by the next, removed on time, label kept as text |
 | Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, Quick settings open beside it, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
 | Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only on opt-in, slow and blocked networks, the observer not looping |
@@ -490,13 +507,15 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 51 test files, 1262 test cases.**
+**Total: 52 test files, 1330 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
 ### Coverage Thresholds
 
 Configured in `jest.config.js`:
+
+**Table R11: Coverage Thresholds**
 
 | Metric | Threshold |
 |--------|-----------|
@@ -521,7 +540,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1262 tests across 51 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1330 tests across 52 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -567,7 +586,7 @@ It is a Vite and React site prerendered to real HTML at real paths (`/privacy/`,
 `/contact/`, `/changelog/`, `/about/`, and two guides, `/gmail-custom-tabs/` and
 `/gmail-search-operators/`), each with its own JSON-LD, plus `llms.txt`, `llms-full.txt`
 and a sitemap. Old `#/` links redirect to the real paths. The homepage embeds the
-[product video](https://youtu.be/PtjGAnSIG5o). Its `/contact/` form, which the extension's
+[product video](https://youtu.be/D7nxxl-SSFU). Its `/contact/` form, which the extension's
 Help button opens, posts to a Cloudflare Worker in that repository, separate from this
 repository's feedback relay in [worker/](worker/).
 
@@ -653,7 +672,7 @@ Driven by the first user feedback: issue #1 and two messages through the in-prod
 - Everything a full pre-release audit found, fixed: one hash decoder, drag by tab id, unknown colours kept, page events validated, the phone layout, sentence-case labels
 - Licensed under AGPL-3.0 plus a commercial licence, from MIT
 
-### v1.10.0: Built 2026-12-03, not yet submitted
+### v1.10.0: Live since 2026-12-04
 
 Driven by a user's screen recording and screenshot (2026-12-02), two feature requests, and live
 testing alongside Hiver, Mixmax and ClickUp.
@@ -662,15 +681,26 @@ testing alongside Hiver, Mixmax and ClickUp.
 - Photo themes: the bar follows Gmail's own text colour and lets Gmail's card show through (ADR-036)
 - A master audit before release, with its fixes: no web font from Google, one permission fewer, the tab bar's own health row, sturdier drops, contrast and focus fixes (ADR-038)
 - The reply address is filled in for you on the feedback form and the uninstall page; on the uninstall page it travels after `#` and is stripped before analytics (ADR-039)
-
 - The tab bar stays directly under Gmail's toolbar, and never drifts below the list (ADR-034)
 - A tab saved from Gmail's advanced search opens the search, not the form (ADR-035)
 - A daily canary check of where the bar sits (B1)
 - The bar takes the colour Gmail paints behind it, so dark mode matches Gmail's own (ADR-036)
 
+### v1.11.0: Built 2026-12-04, not yet submitted
+
+Driven by a user's screenshot of Gmail's menu left open after a drop, and the owner's review of
+competitors, notifications and the rating ask.
+
+- A drop on a tab never shows Gmail's menu, and ends with a green notice; the menu that could stay open is fixed (ADR-043)
+- Cleanup scripts schedule themselves when you press Run once (ADR-041)
+- Feedback goes to Google Chat, email as the fallback, kept for a year in D1 (ADR-040)
+- A one-off rating ask at the third successful moment (ADR-042)
+- A new logo: an envelope with tabs along its top; a re-recorded demo video
+- A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
+
 ### Planned
 
-- [ ] Keyboard shortcuts for tab switching (<kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd>, etc.)
+- [ ] Keyboard shortcuts for tab switching (<kbd>Alt+1</kbd> to <kbd>Alt+9</kbd>) and one-click starter tabs, planned for 1.12.0 in [.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
 - [ ] Parent and child tabs that mirror nested labels (a sublabel can already be a tab of its own)
@@ -732,7 +762,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1262 tests across 51 suites)
+npm test          # Jest (1330 tests across 52 suites)
 npm run build     # Verify production build
 ```
 
@@ -741,9 +771,9 @@ npm run build     # Verify production build
 This extension is designed with privacy as a non-negotiable principle:
 
 - **No background requests**: No analytics, no telemetry, no remote config
-- **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address (filled in with your Gmail address; clear it to send without one), and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which passes it to the email service Resend. Never label names, tab titles, contacts or mail
+- **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address (filled in with your Gmail address; clear it to send without one), and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which posts it to the maintainer's Google Chat space, or emails it through Resend if Chat fails (from 1.11.0). Never label names, tab titles, contacts or mail
 - **Local storage only**: All data stored in `chrome.storage.sync` (Google's infrastructure, synced via your Google account)
-- **No user data collection**: no database, no tracking, no account. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. It stores no message: only a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
+- **No user data collection**: no tracking, no account, no database of users. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. From 1.11.0 it keeps each message, with no network address, for 365 days for release planning (ADR-040); besides that, a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
 - **Website icons, only if you turn them on**: sender icons are off by default and draw a coloured letter without any request. With **Load website icons** also on, the sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027)
 - **One page on uninstall**: removing the extension opens a one-question page on our own website (`palworks.github.io`) so we can learn why. The link carries the extension version, and your Gmail address after `#` (never sent to the server) so the optional reply field is filled in; you can clear it, and the extension sends nothing itself (ADR-014, ADR-031, ADR-039)
 - **Minimal permissions**: Only `storage`, `downloads` and `scripting`, the last of which injects this extension's own content script into Gmail and nothing else

@@ -234,3 +234,100 @@ test('a message keeps its line breaks, and the subject stays on one line (1.10.0
     assert.ok(!/[\r\n]/.test(subject));
     assert.ok(html.includes('1. Open Gmail\n2. Click a tab'));
 });
+
+// ---------------------------------------------------------------------------
+// 1.11.0: Google Chat first, email as fallback, kept in D1 (deliver.ts)
+// ---------------------------------------------------------------------------
+
+const HOOK = 'https://chat.googleapis.com/v1/spaces/AAA/messages?key=k&token=t';
+
+function memoryDb(fail = false) {
+    const rows: unknown[][] = [];
+    return {
+        rows,
+        prepare(sql: string) {
+            return {
+                bind: (...args: unknown[]) => ({
+                    run: async () => {
+                        if (fail) throw new Error('d1 down');
+                        if (sql.startsWith('INSERT')) rows.push(args);
+                        return {};
+                    },
+                }),
+            };
+        },
+    };
+}
+
+function waiter2() {
+    const jobs: Promise<unknown>[] = [];
+    return { jobs, ctx: { waitUntil: (p: Promise<unknown>) => jobs.push(p) } };
+}
+
+test('with a webhook, the message goes to Chat, not email, and is kept without an IP', async () => {
+    const db = memoryDb();
+    const w = waiter2();
+    const res = await worker.fetch(
+        post({ ...good, replyTo: 'person@example.com' }),
+        env({ GCHAT_WEBHOOK_URL: HOOK, FEEDBACK_DB: db }),
+        w.ctx
+    );
+    await Promise.all(w.jobs);
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].url, /^https:\/\/chat\.googleapis\.com\/.*threadKey=gmail-tabs-feedback/);
+    assert.match(sent[0].body.text, /Gmail Tabs feedback\* \(bug\)/);
+    assert.match(sent[0].body.text, /person@example\.com/);
+    assert.equal(db.rows.length, 1);
+    const [, product, kind, , category, message, replyTo, extra, delivered] = db.rows[0];
+    assert.deepEqual([product, kind, category, message, replyTo, delivered], [
+        'gmail-tabs',
+        'feedback',
+        'bug',
+        good.message,
+        'person@example.com',
+        'chat',
+    ]);
+    assert.doesNotMatch(String(extra) + JSON.stringify(db.rows[0]), /203\.0\.113\.7/);
+});
+
+test('when Chat fails, the message is emailed and kept as emailed', async () => {
+    const db = memoryDb();
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+        sent.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response('{}', { status: String(url).includes('chat.googleapis.com') ? 500 : 200 });
+    }) as any;
+    const res = await worker.fetch(post(good), env({ GCHAT_WEBHOOK_URL: HOOK, FEEDBACK_DB: db }));
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 2);
+    assert.match(sent[1].url, /api\.resend\.com/);
+    assert.equal(db.rows[0][8], 'email');
+});
+
+test('when Chat and email both fail, a kept message still answers 200', async () => {
+    const db = memoryDb();
+    globalThis.fetch = (async () => new Response('{}', { status: 500 })) as any;
+    const res = await worker.fetch(post(good), env({ GCHAT_WEBHOOK_URL: HOOK, FEEDBACK_DB: db }));
+    assert.equal(res.status, 200);
+    assert.equal(db.rows[0][8], 'stored');
+});
+
+test('when nothing works, the reply is an error and nothing is counted', async () => {
+    const log = feedbackLog();
+    globalThis.fetch = (async () => new Response('{}', { status: 500 })) as any;
+    const res = await worker.fetch(post(good), env({ GCHAT_WEBHOOK_URL: HOOK, FEEDBACK_DB: memoryDb(true), FEEDBACK_LOG: log }));
+    assert.equal(res.status, 502);
+    assert.equal(log.puts.length, 0);
+});
+
+test('a webhook that is not Google Chat is never called', async () => {
+    const res = await worker.fetch(post(good), env({ GCHAT_WEBHOOK_URL: 'https://evil.example/hook' }));
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].url, /api\.resend\.com/);
+});
+
+test('a visitor cannot mention everyone in the Chat space', async () => {
+    await worker.fetch(post({ ...good, message: 'Hello <users/all> please look' }), env({ GCHAT_WEBHOOK_URL: HOOK }));
+    assert.doesNotMatch(sent[0].body.text, /<users\/all>/);
+});

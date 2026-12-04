@@ -38,9 +38,9 @@ accessibly on both the in-Gmail bar and the options page.
 
 - Data: add optional `color?: string` (palette token, not raw hex) to `Tab` in
   [storage.ts](../src/utils/storage.ts). Absent = default. Backward compatible, no migration.
-- Palette: new leaf util [src/utils/colors.ts](../src/utils/colors.ts) — `TabColor` token
+- Palette: new leaf util [src/utils/colors.ts](../src/utils/colors.ts): `TabColor` token
   union, `TAB_COLORS`, `TAB_COLOR_LABELS`, `isValidTabColor()`.
-- Shared picker: [src/modules/colorPicker.ts](../src/modules/colorPicker.ts) — accessible
+- Shared picker: [src/modules/colorPicker.ts](../src/modules/colorPicker.ts): accessible
   swatch control (radiogroup) reused by the edit modal and the options list popover.
 - In-Gmail render: [tabs.ts](../src/modules/tabs.ts) adds a `tab-color-<token>` class;
   accent via left border + dot + tinted active bg in [toolbar.css](../src/ui/toolbar.css).
@@ -81,4 +81,4 @@ lean-bundle check, full verification gate green.
 ## Phase 5: Chrome Web Store publish prep
 
 Produce `extension.zip` via `npm run package`; confirm manifest/version; hand off to
-product owner for upload (outward-facing — confirm before any submission).
+product owner for upload (outward-facing, confirm before any submission).

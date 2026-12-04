@@ -42,7 +42,7 @@ import {
     MAX_IMPORT_BYTES,
 } from './utils/importExport';
 import { escapeHtml } from './utils/tabListRenderer';
-import { generateAppsScript, tabToRuleTarget } from './modules/rules';
+import { generateAppsScript, ruleProblem, tabToRuleTarget } from './modules/rules';
 import {
     RULE_TEMPLATES,
     RULE_TEMPLATES_ENABLED,
@@ -139,6 +139,8 @@ let currentSettings: Settings | null = null;
 let currentTheme: Theme = 'light';
 // Count only, for the feedback diagnostics; addresses never leave the page.
 let knownAccountCount = 0;
+/** The accounts the selector lists, sorted, so a swap of one for another is noticed too. */
+let knownAccountKey = '';
 
 /**
  * Say a settings write failed, in words that say what to do, and put the page
@@ -179,6 +181,7 @@ async function loadSettings(): Promise<void> {
         currentAccountId = match ?? accounts[0];
 
         knownAccountCount = accounts.length;
+        knownAccountKey = [...accounts].sort().join('\n');
         populateAccountSelector(accounts);
 
         // Bridge local state into the shared state module so shared
@@ -620,6 +623,15 @@ function setupDataControls(): void {
     // Export
     document.getElementById('settings-export-btn')?.addEventListener('click', async () => {
         if (!currentAccountId || !currentSettings) return;
+        // A rule edit still in its debounce window is part of what the user
+        // sees, so it is committed and read back before the backup is built.
+        try {
+            await flushPendingRuleWrites();
+            currentSettings = await getSettings(currentAccountId);
+        } catch (e) {
+            reportWriteFailure('could not read your settings for the backup', e);
+            return;
+        }
 
         const payload = buildExportPayload(
             currentAccountId,
@@ -893,7 +905,8 @@ function renderRulesList(tabs: Tab[], rules: Rule[]): void {
                         ? `
                     <div class="rule-target-row" data-tab-id="${escapeHtml(tab.id)}-target">
                         <span class="label">\u21b3 Target label:</span>
-                        <input type="text" class="input-text rule-target-label" data-tab-id="${escapeHtml(tab.id)}" value="${escapeHtml(targetLabel)}" placeholder="e.g. Archive/Newsletters">
+                        <input type="text" class="input-text rule-target-label" data-tab-id="${escapeHtml(tab.id)}" value="${escapeHtml(targetLabel)}" placeholder="e.g. Archive/Newsletters" aria-describedby="rule-problem-${escapeHtml(tab.id)}">
+                        <span class="rule-problem" id="rule-problem-${escapeHtml(tab.id)}" role="status">${escapeHtml(rule ? (ruleProblem(rule, tab) ?? '') : '')}</span>
                     </div>
                 `
                         : ''
@@ -994,7 +1007,11 @@ async function handleRuleChange(e: Event): Promise<void> {
             // The page may have moved to another account since the edit.
             if (accountId !== currentAccountId) return;
             currentSettings = next;
-            if (redrawRow) renderRulesList(next.tabs, next.rules);
+            const focus = captureFocus();
+            if (redrawRow || target.classList.contains('rule-target-label')) {
+                renderRulesList(next.tabs, next.rules);
+                restoreFocus(focus);
+            }
         } catch (err) {
             reportWriteFailure('failed to save rule', err);
         }
@@ -1065,6 +1082,12 @@ function setupScriptGeneration(): void {
             await navigator.clipboard.writeText(script);
             btn.textContent = '\u2705 Copied to clipboard!';
             btn.classList.add('success');
+            // The next step, in front of the user: where to paste it (1.11.0).
+            const next = document.getElementById('script-next');
+            if (next) next.hidden = false;
+            // script.new opens in the browser's default Google account; the script refuses any other.
+            const who = document.getElementById('script-next-account');
+            if (who) who.textContent = currentAccountId;
         } catch {
             btn.textContent = '\u26a0\ufe0f Copy failed. Please try again.';
         }
@@ -1248,6 +1271,8 @@ function setupFeedbackForm(): void {
         }
 
         submitBtn.disabled = true;
+        // What is being sent is fixed while it goes; typing on would be wiped by the success.
+        messageEl.readOnly = true;
         setStatus(statusEl, 'Sending…', 'none');
 
         const result = await submitFeedback({
@@ -1262,6 +1287,7 @@ function setupFeedbackForm(): void {
         });
 
         submitBtn.disabled = false;
+        messageEl.readOnly = false;
 
         if (result.ok) {
             setStatus(statusEl, 'Thanks. Your feedback is on its way.', 'success');
@@ -1455,7 +1481,9 @@ function settingsFingerprint(settings: Settings): string {
 async function refreshAccountListIfChanged(): Promise<void> {
     try {
         const accounts = await getAllAccounts();
-        if (accounts.length === knownAccountCount) return;
+        const key = [...accounts].sort().join('\n');
+        if (key === knownAccountKey) return;
+        knownAccountKey = key;
         knownAccountCount = accounts.length;
         populateAccountSelector(accounts);
     } catch (e) {

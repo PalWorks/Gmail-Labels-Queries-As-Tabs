@@ -16,15 +16,29 @@
  * not conditional on anything the user says: the Chrome Web Store's policy
  * forbids steering ratings, and a rating that was steered is worth nothing.
  *
+ * A second, separate ask (1.11.0, owner's decision 2026-12-04): once, at the
+ * RATING_MOMENT_AT-th successful moment (a drop on a tab that labelled mail, or
+ * a tab added from inside Gmail), whatever the days and clicks. It is outside
+ * the RATING_MAX_SHOWS count: its "Not now" ends this ask only and puts the
+ * regular one away for RATING_SNOOZE_DAYS without counting a showing. It never
+ * appears within RATING_MOMENT_GAP_DAYS of a "Not now" on the regular ask.
+ * "Rate it" and "Don't ask again" end both.
+ *
  * State lives in chrome.storage.local, on this device only. Nothing about it
  * leaves the browser; the store page opens only when the user clicks.
  */
+
+import { isExtensionContextAlive } from './extensionContext';
+import { reportSettingsWriteFailure } from './modals/contextNotice';
 
 export const RATING_STORAGE_KEY = 'ratingNudge';
 export const RATING_MIN_DAYS = 7;
 export const RATING_MIN_CLICKS = 30;
 export const RATING_SNOOZE_DAYS = 30;
 export const RATING_MAX_SHOWS = 3;
+/** The successful moment that brings the one-off ask: the third, not the first. */
+export const RATING_MOMENT_AT = 3;
+export const RATING_MOMENT_GAP_DAYS = 7;
 export const STORE_REVIEWS_URL =
     'https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde/reviews';
 
@@ -42,10 +56,14 @@ export interface RatingState {
     snoozedUntil: number;
     /** How many times "Not now" has put it away. */
     shows: number;
+    /** Successful moments: drops that labelled mail, tabs added from inside Gmail. */
+    successes: number;
+    /** The one-off moment ask has been answered. */
+    momentAsked: boolean;
 }
 
 export function freshState(now: number): RatingState {
-    return { firstSeen: now, tabClicks: 0, done: false, snoozedUntil: 0, shows: 0 };
+    return { firstSeen: now, tabClicks: 0, done: false, snoozedUntil: 0, shows: 0, successes: 0, momentAsked: false };
 }
 
 /** Accept only a well-formed record; anything else starts over rather than throw. */
@@ -60,6 +78,8 @@ export function parseState(raw: unknown, now: number): RatingState {
         done: r.done === true,
         snoozedUntil: num(r.snoozedUntil, 0),
         shows: num(r.shows, 0),
+        successes: num(r.successes, 0),
+        momentAsked: r.momentAsked === true,
     };
 }
 
@@ -72,11 +92,39 @@ export function isDue(state: RatingState, now: number): boolean {
     return now >= state.snoozedUntil;
 }
 
+/** Whether the one-off ask at the third successful moment is due. Pure. */
+export function isMomentDue(state: RatingState, now: number): boolean {
+    if (state.done || state.momentAsked) return false;
+    if (state.successes < RATING_MOMENT_AT) return false;
+    // A regular "Not now" sets snoozedUntil a full snooze ahead; stay quiet for
+    // the first RATING_MOMENT_GAP_DAYS of it.
+    if (state.snoozedUntil > 0) {
+        const lastNotNow = state.snoozedUntil - RATING_SNOOZE_DAYS * DAY_MS;
+        if (now < lastNotNow + RATING_MOMENT_GAP_DAYS * DAY_MS) return false;
+    }
+    return true;
+}
+
+/** Either ask. What the bar shows. */
+export function anyDue(state: RatingState, now: number): boolean {
+    return isMomentDue(state, now) || isDue(state, now);
+}
+
 export function afterRate(state: RatingState): RatingState {
-    return { ...state, done: true };
+    return { ...state, done: true, momentAsked: true };
 }
 
 export function afterNotNow(state: RatingState, now: number): RatingState {
+    if (isMomentDue(state, now)) {
+        // The one-off ask: it does not count as one of the three showings, and
+        // the regular ask waits a full snooze so the bar does not ask twice in
+        // a row.
+        return {
+            ...state,
+            momentAsked: true,
+            snoozedUntil: Math.max(state.snoozedUntil, now + RATING_SNOOZE_DAYS * DAY_MS),
+        };
+    }
     const shows = state.shows + 1;
     // A "Not now" in a tab that had not yet heard of a "Don't ask again" in
     // another must not undo it.
@@ -89,7 +137,12 @@ export function afterNotNow(state: RatingState, now: number): RatingState {
 }
 
 export function afterNever(state: RatingState): RatingState {
-    return { ...state, done: true };
+    return { ...state, done: true, momentAsked: true };
+}
+
+/** One more successful moment. Pure. */
+export function afterSuccess(state: RatingState): RatingState {
+    return { ...state, successes: state.successes + 1 };
 }
 
 // ---------------------------------------------------------------------------
@@ -140,9 +193,9 @@ async function write(state: RatingState): Promise<void> {
 export async function initRatingNudge(redraw: () => void): Promise<void> {
     onDueChange = redraw;
     listenForOtherTabs();
-    const wasDue = cached ? isDue(cached, Date.now()) : false;
+    const wasDue = cached ? anyDue(cached, Date.now()) : false;
     cached = await read();
-    if (isDue(cached, Date.now()) !== wasDue) redraw();
+    if (anyDue(cached, Date.now()) !== wasDue) redraw();
 }
 
 let listening = false;
@@ -157,15 +210,15 @@ function listenForOtherTabs(): void {
     chrome.storage.onChanged.addListener((changes, area) => {
         if (area !== 'local' || !(RATING_STORAGE_KEY in changes)) return;
         const now = Date.now();
-        const wasDue = cached ? isDue(cached, now) : false;
+        const wasDue = cached ? anyDue(cached, now) : false;
         cached = parseState(changes[RATING_STORAGE_KEY].newValue, now);
-        if (isDue(cached, now) !== wasDue) onDueChange?.();
+        if (anyDue(cached, now) !== wasDue) onDueChange?.();
     });
 }
 
 /** True when the bar should show the nudge now. Synchronous, for renderTabs. */
 export function ratingNudgeDue(): boolean {
-    return cached !== null && isDue(cached, Date.now());
+    return cached !== null && anyDue(cached, Date.now());
 }
 
 /** Count one click on a tab. Writes are batched; a click is cheap. */
@@ -178,15 +231,45 @@ export function recordTabClick(): void {
     }, CLICK_FLUSH_MS);
 }
 
+/**
+ * Every read-change-write of the stored state runs here, one after another,
+ * so a click flush, a success and an answer landing together cannot write
+ * back a copy taken before the others (1.11.0 audit).
+ */
+let queue: Promise<void> = Promise.resolve();
+function update(change: (s: RatingState) => RatingState): Promise<{ before: RatingState; after: RatingState }> {
+    const run = queue.then(async () => {
+        const before = await read();
+        const after = change(before);
+        await write(after);
+        return { before, after };
+    });
+    queue = run.then(
+        () => undefined,
+        () => undefined
+    );
+    return run;
+}
+
 async function flushClicks(): Promise<void> {
     if (pendingClicks === 0) return;
     const add = pendingClicks;
     pendingClicks = 0;
-    const current = await read();
-    const wasDue = isDue(current, Date.now());
-    const next = { ...current, tabClicks: current.tabClicks + add };
-    await write(next);
-    if (!wasDue && isDue(next, Date.now())) onDueChange?.();
+    const { before, after } = await update((s) => ({ ...s, tabClicks: s.tabClicks + add }));
+    if (!anyDue(before, Date.now()) && anyDue(after, Date.now())) onDueChange?.();
+}
+
+/**
+ * Count one successful moment: a drop on a tab that labelled mail, or a tab
+ * added from inside Gmail. The third brings the one-off ask.
+ */
+export async function recordSuccess(): Promise<void> {
+    try {
+        const { before, after } = await update(afterSuccess);
+        if (!anyDue(before, Date.now()) && anyDue(after, Date.now())) onDueChange?.();
+    } catch {
+        /* a lost count only means asking a moment later */
+    }
 }
 
 /** Test-only reset of module state. */
@@ -197,6 +280,7 @@ export function resetRatingNudgeForTests(): void {
     flushTimer = null;
     onDueChange = null;
     listening = false;
+    queue = Promise.resolve();
 }
 
 // ---------------------------------------------------------------------------
@@ -204,9 +288,19 @@ export function resetRatingNudgeForTests(): void {
 // ---------------------------------------------------------------------------
 
 async function settle(next: (s: RatingState) => RatingState): Promise<void> {
-    const current = await read();
-    await write(next(current));
+    // After an update, this tab is cut off from the extension: the answer
+    // could not be kept, so say so rather than let it come back (constraint 14).
+    if (!isExtensionContextAlive()) {
+        reportSettingsWriteFailure(new Error('Extension context invalidated.'));
+        return;
+    }
+    const hadFocus = document.activeElement?.closest('.rating-nudge') != null;
+    await update(next);
     onDueChange?.();
+    // The bar is redrawn without the ask; a keyboard user lands on the first tab, not on <body>.
+    if (hadFocus && (!document.activeElement || document.activeElement === document.body)) {
+        document.querySelector<HTMLElement>('#gmail-labels-as-tabs-bar .tab-name')?.focus();
+    }
 }
 
 /**

@@ -3,7 +3,7 @@
 Operational procedures for **Gmail Labels and Search Queries as Tabs**. Step-by-step
 recipes for building, testing, releasing, rolling back, and troubleshooting.
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Local setup
 
@@ -89,6 +89,21 @@ Confirm `manifest.json` and `package.json` carry the same version.
 10. **When the store approves it**, set `LIVE_VERSION` in the website's `content/site.ts`
     and dispatch its deploy. Features, FAQ answers and changelog entries written ahead for
     the new version stay hidden on the site until then.
+11. **Relay changes deploy after approval, never before**, when the live version's Settings
+    page would otherwise say something untrue. For 1.11.0: the privacy page's feedback section
+    first, then `cd worker && npx wrangler secret put GCHAT_WEBHOOK_URL` (piped from
+    `~/.config/gmail-labels-as-tabs/alerts.env`, never printed) and `npx wrangler deploy`,
+    then one test message, whose D1 row and dashboard counter key are deleted afterwards.
+
+### Store assets and the demo video
+
+- A logo or wording change needs no new capture: `node scripts/store-assets/build.mjs
+  --compose-only` redraws the framed screenshots and promo tiles from `store-assets/raw/`.
+- The video: `node scripts/store-assets/record-video.mjs --profile <dir> --account <address>`
+  in an account with the demo mail the drop scene needs (store-assets/video/README.md), check
+  every second of it for personal content, then `node scripts/store-assets/studio-upload.mjs`
+  uploads it Unlisted through YouTube Studio in the debuggable Chrome signed in to the channel.
+  Make it public in Studio, and put the link in the dashboard's "Global promo video".
 
 ## Roll back a release
 
@@ -165,6 +180,8 @@ NODE_PATH=$(npm root -g) node scripts/canary/gmail-drift-canary.mjs   # run it n
 | S2 | Rows no longer carry the sender in an `email` attribute | `data-hovercard-id` is the fallback. If both are gone, the feature draws nothing, correctly. Find where the address went before adding a reader for it |
 | S3 | A row's `[role="link"]` no longer has a first child for the chip | Placement falls back to the subject class, then the sender's cell. Look at the row's markup in the log before moving the primary |
 | S4 | Our chips are missing, or rows changed height, while S1 to S3 held | This one is ours. Start at `scanNow()` in `senderIcons.ts`; a height change means `toolbar.css`'s chip rules no longer fit Gmail's row |
+| B1 | The tab bar is no longer the next sibling of the visible inbox toolbar (`.G-atb`) in `[role="main"]`, before or after a search and back | Users see the bar below the list or not at all. Find where Gmail moved its toolbar; the anchor is `findVisibleToolbar` in `content.ts` (ADR-034) |
+| D1 | With a row ticked, Gmail's "Move to" and "Labels" buttons no longer carry `jslog` 56752 and 56747, or their menus no longer name labels in `title` | A drop on a tab cannot apply a label (FAIL), or works only in English through the fallback names (DEGRADED). See `MOVE_TO_BUTTON_SELECTORS` and `LABELS_BUTTON_SELECTORS` in `selectors.ts` and ADR-037; a menu with no titled items is also recorded on the options page as `no-items` |
 
 **DEGRADED** (exit 5) is not a failure: everything works, but a fallback is doing the work,
 or would not hold next time.
@@ -190,6 +207,8 @@ the menu than the extension waits means our item was correctly absent.
 | Tab bar does not appear | Gmail's toolbar (`.G-atb`, the only anchor since ADR-034) is not on screen, or settings could not be read | The options page's "Tab bar" row says which (`no-toolbar`, `no-settings`). Then [src/content.ts](src/content.ts), [src/utils/selectors.ts](src/utils/selectors.ts), and the canary's B1 |
 | Tab bar flickers or stays in an odd place next to another extension's strip | Another extension keeps moving its own element under Gmail's toolbar; the bar backs off for 30 s after six moves in three seconds | "Tab bar: Working: another extension keeps moving the tab bar" on the options page; [src/content.ts](src/content.ts) (`contendedForPlace`) |
 | Dropping a conversation on a tab does nothing | The tab is a search or a Gmail view (only label tabs take a drop), it was Gmail's first drag after the page loaded (Gmail does not start that one), another conversation was selected, or Gmail's menus changed | The options page's "Drop on a tab" row; the canary's D1; [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
+| A drop leaves Gmail's "Label as" menu on screen, or the drop notice never comes | The menu was closed before Gmail finished placing it, or by an Escape Gmail ignores (both fixed in 1.11.0, ADR-043); `menu-closed` or `menu-stuck` on the options page | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) (`settle`, `closeMenu`), [src/modules/dropToast.ts](src/modules/dropToast.ts), the `glt-dropping` rule in [src/ui/toolbar.css](src/ui/toolbar.css) |
+| Feedback sent but not arriving | From 1.11.0 the relay posts to Google Chat; the `GCHAT_WEBHOOK_URL` secret is missing or wrong (email is then the fallback), or both channels failed and only the D1 row has it | The D1 row's `delivered` column (`npx wrangler d1 execute palworks-feedback --remote ...`, see [worker/README.md](worker/README.md)) |
 | Unread counts missing or different from Gmail's | Gmail's sidebar markup changed (`.TO` row, `.bsU` count; the canary's U1 says so), the label is hidden from the sidebar and its feed name is wrong, or a live XHR count was applied to a view the sidebar lists | [src/modules/unread.ts](src/modules/unread.ts) (`findSidebarLink`, `readSidebarCount`, `feedNameForLabel`), [src/utils/selectors.ts](src/utils/selectors.ts), [src/xhrInterceptor.ts](src/xhrInterceptor.ts) |
 | Settings open on the wrong account | The `?account=` in the options page address names an account not stored here, so it falls back to the first | [src/options.ts](src/options.ts) (`requestedAccount`), [src/background.ts](src/background.ts) (`openOptionsPage`) |
 | Theme not propagating across accounts | `storage.local` change listener not firing | [src/content.ts](src/content.ts), [src/utils/storage.ts](src/utils/storage.ts) |

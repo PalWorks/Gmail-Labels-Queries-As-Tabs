@@ -3,7 +3,7 @@
 Thanks for contributing to **Gmail Labels and Search Queries as Tabs**. This guide covers
 the workflow, standards, and checks.
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Prerequisites
 
@@ -66,6 +66,8 @@ Before opening a pull request, confirm the verification gate passes:
 - [ ] `npm run lint` has 0 errors (it is type-aware over `src/`, so it is slower than a
       plain lint and it will reject a promise whose rejection nobody handles)
 - [ ] `npm run build` succeeds and `dist/js` has no `console.log`
+- [ ] `npm run format` leaves nothing to change (CI does not check formatting)
+- [ ] If `worker/` changed: `cd worker && npm test && npm run typecheck` (CI only typechecks it)
 - [ ] `manifest.json` and `package.json` versions match
 - [ ] Docs updated ([CHANGELOG.md](CHANGELOG.md) and any affected reference docs)
 - [ ] If the change is visible while the page loads rather than after it, say how you

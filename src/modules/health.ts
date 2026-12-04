@@ -86,6 +86,8 @@ export type HealthReason =
     | 'fallback-button'
     | 'no-checkbox'
     | 'menu-stuck'
+    | 'menu-closed'
+    | 'no-items'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -275,6 +277,10 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail did not let the dropped conversation be selected';
         case 'menu-stuck':
             return 'Unavailable: Gmail’s menu did not close after the label was chosen';
+        case 'menu-closed':
+            return 'Unavailable: Gmail’s menu closed before the label could be chosen';
+        case 'no-items':
+            return 'Unavailable: Gmail’s menu no longer names its labels where this expects them';
         case 'no-toolbar':
             return 'Unavailable: Gmail is not showing the toolbar the tab bar sits under';
         case 'no-settings':

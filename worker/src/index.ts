@@ -2,20 +2,25 @@
 /**
  * feedback worker
  *
- * Relays the extension's in-product feedback form to email via Resend.
+ * Relays the extension's in-product feedback form. From 1.11.0 (owner's decision, 2026-12-04)
+ * it goes to the owner's Google Chat space, by email through Resend only if Chat fails, and is
+ * kept in D1 (palworks-feedback) for a year for release planning, with no IP address
+ * (deliver.ts).
  *
  * The extension cannot call Resend directly: a published CRX is a zip anyone
  * can unpack, so an API key inside it is a public key. This Worker holds the
  * key instead and is the only origin the extension ever talks to besides
  * mail.google.com.
  *
- * It accepts one POST, validates it hard, rate limits per network, and sends.
- * It stores no message content. It writes rate-limit counters, one per
+ * It accepts one POST, validates it hard, rate limits per network, and delivers.
+ * Besides the kept message above, it writes rate-limit counters, one per
  * network, named by a keyed hash of the IP rather than the IP, and one for
  * everyone together, each expiring within a day; and, after a delivered
  * message, one tally key (product, category, time) that expires after 400
  * days, for the ops dashboard (countFeedback below).
  */
+
+import { deliver, overDailyCap, postChat, purgeOld, storeRow, chatSafe, type DbLike } from './deliver.ts';
 
 export interface Env {
     RESEND_API_KEY: string;
@@ -31,6 +36,10 @@ export interface Env {
     FEEDBACK_TO: string;
     /** Shared PalWorks feedback counter (palworks-feedback-log); optional, see countFeedback(). */
     FEEDBACK_LOG?: KVNamespace;
+    /** Google Chat incoming webhook (secret). Without it, email is used. */
+    GCHAT_WEBHOOK_URL?: string;
+    /** palworks-feedback: messages kept for a year (deliver.ts). */
+    FEEDBACK_DB?: D1Database;
 }
 
 /** Names this Worker's submissions in the shared palworks-feedback-log namespace. */
@@ -65,7 +74,7 @@ const RATE_LIMIT_WINDOW_SECONDS = 3600;
 const DAILY_GLOBAL_MAX = 300;
 const DAILY_WINDOW_SECONDS = 60 * 60 * 26;
 /** Resend normally answers in well under a second; past this, give up and say so. */
-const SEND_TIMEOUT_MS = 8000;
+const SEND_TIMEOUT_MS = 5000;
 
 const CATEGORIES = ['bug', 'feature', 'question', 'other'] as const;
 type Category = (typeof CATEGORIES)[number];
@@ -248,7 +257,10 @@ async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: P
     if (await overCap(env, `rl:${who}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_SECONDS)) {
         return json({ error: 'Too many messages from this network. Try again later.' }, 429);
     }
-    if (await overCap(env, `all:${today()}`, DAILY_GLOBAL_MAX, DAILY_WINDOW_SECONDS)) {
+    if (
+        (await overCap(env, `all:${today()}`, DAILY_GLOBAL_MAX, DAILY_WINDOW_SECONDS)) ||
+        (await overDailyCap(env.FEEDBACK_DB as unknown as DbLike | undefined, FEEDBACK_PRODUCT, DAILY_GLOBAL_MAX))
+    ) {
         return json({ error: 'Feedback is busy today. Please try again tomorrow.' }, 503);
     }
 
@@ -261,6 +273,44 @@ async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: P
 
     const { subject, html } = buildEmail({ category: category as Category, message, replyTo, diagnostics });
 
+    let emailOutcome = 'failed' as 'ok' | 'timeout' | 'failed';
+    const sendEmail = async (): Promise<boolean> => {
+        emailOutcome = await sendResend(env, subject, html, replyTo);
+        return emailOutcome === 'ok';
+    };
+    const diagLine = Object.entries(diagnostics)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(', ');
+    const chatText = chatSafe(
+        `*Gmail Tabs feedback* (${category})\nReply to: ${replyTo || 'not given'}\n\n${message}` +
+            (diagLine ? `\n\nDiagnostics: ${diagLine}` : '')
+    );
+    const db = env.FEEDBACK_DB as unknown as DbLike | undefined;
+    const result = await deliver({
+        chat: () => postChat(fetch, env.GCHAT_WEBHOOK_URL, 'gmail-tabs-feedback', chatText),
+        email: sendEmail,
+        store: (delivered) =>
+            storeRow(
+                db,
+                { product: FEEDBACK_PRODUCT, kind: 'feedback', category, message, replyTo, extra: diagnostics },
+                delivered
+            ),
+    });
+    if (ctx && typeof ctx.waitUntil === 'function') ctx.waitUntil(purgeOld(db));
+
+    if (!result.ok) {
+        // A provider that hangs must not hold the form open until the
+        // extension's own timeout fires.
+        if (emailOutcome === 'timeout') return json({ error: 'Sending took too long. Please try again later.' }, 504);
+        return json({ error: 'Could not send right now. Please try again later.' }, 502);
+    }
+
+    countFeedback(env, ctx, category);
+    return json({ ok: true });
+}
+
+/** Hand one email to Resend: 'ok', or why it did not go. Never echoes the provider's answer. */
+async function sendResend(env: Env, subject: string, html: string, replyTo: string): Promise<'ok' | 'timeout' | 'failed'> {
     let res: Response;
     try {
         res = await fetch('https://api.resend.com/emails', {
@@ -281,21 +331,9 @@ async function handleFeedback(request: Request, env: Env, ctx?: { waitUntil(p: P
             signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         });
     } catch (e) {
-        // A provider that hangs must not hold the form open until the
-        // extension's own timeout fires.
-        if (e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
-            return json({ error: 'Sending took too long. Please try again later.' }, 504);
-        }
-        return json({ error: 'Could not send right now. Please try again later.' }, 502);
+        return e instanceof Error && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'timeout' : 'failed';
     }
-
-    if (!res.ok) {
-        // Never echo the provider's response: it can carry account details.
-        return json({ error: 'Could not send right now. Please try again later.' }, 502);
-    }
-
-    countFeedback(env, ctx, category);
-    return json({ ok: true });
+    return res.ok ? 'ok' : 'failed';
 }
 
 export default {

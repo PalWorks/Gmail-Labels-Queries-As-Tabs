@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-03T09:30:26+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Storage areas
 
@@ -20,11 +20,13 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | Whether the Gmail integrations are working, one key per component: `integrationHealth.tabBar`, `integrationHealth.labelMenu`, `integrationHealth.dropToTab`, `integrationHealth.senderIcons` | The options page has no Gmail DOM to test against, and the drift canary only ever sees one account in one A/B bucket. A Gmail tab records its verdict here; the options page shows it. Written only when the verdict changes, and never transmitted. Before v1.8.0 this was one shared object under `integrationHealth`, which is still read but no longer written |
 | `chrome.storage.local` | The Gmail account last on screen, key `uninstallReplyAddress` | Put after `#` in the uninstall page's link so its optional reply field is filled in; kept so a restarted worker sets the same link. Written only from our own content script in a Gmail tab, never transmitted by the extension (ADR-039) |
 | `chrome.storage.local` | What Gmail called its inbox rows and subject containers the last time sender icons found them by ARIA, key `senderIconsLearned` | A fresher fallback than the one a release shipped with, for the day an ARIA attribute goes missing. Two class tokens and a timestamp, written only on change, never transmitted. See ADR-028 |
-| `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows }` | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
+| `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows, successes, momentAsked }` (the last two from 1.11.0, ADR-042) | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
 
-There is no server and no other persistence. Exported config is a JSON blob the user
-downloads via the `downloads` permission.
+Nothing about the user's tabs, labels or mail is kept anywhere else. The one server-side store
+is the feedback relay's D1 table `feedback` ([worker/schema/feedback.sql](worker/schema/feedback.sql)):
+a message the user chose to send, kept 365 days with no network address (ADR-040, from 1.11.0).
+Exported config is a JSON blob the user downloads via the `downloads` permission.
 
 ### Why a `localStorage` cache exists at all
 

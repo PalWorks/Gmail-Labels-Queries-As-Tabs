@@ -176,6 +176,12 @@ describe('generated Apps Script survives hostile input', () => {
             // A label that trims to nothing is dropped by design, so there is
             // no rule to assert on.
             if (!label.trim()) continue;
+            // So is a move with nothing to move to, or onto the tab's own label (1.11.0 audit).
+            if (
+                targetLabel !== undefined &&
+                (!targetLabel.trim() || targetLabel.trim().toLowerCase() === label.trim().toLowerCase())
+            )
+                continue;
 
             const { tabs, rules } = makeCase(label, title, targetLabel);
             const source = generateAppsScript(tabs, rules, account);

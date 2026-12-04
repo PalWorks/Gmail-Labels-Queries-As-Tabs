@@ -6,6 +6,8 @@ regenerated whenever the UI changes rather than drifting away from the product.
 
 ## What is here
 
+**Table SA1: What is here**
+
 | File | Size | Used for |
 |---|---|---|
 | `promo-small-440x280.png` | 440x280 | Required small promo tile |
@@ -16,6 +18,7 @@ regenerated whenever the UI changes rather than drifting away from the product.
 | `screenshot-4-cleanup-rules.png` | 1280x800 | Cleanup rule starter templates |
 | `screenshot-5-privacy.png` | 1280x800 | Privacy page |
 | `raw/` | various | Unframed source captures |
+| `logo/` | `logo.svg`, `logo-small.svg`, `logo-512.png` | The logo (1.11.0): the envelope with tabs, and the bolder cut used at 16 and 32 px |
 
 The product video, its thumbnail and its YouTube metadata are in [video/](video/README.md).
 
@@ -88,6 +91,14 @@ first `CANARY_ACCOUNT` in `~/.config/gmail-labels-as-tabs/alerts.env`: the accou
 canary watches (scripts/canary/README.md). It must have user labels, or there is no label
 menu to shoot. Gmail is opened with `authuser`, and the run stops if a different account
 opens. Nothing opens on the desktop.
+
+For a logo or wording change, no new capture is needed:
+
+```bash
+NODE_PATH=$(npm root -g) node scripts/store-assets/build.mjs --compose-only   # redraws from raw/
+```
+
+`--probe` takes one still of the opening frame and stops, to check the blur first.
 
 The script fails if any output is the wrong size, if a frame would show a blank band, or if
 any privacy check above refuses a shot. Gmail redraws its own rows now and then, so it

@@ -56,6 +56,9 @@ const SRC = arg(
     process.env.CANARY_SOURCE_PROFILE?.split(':')[0] || path.join(os.homedir(), '.config/google-chrome')
 );
 const PROBE = process.argv.includes('--probe');
+// Only redraw the framed screenshots and promo tiles from the captures already in raw/, for a
+// change to the logo or the wording that needs no new capture. Opens no profile and no Gmail.
+const COMPOSE_ONLY = process.argv.includes('--compose-only');
 // Which Gmail account to shoot: --account, else the first CANARY_ACCOUNT the
 // drift canary measures (alerts.env), else whichever is /u/0. The account
 // needs user labels for the label menu shot, and naming it means a new
@@ -271,9 +274,9 @@ const freePort = () =>
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-cloneProfile(SRC, PROFILE);
-const port = await freePort();
-const proc = spawn(
+if (!COMPOSE_ONLY) cloneProfile(SRC, PROFILE);
+const port = COMPOSE_ONLY ? 0 : await freePort();
+const proc = COMPOSE_ONLY ? null : spawn(
     '/usr/bin/google-chrome',
     [
         '--headless=new',
@@ -294,6 +297,7 @@ const proc = spawn(
 let cleaned = null;
 function cleanup() {
     cleaned ??= (async () => {
+        if (!proc) return fs.rmSync(WORK, { recursive: true, force: true });
         try {
             proc.kill('SIGTERM');
         } catch {
@@ -464,7 +468,7 @@ function fillDemoLabels(names) {
 // ---------------------------------------------------------------------------
 
 let browser = null;
-try {
+if (!COMPOSE_ONLY) try {
     for (let i = 0; i < 80 && !browser; i++) {
         try {
             browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
@@ -749,6 +753,7 @@ try {
 } finally {
     await cleanup();
 }
+if (COMPOSE_ONLY) await cleanup();
 
 // ---------------------------------------------------------------------------
 // Compose

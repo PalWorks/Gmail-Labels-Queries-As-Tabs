@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-03T09:31:08+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -144,6 +144,10 @@ the flag removes all UI with no other code change, and the module can be deleted
 Applying is atomic, so a tab is never created without its rule.
 
 ## ADR-012: In-product feedback via a relay, the one exception to ADR-008
+
+**Amended by ADR-040 (1.11.0).** The relay now posts each message to the maintainer's Google
+Chat space first, emails it through Resend only if Chat does not answer, and keeps it in
+Cloudflare D1, with no network address, for 365 days. What the extension sends is unchanged.
 
 **Decision.** The options page carries a feedback form that POSTs to a small Cloudflare
 Worker ([worker/](worker/)), which sends one email via Resend. This is the only origin the
@@ -313,6 +317,8 @@ fire-and-forget states so at the call site through `catchChromeError` or
 **Context.** Four user-visible bugs were fixed in the run-up to 1.5.0. They read as four
 unrelated defects and were found weeks apart by a person clicking things:
 
+**Table DT1: ADR-017: Unhandled promise rejections are a build failure**
+
 | Symptom | Actual cause |
 |---|---|
 | "Manage all accounts" did nothing, since v1.2.1 | A blocked navigation whose rejection nobody held |
@@ -321,8 +327,8 @@ unrelated defects and were found weeks apart by a person clicking things:
 | The options page never opened from Gmail | The same, one layer down |
 
 They are one bug. A promise rejected, no handler existed, and the only trace was a console
-entry in a tab nobody had open. The common repair — add a `.catch` where the bug was
-reported — fixes the instance and leaves the class, which is why the same defect kept
+entry in a tab nobody had open. The common repair, add a `.catch` where the bug was
+reported, fixes the instance and leaves the class, which is why the same defect kept
 arriving wearing different clothes.
 
 Turning the rule on found **25 more** in a single pass, across the service worker, the
@@ -342,7 +348,7 @@ user-reported silent failures.
 A rule that reports nothing is indistinguishable from a rule that is absent, so
 [test/repoConsistency.test.ts](test/repoConsistency.test.ts) asserts the override still
 exists, still carries `parserOptions.project`, and is still set to `error` rather than
-`warn` — `npm run lint` is gated on zero **errors** and tolerates warnings, so a
+`warn`: `npm run lint` is gated on zero **errors** and tolerates warnings, so a
 downgrade would have retired the guard without failing anything.
 
 Three call sites are marked `void` with a comment, not given a handler, because the
@@ -379,7 +385,7 @@ inside the panel is the correction: it sits a few lines under the sentence
 describing it, at full contrast, and there is nowhere else to look.
 
 Every slide also carries a caption naming what the miniature is doing. That is
-not decoration. It is the fallback for every case where motion does not land —
+not decoration. It is the fallback for every case where motion does not land:
 the reader skipped ahead, the tab was in the background, or
 `prefers-reduced-motion` switched the animation off entirely. Motion may
 reinforce a message; it may never be the only thing carrying one.
@@ -388,7 +394,7 @@ reinforce a message; it may never be the only thing carrying one.
 cannot: choosing a theme on the last slide retints the user's real tab bar while
 they watch, since the write goes through `setGlobalTheme` and every open Gmail
 tab already listens on that key. The standalone page survives as the fallback,
-and mounts the same wizard — a second copy of the copy, the choreography and the
+and mounts the same wizard, a second copy of the copy, the choreography and the
 chooser would have drifted within a release.
 
 **Consequences.** The toolbar icon now opens a menu instead of toggling the
@@ -402,8 +408,8 @@ listener was deleted rather than left as code that cannot run.
 
 On install the worker cannot message an open Gmail tab: until it reloads, that
 tab is running no content script and the message reaches nothing. It sets a flag
-in `chrome.storage.local` and reloads those tabs — which is what makes the tab
-bar appear at all — and the freshly injected script consumes the flag. The flag
+in `chrome.storage.local` and reloads those tabs, which is what makes the tab
+bar appear at all, and the freshly injected script consumes the flag. The flag
 is cleared as it is read, so the tour opens in one tab rather than in every
 Gmail tab the user has open.
 
@@ -433,9 +439,11 @@ it. The popup bundle is 1 KB.
 `prefers-color-scheme` alone. Each surface resolves it from Gmail's own theme
 and falls back to the OS only when Gmail's theme is unknown:
 
+**Table DT2: ADR-019: Every surface resolves 'system' through Gmail, and a guard says so**
+
 | Surface | How it learns Gmail's theme |
 |---|---|
-| Tab bar and in-Gmail modals | `resolveSystemTheme()` — samples the live Gmail DOM |
+| Tab bar and in-Gmail modals | `resolveSystemTheme()`: samples the live Gmail DOM |
 | Onboarding wizard | Asks its host, which is one of the two below |
 | Options page, welcome page, toolbar menu | `detectedGmailTheme` in `chrome.storage.local`, published by any content script |
 
@@ -447,11 +455,11 @@ source.
 [src/modules/theme.ts](src/modules/theme.ts) and is the reason that module
 exists: Gmail's theme is an account setting, so a user on a dark desktop can be
 reading a light Gmail, and matching the OS there makes the tab bar stand out
-instead of blending in — the one thing it must not do.
+instead of blending in, the one thing it must not do.
 
 The onboarding wizard shipped in 1.6.0 broke it in a single line. It called
 `window.matchMedia('(prefers-color-scheme: dark)')` directly, so on the
-reporter's machine — dark desktop, light Gmail, 'system' selected — it rendered
+reporter's machine, dark desktop, light Gmail, 'system' selected, it rendered
 itself dark over a light inbox, inside a modal sitting on that inbox.
 
 Nothing caught it, and the reason is worth recording. There were twenty theme
@@ -479,7 +487,7 @@ Three further places were corrected in the same pass, all the same mistake:
   defensible, but a dark menu hanging off an otherwise light extension is the
   mismatch the theme setting exists to prevent.
 - `finalizeInit` rendered the tab bar *before* applying the theme, so until
-  `force-light` landed the bar fell back to toolbar.css's own media query — a
+  `force-light` landed the bar fell back to toolbar.css's own media query, a
   one-frame dark flash for exactly this user.
 
 The guard strips comments before scanning. Its first version failed on the
@@ -514,7 +522,7 @@ There are three windows where that can happen, and they have different causes:
    theme class on `<body>` at all.
 2. **'System' can be applied and still be a guess.** Gmail paints its own
    background late, so `detectGmailTheme()` returns null at first and the only
-   answer available is the OS preference — which ADR-019 exists because it is
+   answer available is the OS preference, which ADR-019 exists because it is
    so often wrong.
 3. **Every `chrome.storage` read yields.** An extension page must paint
    something between "HTML parsed" and "storage answered", and painted its
@@ -1151,6 +1159,9 @@ inbox as feedback, subject `[Gmail Tabs uninstall] <reason>`. Answers given to T
 
 ## ADR-032: A rating ask, once the tabs are part of someone's day
 
+**Extended by ADR-042 (1.11.0):** a one-off ask at the third successful moment, outside the
+three showings below.
+
 **Decision.** After seven days and 30 tab clicks on a device, the tab bar ends with one line:
 "Finding these tabs useful?", with "Rate it", "Not now" and "Don't ask again"
 ([src/modules/ratingNudge.ts](src/modules/ratingNudge.ts)). "Rate it" opens the store's
@@ -1359,6 +1370,8 @@ master audit".
 
 **Left as they are, on purpose.**
 
+**Table DT3: ADR-038: What the 1.10.0 master audit fixed, and what it left as it is on purpose**
+
 | Finding | Why it stays |
 |---|---|
 | The CSS custom properties in `toolbar.css` (`--modal-bg`, `--primary-btn-bg` and so on) have generic names | Ours are set on `body.force-light` and `body.force-dark`, which outrank a `:root` value another extension might set; renaming them touches every stylesheet and the contrast guard for no observed conflict |
@@ -1405,4 +1418,98 @@ before anything else runs. With several Gmail accounts the page offers the one l
 screen. Store disclosure: "Personally identifiable information" was already Yes for the
 feedback form; its wording now covers the uninstall page, and SECURITY.md, the in-extension
 privacy page, STORE_LISTING.md and the website's privacy page say what the link carries.
+
+## ADR-040: Feedback goes to Google Chat first, email as the fallback, and is kept for a year
+
+Decided 2026-12-04 by the owner ("instead of email, and store the feedback somewhere safely, so
+that we can use it when working on the next release"). Recorded 2026-12-04T10:43:38+00:00.
+
+**Decision.** Both form relays (this repository's `worker/` for in-product feedback, and the
+website's relay for the uninstall survey) deliver through `deliver.ts`, the same file in both:
+Google Chat incoming webhook first (secret `GCHAT_WEBHOOK_URL`, only a
+`https://chat.googleapis.com/v1/spaces/` URL accepted, one thread per kind, every `<` replaced so
+a message cannot mention anyone); Resend email only when Chat is not configured or does not
+answer; and one row in Cloudflare D1 (`palworks-feedback`, free plan) whatever happened, with
+how it was delivered and no IP address. Rows older than 365 days are deleted on each new
+submission. The sender sees success when any one of the three worked. The website's contact
+form is unchanged (email only, attachments).
+
+**Why D1.** Free, queryable when planning a release, and on the account that already runs both
+relays. Chat history alone is not a place to plan from, and email is what the owner asked to
+move away from.
+
+**Rollout.** The uninstall survey switched on 2026-12-04 with the website's privacy page. The
+in-product feedback relay switches when 1.11.0 is approved: 1.10.0's Settings page says the
+relay keeps no message, and the shipped wording must stay true.
+
+## ADR-041: Cleanup scripts schedule themselves (option D), and no Google sign-in
+
+Decided 2026-12-04 by the owner, choosing option D of four (simplify setup without a Google sign-in, at no cost). Recorded 2026-12-04T10:43:38+00:00.
+
+**Context.** Setting up cleanup took five steps, two of them where people stop: adding a
+time-driven trigger by hand, and Google's "hasn't verified this app" screen.
+
+**Rejected.** A Google sign-in that creates the script through the Apps Script API: Google
+verification of the scope, a new `identity` permission, and the user still has to switch on the
+Apps Script API and press Run once, so it saves one paste. Doing the cleanup from the extension
+through the Gmail API, or from a server: Gmail's modify scopes are restricted and need a paid
+yearly security assessment, which breaks the owner's no-cost rule.
+
+**Decision.** `installDailyCleanup()` is the generated script's first function, so the editor's
+Run button runs it: it checks the account, removes any earlier `autoCleanup` trigger and adds one
+daily trigger at `DAILY_RUN_HOUR` (3). `removeDailyCleanup()` stops it. The guide links to
+script.new and explains the unverified-app screen. Nothing is cleaned when the schedule is set.
+
+## ADR-042: A one-off rating ask at the third successful moment
+
+Decided 2026-12-04 by the owner, in review of the rating ask ("add the successful moment nudge too, but don't
+include that ask under this three count ... ask on the third successful moment"). Recorded 2026-12-04T10:43:38+00:00.
+
+**Decision.** `ratingNudge` counts successes (a drop that labelled mail, a tab added through
+"Show as Tabs" or "Save current view as tab") in `successes`, and asks once at the third,
+whatever the days and clicks of ADR-032. The answer is kept in `momentAsked`. Its "Not now" does
+not add to `shows` and snoozes the regular ask for its usual 30 days, so the bar never asks twice
+in a row; it does not appear within 7 days of a regular "Not now". "Rate it" and "Don't ask
+again" end both. Records from 1.10.0 read with `successes: 0`.
+
+## ADR-043: A drop on a tab shows its result, never Gmail's menu
+
+Decided 2026-12-04 by the owner, in reply to a user's screenshot ("once an email is dragged into a label, instead
+of showing that pop-up, we just show a pop-over from the sides in green color, that fades in a
+second or two"), after a user sent a screenshot of Gmail's "Label as" menu left open after a
+drop. Recorded 2026-12-04T13:44:18+00:00.
+
+**Context.** A drop works through Gmail's own menus (ADR-037): tick the conversation, open
+"Labels" or "Move to", choose the label. The menu was meant to flash and close. Measured in live
+Gmail on 2026-12-04, it could stay open, unresponsive, for two reasons. Gmail finishes placing a
+menu it has just opened a frame or so later, and that late write undoes a close made before it:
+an item pressed within about 50 ms applied the label, the menu closed, and 50 ms later it was back.
+And when the drop closed the menu without choosing (the label was already there, or missing), it
+sent an Escape, which Gmail ignores because focus is in the menu's search box.
+
+**Decision.**
+
+1. While a drop drives Gmail, the menu is not shown: a class on `<html>` (`glt-dropping`) hides
+   menus that hold menu items with `filter: opacity(0)`. Never with the `opacity` property:
+   Gmail closes a menu by fading its opacity and sets `display: none` only on `transitionend`,
+   so pinning opacity left the menu open and dead once the class went (measured). The class is
+   removed in a `finally`.
+2. The menu is given two animation frames and 150 ms to settle before an item is pressed, and
+   is checked again the same way after it closes, before the selection is put back.
+3. A menu is closed without choosing by pressing its own toolbar button again, then, if it is
+   still open, a mousedown outside it. Both close it in live Gmail; Escape does not.
+4. The result is a short notice at the bottom right (`dropToast.ts`), clear of Gmail's own
+   confirmation at the bottom left, which keeps its Undo: green "Added to", "Moved to" or
+   "Already in", gone after 1.8 s; grey, held 5 s, when nothing changed, saying why in words a
+   user can act on. It never takes focus or a click and is announced politely.
+5. Only a drop that labelled or moved mail counts as a success moment for the rating ask
+   (ADR-042); "Already in" does not.
+
+**Rejected.** Replacing Gmail's own confirmation and Undo with ours: ours could not undo, and
+Gmail's Undo is the safety net the owner asked for in ADR-037. Applying the label any other way:
+there is none without an API or a new host (AGENTS.md constraint 1).
+
+**Consequences.** A drop takes about 0.3 s longer, the settle time. The hidden menu still exists
+and still has focus while it is driven; a key pressed in that half second goes to Gmail's menu
+search box. The toast colours are tokens in toolbar.css, held at 4.5:1 by contrast.test.ts.
 

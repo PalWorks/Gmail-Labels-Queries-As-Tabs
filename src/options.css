@@ -105,12 +105,6 @@ a:hover {
     object-fit: contain;
 }
 
-.logo-icon {
-    width: 22px;
-    height: 22px;
-    fill: white;
-}
-
 .brand-text {
     font-weight: 700;
     font-size: 17px;
@@ -804,6 +798,7 @@ body.theme-light .account-selector-bar.is-empty .account-select {
 
 .rule-target-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     padding: 6px 10px 12px 28px;
@@ -822,11 +817,44 @@ body.theme-light .account-selector-bar.is-empty .account-select {
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* Why a rule cannot run (a move with no target, or onto its own label). Empty when it can. */
+.rule-problem {
+    flex-basis: 100%;
+    color: var(--text-danger);
+    font-size: 13px;
+}
+
+.rule-problem:empty {
+    display: none;
+}
+
+.script-next .script-next-account {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
 /* ── Card Divider ─────────────────────────────────────────────── */
 .card-divider {
     border: none;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
     margin: 20px 0;
+}
+
+/* ── After "Generate and copy script" (1.11.0) ───────────────────
+   The next step, in front of the user the moment the copy worked. */
+.script-next {
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid rgba(79, 195, 247, 0.3);
+    border-radius: 8px;
+}
+
+.script-next p {
+    margin: 0 0 10px;
+}
+
+.script-next-open {
+    justify-content: center;
 }
 
 /* ── Guide Steps ──────────────────────────────────────────────── */
@@ -845,6 +873,35 @@ body.theme-light .account-selector-bar.is-empty .account-select {
 
 .guide-steps li:last-child {
     border-bottom: none;
+}
+
+/* Sub-steps inside a step: plain numbers, none of the step's circle or counter. */
+.guide-steps .guide-substeps {
+    list-style: decimal;
+    padding-left: 20px;
+    margin: 8px 0 0;
+}
+
+.guide-steps .guide-substeps li {
+    padding: 4px 0;
+    border-bottom: none;
+    counter-increment: none;
+    color: #a0aec0;
+    font-size: 14px;
+}
+
+/* The step title's size and colour are for a step's own title, not a word in a sub-step. */
+.guide-steps .guide-substeps li > strong {
+    color: inherit;
+    font-size: inherit;
+}
+
+body.theme-light .guide-steps .guide-substeps li {
+    color: #4a5568;
+}
+
+.guide-steps .guide-substeps li::before {
+    content: none;
 }
 
 .guide-steps li::before {

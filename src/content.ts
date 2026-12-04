@@ -62,7 +62,7 @@ import { recordIntegrationHealth } from './modules/health';
 import { isExtensionContextAlive } from './modules/extensionContext';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
 import { claimPage, removeOurPageFurniture } from './modules/handover';
-import { initRatingNudge } from './modules/ratingNudge';
+import { initRatingNudge, recordSuccess } from './modules/ratingNudge';
 import { PING_ACTION, SET_UNINSTALL_ADDRESS_ACTION, TOGGLE_SETTINGS_ACTION } from './modules/messages';
 
 // ---------------------------------------------------------------------------
@@ -317,7 +317,8 @@ function reportUninstallAddress(): void {
     }
 }
 
-document.addEventListener('visibilitychange', () => {
+// Through listen(), so a copy that stands down stops reporting (1.11.0 audit).
+listen(document, 'visibilitychange', () => {
     if (document.visibilityState === 'visible') reportUninstallAddress();
 });
 
@@ -506,6 +507,7 @@ function installLabelMenuItem(): void {
             const account = getUserEmail();
             if (!account) return;
             adoptIfNotOlder(await addTab(account, title, labelName, 'label'));
+            void recordSuccess();
         },
         removeLabelTab: async (tabId) => {
             const account = getUserEmail();

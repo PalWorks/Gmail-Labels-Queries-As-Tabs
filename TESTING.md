@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-03T09:33:07+00:00 (v1.10.0)
+Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 ## Philosophy
 
@@ -32,6 +32,8 @@ NODE_PATH=$(npm root -g) node scripts/contrast-audit.mjs <extension-id> [port]
 
 Enforced in [jest.config.js](jest.config.js):
 
+**Table TS1: Coverage thresholds**
+
 | Metric | Threshold |
 |--------|-----------|
 | Statements | 65 |
@@ -44,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 51 suites, 1262 tests as of v1.10.0.
+- 52 suites, 1330 tests as of v1.11.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -53,6 +55,14 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
+- Since 1.11.0: [dropToast](test/dropToast.test.ts) (the notice after a drop), the drop's
+  menu handling in [dropToTab](test/dropToTab.test.ts) (a fixture whose menu ignores a scripted
+  Escape, as Gmail's does; a menu that closes while it settles; queued drops; standing down
+  mid-drop), the one-off ask at the third success and serialised writes in
+  [ratingNudge](test/ratingNudge.test.ts), the self-scheduling script's functions and setup
+  notes in [rules](test/rules.test.ts), label names in any script in
+  [unread](test/unread.test.ts) and [xhrInterceptor](test/xhrInterceptor.test.ts), and the
+  relay's Chat, email, D1 and daily-cap paths in `worker/test/deliver.test.ts`.
 - Since 1.8.1: [rulesRuntime](test/rulesRuntime.test.ts) runs the generated Apps Script
   against a fake `GmailApp` that refuses batches over 100 threads, so rule progress, batching
   and the time guard are tested as behaviour rather than as text;
@@ -93,16 +103,16 @@ test.
 | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | An unescaped value is interpolated into `innerHTML` anywhere in `src/` | 22 sites were reviewed by eye and pronounced fine; one was a stored XSS reachable from an imported backup |
 | [test/contrast.test.ts](test/contrast.test.ts) | A palette token drops below AA, or any colour literal appears in a `.ts` or `.html` file | Two failing colours shipped inside TypeScript template strings, invisible to guards that only read `.css` |
 | [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | A live document contradicts the code, names a path that does not exist, omits a module from CONTEXT_MAP, or a CSS rule outlives its component | Five documents once claimed a network behaviour the code had not had for months, including the rule an agent reads first |
-| ... also: an extension page or stylesheet under `src/` loads anything from another origin (`<link>`, `<script>`, `<img>`, `url()`, `@import`) | The options page loaded a web font from `fonts.googleapis.com` on every open until 1.10.0, and the host guard below only read the two scripts that make requests |
-| ... also: an outbound host in `background.ts` or `senderIcons.ts` is missing from SECURITY.md, the privacy page or STORE_LISTING | The uninstall URL opened a third-party form for four versions, disclosed nowhere. Sender icons made the content script a second place that can name a host |
-| ... also: live documents (AUDIT, ARCHITECTURE, TESTING, README, STORE_LISTING) disagree on the test count | Four of them stated four different totals inside one release, each correct when written |
-| ... also: anything links to the Pages site retired in v1.5.0, the shipped Help link names a route that does not exist, the listing names the wrong site, or a `website/` folder reappears | Two sites served two privacy policies, and the one the listing named was the stale one. See ADR-016 |
-| ... also: a workflow gains a `push:`, `pull_request:` or `schedule:` trigger | Actions run on manual dispatch only, in both repositories |
-| ... also: a module reads `prefers-color-scheme` without consulting Gmail's own theme | 'system' means Gmail's theme, not the OS. The 1.6.0 wizard asked the OS and rendered dark over a light Gmail. Twenty theme assertions existed; every one set an explicit Light or Dark, so none could have caught it. See ADR-019 |
-| ... also: an extension page loads `themeBoot.js` late, or not at all, or the options page markup loses its default theme class | The same script deferred, at the foot of the page, or folded into the page's own bundle fixes nothing and looks identical in review. Its whole value is its position. See ADR-020 |
-| ... also: a module outside `src/utils/selectors.ts` hardcodes one of Gmail's obfuscated class names | `labelMenu.ts` finds Gmail's menu by ARIA role and clones an item to inherit whatever Gmail calls it that day. That design erodes silently: one `J-N` pasted into a selector at 11pm makes the bug go away and leaves no diff that looks wrong. See ADR-022 |
+| (same suite) | an extension page or stylesheet under `src/` loads anything from another origin (`<link>`, `<script>`, `<img>`, `url()`, `@import`) | The options page loaded a web font from `fonts.googleapis.com` on every open until 1.10.0, and the host guard below only read the two scripts that make requests |
+| (same suite) | an outbound host in `background.ts` or `senderIcons.ts` is missing from SECURITY.md, the privacy page or STORE_LISTING | The uninstall URL opened a third-party form for four versions, disclosed nowhere. Sender icons made the content script a second place that can name a host |
+| (same suite) | live documents (AUDIT, ARCHITECTURE, TESTING, README, STORE_LISTING) disagree on the test count | Four of them stated four different totals inside one release, each correct when written |
+| (same suite) | anything links to the Pages site retired in v1.5.0, the shipped Help link names a route that does not exist, the listing names the wrong site, or a `website/` folder reappears | Two sites served two privacy policies, and the one the listing named was the stale one. See ADR-016 |
+| (same suite) | a workflow gains a `push:`, `pull_request:` or `schedule:` trigger | Actions run on manual dispatch only, in both repositories |
+| (same suite) | a module reads `prefers-color-scheme` without consulting Gmail's own theme | 'system' means Gmail's theme, not the OS. The 1.6.0 wizard asked the OS and rendered dark over a light Gmail. Twenty theme assertions existed; every one set an explicit Light or Dark, so none could have caught it. See ADR-019 |
+| (same suite) | an extension page loads `themeBoot.js` late, or not at all, or the options page markup loses its default theme class | The same script deferred, at the foot of the page, or folded into the page's own bundle fixes nothing and looks identical in review. Its whole value is its position. See ADR-020 |
+| (same suite) | a module outside `src/utils/selectors.ts` hardcodes one of Gmail's obfuscated class names | `labelMenu.ts` finds Gmail's menu by ARIA role and clones an item to inherit whatever Gmail calls it that day. That design erodes silently: one `J-N` pasted into a selector at 11pm makes the bug go away and leaves no diff that looks wrong. See ADR-022 |
 | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | Generated Apps Script mis-escapes any of 1,000 generated hostile inputs | Two comment-breakout bugs, the second found by this test on its sixth case |
-| ... also: the floating-promise lint rules are removed, downgraded to a warning, or lose their type information | A rule that reports nothing looks exactly like a rule that is absent. `npm run lint` tolerates warnings, so "warn" would have retired the guard silently. See ADR-017 |
+| (same suite) | the floating-promise lint rules are removed, downgraded to a warning, or lose their type information | A rule that reports nothing looks exactly like a rule that is absent. `npm run lint` tolerates warnings, so "warn" would have retired the guard silently. See ADR-017 |
 
 Each guard is mutation tested: it contains a case proving it still rejects what it is
 supposed to reject. A guard that cannot fail is worse than no guard, because it reads like
@@ -116,6 +126,8 @@ tests below would all have passed on the broken build.
 
 They were verified by sampling the computed background on every animation frame through a
 real load, before and after, in the configuration that was reported:
+
+**Table TS2: What no guard here can see**
 
 | Surface | Before | After |
 |---|---|---|
@@ -208,6 +220,8 @@ answered whatever the test told it to, so the suite had no opinion.
 Three facts were measured in a headless Chrome against a real signed-in Gmail on
 2026-09-24, and each one changed the code or the documentation:
 
+**Table TS3: What Chrome says, which no mock will tell you**
+
 | Question | What Chrome actually does |
 |---|---|
 | What is a loaded Gmail tab's `status`? | `'loading'`, indefinitely |
@@ -244,6 +258,8 @@ against the same inbox every day.
 subject replaced) served at the real Gmail address with Playwright's request routing, so
 each browser runs the content script exactly as it would on Gmail:
 
+**Table TS4: Sender icons in real browsers**
+
 | Browser | Icons allowed | Icons blocked | Icons delayed 5s | Badges only | Feature off |
 |---|---|---|---|---|---|
 | Chrome 154 | 43 chips, 27 icons, 9 requests | 43 badges, health `degraded/favicon-unreachable` | badges at 2s, icons after | 0 requests | 0 chips, 0 requests |
@@ -258,6 +274,8 @@ real-browser proofs here; what it established is encoded in
 [test/senderIcons.test.ts](test/senderIcons.test.ts) and asserted daily by the canary.
 
 ### Two gates that cannot live in jest
+
+**Table TS5: Two gates that cannot live in jest**
 
 | Gate | Fails when | Why it is in CI |
 |---|---|---|

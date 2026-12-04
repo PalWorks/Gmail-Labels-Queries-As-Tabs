@@ -20,7 +20,7 @@ import { isValidTabColor, isPlainColorToken } from './colors';
 export const MAX_IMPORT_BYTES = 256 * 1024;
 
 /** The longest tab title, tab value or target label an import keeps. */
-export const MAX_IMPORT_TEXT_CHARS = 500;
+const MAX_IMPORT_TEXT_CHARS = 500;
 
 // ---------------------------------------------------------------------------
 // Types

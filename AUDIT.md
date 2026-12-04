@@ -56,7 +56,7 @@
 > (ADR-018); a toolbar menu replaced an icon that did nothing outside Gmail; and two
 > classes of theme defect were closed. First, every surface now resolves 'system'
 > through Gmail's own rendered theme rather than the desktop's, with a guard that says
-> so (ADR-019) — the wizard added a day earlier had asked the OS, and an audit found
+> so (ADR-019): the wizard added a day earlier had asked the OS, and an audit found
 > three more places doing the same, none of them reported. Second, nothing paints a
 > theme it is still guessing at (ADR-020): the tab bar carries no background until the
 > theme is known, and extension pages open in the theme the browser last painted,
@@ -83,7 +83,7 @@
 >
 > Also on this date, and the most productive single finding of the pass: four separately
 > reported bugs turned out to be one. A promise rejected, no handler existed, and the
-> only trace was a console line in a tab nobody had open — the options page that would
+> only trace was a console line in a tab nobody had open, the options page that would
 > not open from Gmail, the theme click that did nothing, the Uninstall that removed its
 > dialog and uninstalled nothing. Enabling
 > `@typescript-eslint/no-floating-promises` and `no-misused-promises` as type-aware
@@ -364,7 +364,7 @@ Storage changes trigger a listener in `content.ts` that reloads settings and re-
 All user settings are persisted via `chrome.storage.sync` with a multi-account key scheme:
 
 ```typescript
-// Per-account settings — chrome.storage.sync
+// Per-account settings: chrome.storage.sync
 `account_{email}` → {
     tabs: Tab[],           // Array of {id, title, type, value}
     rules: Rule[],         // Array of {tabId, action, daysOld, enabled, targetLabel?}
@@ -372,7 +372,7 @@ All user settings are persisted via `chrome.storage.sync` with a multi-account k
     showUnreadCount: boolean
 }
 
-// Browser-wide theme — chrome.storage.local (shared by all accounts, not device-synced)
+// Browser-wide theme: chrome.storage.local (shared by all accounts, not device-synced)
 `globalTheme` → 'system' | 'light' | 'dark'
 ```
 

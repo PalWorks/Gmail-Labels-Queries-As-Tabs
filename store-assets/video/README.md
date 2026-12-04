@@ -1,25 +1,31 @@
 # Product video
 
-`gmail-labels-as-tabs-demo-1080p.mp4`: 1920x1080, 30 fps, H.264, 91 seconds, no audio.
-Recorded 2026-09-30 by [scripts/store-assets/record-video.mjs](../../scripts/store-assets/record-video.mjs)
-from the 1.8.0 build in a real, signed-in Gmail. Message rows, the label sidebar, the
-account avatar, the search box's suggestions and the options page's account picker are
-blurred before the first frame; the tab bar holds demo tabs. Every frame was checked for
-readable personal content before it was kept.
+`gmail-labels-as-tabs-demo-1080p.mp4`: 1920x1080, 30 fps, H.264, 95 seconds, no audio.
+Re-recorded 2026-12-04T16:05:55+00:00 by [scripts/store-assets/record-video.mjs](../../scripts/store-assets/record-video.mjs)
+from the 1.11.0 build in a real, signed-in Gmail, with the new inbox-tabs logo on the title and
+end cards. Every row is blurred except six demo emails sent to the account from
+`support@palworks.ai` for the recording (deleted afterwards, with the two demo labels); the label
+sidebar, the account avatar, Gmail's "Happening soon" card, the search box's suggestions and the
+options page's account picker are blurred too. Every second of it was checked for readable
+personal content before it was kept.
+
+New since the 2026-09-30 cut: dropping an email on a tab, with the green "Moved to" notice
+(1.10.0 and 1.11.0), and the three-step cleanup setup with its next-step panel (1.11.0). It shows
+1.11.0. The owner made it public on 2026-12-04; it goes onto the store listing with the 1.11.0
+submission. The YouTube description's chapter times assume the 95 s cut (Studio reports 1:35).
 
 `thumbnail-1280x720.png`: the title card, for YouTube's custom thumbnail.
 
-It shows only what 1.6.2 already does, plus nothing that is 1.8.0 only, so it stays true
-whichever version the store is serving. The one exception is the privacy page at the end,
-which is 1.8.0's and mentions website icons.
+The earlier cut (1.8.0, 91 seconds) is `https://youtu.be/PtjGAnSIG5o`.
 
 ## Where it goes
 
-1. **YouTube**: uploaded 2026-09-30 to the palworks-ai channel as
-   [`https://youtu.be/PtjGAnSIG5o`](https://youtu.be/PtjGAnSIG5o), with the title,
-   description, chapters and tags below.
-2. **Chrome Web Store**: the listing takes a YouTube link, not a file. Paste the video's URL
-   into the dashboard's Store listing tab, "YouTube video", at the next submission.
+1. **YouTube**: uploaded 2026-12-04 to the palworks-ai channel through YouTube Studio
+   (`studio-upload.mjs`) as [`https://youtu.be/D7nxxl-SSFU`](https://youtu.be/D7nxxl-SSFU),
+   with the title, description, chapters and tags below; public since 2026-12-04. The 1.8.0
+   cut, `PtjGAnSIG5o`, stays up.
+2. **Chrome Web Store**: the listing takes a YouTube link, not a file. The dashboard's Store
+   listing tab, "Global promo video", is set to the new link with the 1.11.0 submission.
 3. **The website** embeds it on the homepage, with VideoObject structured data whose
    chapters are Clips, a video sitemap entry and a line in llms.txt. Its id lives in the
    website repository's `content/video.ts`; a new upload changes it there.
@@ -36,6 +42,19 @@ sync off, loads `dist/` unpacked, blurs the personal content listed above, recor
 scene with the DevTools screencast and joins the clips with ffmpeg. The copy is deleted
 afterwards. It needs a global Playwright and ffmpeg. The title and end cards, and the
 thumbnail, come from [scripts/store-assets/cards.html](../../scripts/store-assets/cards.html).
+
+Since 2026-12-04 the upload goes through YouTube Studio in a debuggable Chrome that is signed in
+to the channel, because API uploads from an unaudited project stay Private:
+
+```bash
+node scripts/store-assets/studio-upload.mjs --dry-run   # what would be uploaded
+node scripts/store-assets/studio-upload.mjs             # uploads as Unlisted, prints the link
+# options: --port 9226 (the debuggable Chrome), --file <mp4>, --thumbnail <png>
+```
+
+Record in a named account of a profile with `--profile <dir> --account <address>`.
+
+The API route, kept for when the project passes YouTube's audit:
 
 ```bash
 node scripts/store-assets/youtube-upload.mjs --check    # sign in, print the channel
@@ -61,13 +80,15 @@ Gmail labels and searches as tabs: Chrome extension demo
 ```
 Gmail Labels and Search Queries as Tabs is a free, open source Chrome extension that puts your Gmail labels and saved searches in a tab bar above the inbox, one click per view, with live unread counts.
 
-In this 90 second demo:
+In this 95 second demo:
 0:00 Your labels and searches, as tabs
 0:04 One click opens the view
-0:20 Run any Gmail search, press +, and it stays as a tab
-0:38 Colour the views that matter, and drag tabs into your order
-0:56 The one-minute tour
-1:14 Cleanup rules in your own Google account, and privacy
+0:17 Run any Gmail search, press +, and it stays as a tab
+0:32 Drag an email onto a tab to label it
+0:40 Colour the views that matter, and drag tabs into your order
+0:57 The one-minute tour
+1:15 Cleanup rules in your own Google account: copy, paste, press Run
+1:25 Privacy
 
 It never reads, stores or sends your mail. No analytics, no account, no paid tier. Each Gmail account keeps its own tabs, and they sync through Chrome.
 
