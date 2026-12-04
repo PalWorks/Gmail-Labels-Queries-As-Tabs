@@ -18,8 +18,10 @@ can clear it), and (if the box
 stays ticked) the extension version, browser build and counts of tabs, rules and accounts.
 Never label names, tab titles, contacts or mail. It goes to the relay in [worker/](worker/),
 which holds the mail provider's API key precisely so the extension does not have to. The
-relay runs on Cloudflare and hands the message to the email service Resend, which delivers
-it to `support@palworks.ai`. It stores no message. To limit abuse it keeps a count of
+relay runs on Cloudflare. From 1.11.0 it posts the message to the maintainer's Google Chat
+space, and hands it to the email service Resend (to `support@palworks.ai`) only if Chat does
+not answer. It keeps the message, with no IP address, in Cloudflare D1 (`palworks-feedback`)
+for 365 days for release planning, then deletes it (ADR-040). To limit abuse it keeps a count of
 messages per network for up to a day, under an HMAC of the IP address keyed by a secret,
 never the address itself, and since 1.8.1 it no longer adds the sender's country to the
 email. Since 2026-11-29 it also records one tally key per delivered message (product,

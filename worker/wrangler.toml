@@ -12,6 +12,8 @@ preview_urls = false
 #   RESEND_API_KEY   sending-only Resend key
 #   IP_HASH_SECRET   random; keys the HMAC that names a network in its counter.
 #                    Required: without it every POST /feedback answers 500.
+#   GCHAT_WEBHOOK_URL  Google Chat incoming webhook (from 1.11.0). Optional: without it,
+#                    messages are emailed as before.
 [vars]
 FEEDBACK_FROM = "GmailLabelsAsTabs.Support@palworks.ai"
 FEEDBACK_TO = "support@palworks.ai"
@@ -39,3 +41,11 @@ simple = { limit = 3, period = 60 }
 [[kv_namespaces]]
 binding = "FEEDBACK_LOG"
 id = "401b712135ab4ce48f203ce20469eb4f"
+
+# From 1.11.0 (2026-12-04): each message is kept for a year for release planning, with no IP
+# address (src/deliver.ts). Shared with the website's uninstall survey. Schema:
+# schema/feedback.sql.   wrangler d1 create palworks-feedback
+[[d1_databases]]
+binding = "FEEDBACK_DB"
+database_name = "palworks-feedback"
+database_id = "9559fe00-3104-496a-b6a1-e4c089103b2c"

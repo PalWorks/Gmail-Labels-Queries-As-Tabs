@@ -366,13 +366,15 @@
                         and, unless you untick the diagnostics box, the extension version, your browser build and how
                         many tabs, rules and accounts you have. Never your labels, tab names, contacts or mail.</p>
                     <p>Feedback travels through our own relay, which runs on Cloudflare at
-                        <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay hands your message to the
-                        email service Resend, which delivers it to <code>support@palworks.ai</code>. The relay does not
-                        keep your message. It stores two things: a short-lived counter that limits how often one
-                        network can send, kept under a hashed form of the network address rather than the address
-                        itself, and a tally of delivered messages (which product, which category and when, never
-                        the message, your address or anything about you) kept for up to 400 days. Resend and our
-                        support inbox hold the delivered email like any other email.</p>
+                        <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay posts your message to our
+                        team&rsquo;s Google Chat space, or, if Chat cannot be reached, hands it to the email service
+                        Resend, which delivers it to <code>support@palworks.ai</code>. The relay keeps your message,
+                        with the reply address and diagnostics you sent but never your network address, in a
+                        database on Cloudflare for one year so we can plan fixes, then deletes it. It also keeps a
+                        short-lived counter that limits how often one network can send, under a hashed form of the
+                        network address rather than the address itself, and a tally of messages (which product,
+                        which category and when) kept for up to 400 days. Google Chat, Resend and our support inbox
+                        hold what they deliver like any other message.</p>
                 </div>
                 <div class="card">
                     <h3>Website Icons, Only If You Ask</h3>
@@ -484,10 +486,11 @@
 
                         <p class="feedback-footnote">Prefer email? Write to <a
                                 href="mailto:support@palworks.ai">support@palworks.ai</a>. The form sends your message
-                            through our relay on Cloudflare to the email service Resend, which delivers it to that
-                            inbox. The relay keeps a short-lived rate-limit counter for your network, stored
-                            under a hashed network address, and a tally of delivered messages by category and date,
-                            never your message.</p>
+                            through our relay on Cloudflare to our team's Google Chat space, or by email through
+                            the email service Resend if Chat cannot be reached. The relay keeps your message, without
+                            your network address, for one year so we can plan fixes, then deletes it. It also keeps
+                            a short-lived rate-limit counter for your network, stored under a hashed network
+                            address, and a tally of messages by category and date.</p>
                     </div>
 
                     <div class="card contact-rating-card">

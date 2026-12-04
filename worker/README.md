@@ -36,7 +36,14 @@ own Resend key and KV. Nothing here deploys or configures it.
 }
 ```
 
-It validates, rate limits per network, sends one email, and stores no message content. The
+It validates, rate limits per network, and delivers. From 1.11.0 (ADR-040, [src/deliver.ts](src/deliver.ts)):
+Google Chat first (secret `GCHAT_WEBHOOK_URL`, thread `gmail-tabs-feedback`; only a
+`https://chat.googleapis.com/v1/spaces/...` URL is ever called, and every `<` is replaced so a
+message cannot mention anyone), one email through Resend only if Chat does not answer, and one
+row in D1 (`palworks-feedback`, binding `FEEDBACK_DB`, schema [schema/feedback.sql](schema/feedback.sql))
+whatever happened, with how it was delivered and no IP address; rows older than 365 days are
+deleted on each new message. The sender sees success when any one of the three worked. Deploy
+this only once 1.11.0 is live, because 1.10.0's Settings page says the relay keeps no message. The
 message keeps its line breaks (normalised, at most one blank line in a row) so steps in a bug
 report arrive as written; the subject stays on one line. That change (1.10.0 audit) takes
 effect on the next `npx wrangler deploy`.
