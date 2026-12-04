@@ -875,6 +875,18 @@ body.theme-light .account-selector-bar.is-empty .account-select {
     padding: 4px 0;
     border-bottom: none;
     counter-increment: none;
+    color: #a0aec0;
+    font-size: 14px;
+}
+
+/* The step title's size and colour are for a step's own title, not a word in a sub-step. */
+.guide-steps .guide-substeps li > strong {
+    color: inherit;
+    font-size: inherit;
+}
+
+body.theme-light .guide-steps .guide-substeps li {
+    color: #4a5568;
 }
 
 .guide-steps .guide-substeps li::before {
