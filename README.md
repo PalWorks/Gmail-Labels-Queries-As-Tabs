@@ -686,7 +686,7 @@ testing alongside Hiver, Mixmax and ClickUp.
 - A daily canary check of where the bar sits (B1)
 - The bar takes the colour Gmail paints behind it, so dark mode matches Gmail's own (ADR-036)
 
-### v1.11.0: Submitted 2026-12-04 (UTC), in review
+### v1.11.0: Live since 2026-12-05
 
 Driven by a user's screenshot of Gmail's menu left open after a drop, and the owner's review of
 competitors, notifications and the rating ask.

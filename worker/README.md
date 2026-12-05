@@ -4,8 +4,8 @@ Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 
 Relays the extension's in-product feedback form to the maintainer's Google Chat space, with
 email through Resend as the fallback, and keeps each message in D1 for 365 days (from 1.11.0,
-ADR-040; deployed only once 1.11.0 is live, because 1.10.0's Settings page says the relay
-keeps no message).
+ADR-040; deployed 2026-12-05T10:29:10+00:00, once 1.11.0 was live, with one test message whose D1 row and
+counter key were then deleted).
 
 The extension cannot call Resend directly: a published CRX is a zip anyone can unpack, so
 an API key inside it is a public key. This Worker holds the key instead, and is the only

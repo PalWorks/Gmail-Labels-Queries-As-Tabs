@@ -3,10 +3,10 @@
 Everything the Chrome Web Store Developer Dashboard asks for, in the order it asks for it,
 written to be found and to be quoted. Copy each fenced block verbatim.
 
-**Version this listing describes:** 1.11.0 (1.10.0 is live)
+**Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-04T17:39:15+00:00 (1.11.0 prepared; 1.10.0 live)
+**Last updated:** 2026-12-05T10:29:10+00:00 (1.11.0, live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -912,7 +912,8 @@ something, a single reading is worth nothing.
 - [x] A drop on a tab, live (2026-12-04, again after the audit in a headless copy of the 9226
       profile): the menu hidden throughout and closed after; "Added to" on a new label,
       "Already in" on one it had, "Moved to" from the inbox; state restored, test mail deleted.
-- [ ] Uploaded as a draft, the release notes above pasted, and submitted.
+- [x] Uploaded as a draft and submitted (2026-12-04, UTC); approved and live, 1.11.0 at 100%, read
+      with `node scripts/cws-upload.mjs` at 2026-12-05T10:29:10+00:00.
 - [x] Store listing draft saved in the dashboard (2026-12-04, not submitted): section 1.4 pasted again (the cleanup paragraph,
       the feedback line, and no source code line), the new screenshots and promo tiles (new
       logo, store icon included, both the global and the English screenshot sets), "Global promo
@@ -920,9 +921,9 @@ something, a single reading is worth nothing.
       `youtu.be` form with a bare "Error saving item"), and "Support URL" set to the website's contact page,
       `https://palworks.github.io/Gmail-Labels-As-Tabs/contact/`, instead of the GitHub issues
       page, which also led straight to the repository.
-- [ ] On approval, also: the website's logo deploy (committed 7704fee, not yet deployed) and its
-      `content/video.ts` pointed at the new video id.
-- [ ] **On approval, in this order:** (1) the website's privacy page, section 4a, says feedback
+- [x] On approval: the website's `LIVE_VERSION` 1.11.0, its new logo, the new video and the
+      privacy page's feedback section, deployed and read back from the live pages (2026-12-05T10:29:10+00:00).
+- [x] **On approval, in this order (done 2026-12-05T10:29:10+00:00):** (1) the website's privacy page, section 4a, says feedback
       goes to Google Chat (email as fallback) and is kept for a year (website repository,
       `pages/Privacy.tsx`), deployed; (2) `cd worker && npx wrangler secret put GCHAT_WEBHOOK_URL`
       (from `~/.config/gmail-labels-as-tabs/alerts.env`, piped, never printed) and
