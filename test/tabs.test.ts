@@ -728,3 +728,84 @@ describe('a label a drop found missing (1.12.0, ADR-049)', () => {
         expect(tabs.filter((t) => t.classList.contains('is-missing'))).toHaveLength(1);
     });
 });
+
+describe('clicking the tab already showing reloads the list (1.12.1)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const tabsModule = require('../src/modules/tabs') as typeof import('../src/modules/tabs');
+    const shown = { height: 30, width: 30, top: 0, left: 0, right: 30, bottom: 30, x: 0, y: 0, toJSON: () => ({}) };
+
+    function setup(withRefresh = true): { refresh: jest.Mock; bar: HTMLElement } {
+        const toolbar = document.createElement('div');
+        toolbar.className = 'G-atb';
+        toolbar.getBoundingClientRect = () => shown as DOMRect;
+        const refresh = jest.fn();
+        if (withRefresh) {
+            const btn = document.createElement('div');
+            btn.setAttribute('role', 'button');
+            btn.setAttribute('jslog', '110081; u014N:cOuCgd');
+            btn.getBoundingClientRect = () => shown as DOMRect;
+            btn.addEventListener('click', refresh);
+            toolbar.appendChild(btn);
+        }
+        document.body.appendChild(toolbar);
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = { tabs: mockTabs, showUnreadCount: false, theme: 'system', rules: [] };
+        renderTabs();
+        return { refresh, bar };
+    }
+
+    const click = (bar: HTMLElement, value: string): void =>
+        (bar.querySelector(`.gmail-tab[data-value="${value}"] .tab-name`) as HTMLElement).click();
+
+    test.each([
+        ['#label/Work', '#label/work', true],
+        ['#label/Delete%2FBank', '#label/Delete/Bank', true],
+        ['#search/is%3Aunread', '#search/is:unread', true],
+        ['#inbox', '#inbox/FMfcgz', false],
+        ['#inbox', '#sent', false],
+    ])('sameView(%s, %s) is %s', (a, b, want) => {
+        expect(tabsModule.sameView(a, b)).toBe(want);
+    });
+
+    test("on the Inbox, clicking Inbox presses Gmail's Refresh and leaves the address alone", () => {
+        window.location.hash = '#inbox';
+        const { refresh, bar } = setup();
+        click(bar, '#inbox');
+        expect(refresh).toHaveBeenCalledTimes(1);
+        expect(window.location.hash).toBe('#inbox');
+    });
+
+    test('on a label, clicking its tab refreshes too', () => {
+        window.location.hash = '#label/Work';
+        const { refresh, bar } = setup();
+        click(bar, 'Work');
+        expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    test("inside a conversation, clicking its view's tab goes back to the list, no refresh", () => {
+        window.location.hash = '#inbox/FMfcgzQjhKcJ';
+        const { refresh, bar } = setup();
+        click(bar, '#inbox');
+        expect(refresh).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe('#inbox');
+    });
+
+    test('another tab still just opens', () => {
+        window.location.hash = '#inbox';
+        const { refresh, bar } = setup();
+        click(bar, '#starred');
+        expect(refresh).not.toHaveBeenCalled();
+        expect(window.location.hash).toBe('#starred');
+    });
+
+    test('with no Refresh button to press, it says so rather than doing nothing', async () => {
+        window.location.hash = '#inbox';
+        const { bar } = setup(false);
+        click(bar, '#inbox');
+        await new Promise((r) => setTimeout(r, 40));
+        expect(document.querySelector('#glt-drop-toast .glt-drop-toast-text')?.textContent).toBe(
+            'Already showing Inbox.'
+        );
+    });
+});

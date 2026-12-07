@@ -27,6 +27,8 @@
  *
  *   D1  with a row ticked, Gmail's "Move to" and "Labels" buttons carry jslog
  *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
+ *   R1  Gmail's list Refresh button carries jslog 110081 (clicking the tab
+ *       already showing presses it, 1.12.1)
  *   D3  the ticked row has its star button, and "Move to" lists the inbox once
  *       by the sidebar's word for it (drops on Starred and Inbox, ADR-048)
  *   D2  a real mouse drag of a row shows at least one of Gmail's two drag signs
@@ -335,12 +337,20 @@ const DROP_PROBE = async () => {
         labelItems: 0,
         star: false,
         inboxItems: 0,
+        refresh: null,
         ok: false,
     };
     const box = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')].find(visible);
     if (!box) return r;
     r.row = true;
     const wasTicked = box.getAttribute('aria-checked') === 'true';
+    // R1 (1.12.1): Gmail's Refresh, pressed when the tab already showing is clicked.
+    // Read before the tick, while the toolbar shows the list's own buttons.
+    r.refresh = [...document.querySelectorAll('.G-atb [role="button"][jslog^="110081;"]')].some(visible)
+        ? 'jslog'
+        : [...document.querySelectorAll('.G-atb [role="button"][aria-label="Refresh"]')].some(visible)
+          ? 'name'
+          : null;
     if (!wasTicked) press(box);
     await wait(800);
     const find = (jslog, name) => {
@@ -1017,6 +1027,7 @@ function record(result, verdict, failures, probe) {
             D1: probe?.drop ? probe.drop.ok : 'n/a',
             D2: probe?.dragSigns ? probe.dragSigns.ok : 'n/a',
             D3: probe?.drop?.row ? Boolean(probe.drop.star && probe.drop.inboxItems === 1) : 'n/a',
+            R1: probe?.drop?.row ? probe.drop.refresh === 'jslog' : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -1459,6 +1470,13 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         const why = `the ticked row has ${d.star ? 'a' : 'no'} star button, and "Move to" lists the inbox ${d.inboxItems} time(s)`;
         checks.push(['D3', ok, why, 'weak']);
         if (!ok) degradations.push(`D3: ${why}`);
+    }
+    if (probe.drop?.row) {
+        // R1: weak. Without it, clicking the tab already showing says so instead of reloading.
+        const d = probe.drop;
+        const why = `Gmail's Refresh found by ${d.refresh ?? 'nothing'}`;
+        checks.push(['R1', d.refresh === 'jslog', why, 'weak']);
+        if (d.refresh !== 'jslog') degradations.push(`R1: ${why}`);
     }
     if (probe.dragSigns?.row) {
         const g = probe.dragSigns;

@@ -28,6 +28,7 @@ import {
 } from './dragdrop';
 import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
 import { ariaShortcut, shortcutLabel } from './shortcuts';
+import { REFRESH_BUTTON_SELECTORS, TOOLBAR_SELECTORS } from '../utils/selectors';
 
 // ---------------------------------------------------------------------------
 // Module State
@@ -83,16 +84,60 @@ function activateOnKey(el: HTMLElement, handler: (e: KeyboardEvent) => void): vo
     });
 }
 
+/** The address a tab opens. */
+function tabTarget(tab: Tab): string {
+    if (tab.type === 'label') return `#label/${encodeURIComponent(tab.value).replace(/%20/g, '+')}`;
+    // A tab saved from Gmail's advanced search form opens as the search it
+    // stands for, not as the form (see advancedSearchToSearchHash).
+    return hashTabTarget(tab.value);
+}
+
+/** True when two addresses name the same view, however Gmail escaped them. */
+export function sameView(a: string, b: string): boolean {
+    const norm = (h: string): string => decodeGmailHashSegment(h.replace(/^#/, '')).toLowerCase();
+    return norm(a) === norm(b);
+}
+
+/**
+ * Reload the list Gmail is showing by pressing its own Refresh button, as a
+ * click on the current label in Gmail's sidebar does (1.12.1). A tab only
+ * changes the address, and setting it to the address already showing does
+ * nothing, so clicking the tab you were on did nothing either: a user waiting
+ * for new mail had to reload the page. False when there is no button to press.
+ */
+export function refreshGmailList(): boolean {
+    const toolbars = TOOLBAR_SELECTORS.flatMap((sel) => Array.from(document.querySelectorAll(sel))).filter(
+        (el) => el.getBoundingClientRect().height > 0
+    );
+    for (const selector of REFRESH_BUTTON_SELECTORS) {
+        const found = toolbars
+            .flatMap((bar) => Array.from(bar.querySelectorAll<HTMLElement>(selector)))
+            .filter((el) => el.getBoundingClientRect().height > 0);
+        if (found.length !== 1) continue;
+        const r = found[0].getBoundingClientRect();
+        const init: MouseEventInit = {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: r.left + r.width / 2,
+            clientY: r.top + r.height / 2,
+        };
+        for (const type of ['mousedown', 'mouseup', 'click']) found[0].dispatchEvent(new MouseEvent(type, init));
+        return true;
+    }
+    return false;
+}
+
 /** Navigate to a tab's target view (shared by mouse click and keyboard). */
 function navigateToTab(tab: Tab): void {
     recordTabClick();
-    if (tab.type === 'label') {
-        const encoded = encodeURIComponent(tab.value).replace(/%20/g, '+');
-        window.location.hash = `#label/${encoded}`;
-    } else if (tab.type === 'hash') {
-        // A tab saved from Gmail's advanced search form opens as the search it
-        // stands for, not as the form (see advancedSearchToSearchHash).
-        window.location.hash = hashTabTarget(tab.value);
+    if (tab.type !== 'label' && tab.type !== 'hash') return;
+    const target = tabTarget(tab);
+    if (sameView(window.location.hash, target)) {
+        // Already showing it: reload the list instead, and never end in silence.
+        if (!refreshGmailList()) showNotice(`Already showing ${tab.title}.`, 'info');
+    } else {
+        window.location.hash = target;
     }
     updateActiveTab();
 }

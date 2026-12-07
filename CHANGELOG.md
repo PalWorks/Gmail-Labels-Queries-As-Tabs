@@ -6,6 +6,18 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+_Updated 2026-12-07T17:09:46+00:00._
+
+### Fixed
+
+- **Clicking the tab you're already on reloads the list**, as clicking the current label in
+  Gmail's sidebar does. It used to do nothing, because the address was already the same, so
+  anyone waiting for new mail reloaded the page (from a store review, 2026-12-07). The tab now
+  presses Gmail's own Refresh; if Gmail shows none, a grey note says the tab is already
+  showing. Inside a conversation the tab still goes back to the list. Measured the same day:
+  returning to a search tab already shows new mail, so search results do not go stale. The
+  drift canary watches the Refresh button (R1).
+
 ## [1.12.0] - 2026-12-07
 
 _Updated 2026-12-07T16:30:19+00:00._

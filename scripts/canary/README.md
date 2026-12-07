@@ -53,6 +53,7 @@ they stop matching, so a miss is DEGRADED rather than FAIL (ADR-030).
 | D1 | With one inbox row ticked, Gmail's "Move to" and "Labels" buttons carry `jslog` 56752 and 56747 and their menus list labels by `title`; read-only (added 2026-12-03T07:25:35+00:00, ADR-037) | Drop on a tab cannot apply a label (FAIL), or works only in English (DEGRADED) |
 | D2 | Pressing a row and carrying it 30px with the real mouse shows Gmail's drag cursor (its image or `grabbing`) and its "Move 1 conversation" box; released back over the list (added 2026-12-07, 1.12.0) | Neither: drops stop and say so (FAIL). One: DEGRADED |
 | D3 | The ticked row has its star button, and "Move to" lists the inbox once, untitled, by the sidebar's word for it; read-only (added 2026-12-07T15:34:09+00:00, ADR-048) | Drops on Starred or Inbox fail closed and say so (DEGRADED) |
+| R1 | Gmail's list Refresh button carries `jslog` 110081; read-only (added 2026-12-07T17:09:46+00:00) | Clicking the tab already showing says "Already showing" instead of reloading the list (DEGRADED) |
 
 Every one of these fails closed: no model, no item, no row, no chip, and Gmail
 is exactly as it was.

@@ -922,7 +922,7 @@ something, a single reading is worth nothing.
 
 ### For 1.12.0
 
-- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.0; 1540 tests pass in parallel,
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.0; the whole suite as submitted passes in parallel,
       serially and with coverage; lint has no errors; no `console.log` in the build; the worker's
       35 pass; the layout audit passes 180 of 180 (2026-12-07).
 - [x] Live in the 9226 browser: shortcuts, starter tabs, the drop setting, drops on label, Inbox,

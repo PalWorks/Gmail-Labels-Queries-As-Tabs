@@ -81,6 +81,13 @@ export const DRAG_PROXY_SELECTORS = ['body > div.lE'];
 export const ARCHIVE_BUTTON_SELECTORS = ['[role="button"][jslog^="46743;"]', '[role="button"][aria-label="Archive"]'];
 
 /**
+ * Gmail's list "Refresh" button, pressed when the tab already showing is
+ * clicked again, as a click on the current label in Gmail's sidebar reloads
+ * the list (1.12.1). Measured 2026-12-07: jslog 110081, in `.G-atb`.
+ */
+export const REFRESH_BUTTON_SELECTORS = ['[role="button"][jslog^="110081;"]', '[role="button"][aria-label="Refresh"]'];
+
+/**
  * A drop on the Starred tab presses the row's own star (1.12.0, ADR-048).
  * Measured 2026-12-07: `span.T-KT[role=button]`, which carries `aXw` while not
  * starred and loses it when starred, whatever the language.
