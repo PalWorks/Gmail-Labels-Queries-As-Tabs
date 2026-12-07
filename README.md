@@ -69,7 +69,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 
 | Feature | Description |
 |---------|-------------|
-| **Custom Tabs** | Pin tabs for Gmail labels, search queries (`is:unread from:boss`), or hash views (`#starred`, `#sent`) |
+| **Custom Tabs** | Pin tabs for Gmail labels, search queries (`is:unread from:boss`), or hash views (`#starred`, `#sent`). Clicking the tab already showing reloads the list, as Gmail's sidebar does (1.12.1) |
 | **"Show as Tabs" in Gmail's own menu** | The three-dot menu beside any label, including sublabels, ends with "Show as Tabs", or "Remove from Tabs" if it already has one. The item hardcodes no Gmail class name: it clones one of Gmail's own menu items, so it inherits Gmail's styling and survives a Gmail rename. It lights up under the pointer like Gmail's own items, using a highlight learned from them at runtime. See ADR-022 and ADR-024 |
 | **Sender icons** | On by default from 1.12.0 (ADR-045). A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with the organisation's own icon, or a coloured letter if website icons are off. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
@@ -710,6 +710,10 @@ competitors, notifications and the rating ask.
 - A one-off rating ask at the third successful moment (ADR-042)
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
+
+### v1.12.1: In progress on `fix/1.12.1-active-tab-refresh`
+
+- Clicking the tab already showing reloads Gmail's list instead of doing nothing (from a store review); the canary watches Gmail's Refresh button (R1)
 
 ### v1.12.0: Submitted to the Chrome Web Store on 2026-12-07
 

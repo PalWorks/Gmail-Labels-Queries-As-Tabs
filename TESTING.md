@@ -55,6 +55,7 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
+- Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts).
 - Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held
   while read), [healthNotice](test/healthNotice.test.ts) (which breaks are told in Gmail, once
   per problem), [senderIconsChip](test/senderIconsChip.test.ts), [shortcuts](test/shortcuts.test.ts)
