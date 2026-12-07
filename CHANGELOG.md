@@ -26,6 +26,11 @@ _Updated 2026-12-07T05:20:00+00:00._
   label. Dropping an email on the tab you are already viewing says "Already in" and changes
   nothing.
 
+- **A shorter feedback form.** "Send feedback" now sits on the same line as "Include
+  diagnostics" (full width below it on a phone), and the two paragraphs explaining the
+  diagnostics and how messages are relayed are gone. The Privacy section still says what is
+  sent and kept.
+
 - **The first-run tour shows the newest features.** A new slide, "Drop an email on a tab to
   file it", plays the drop in the miniature: an email is carried onto the Clients tab, only that
   tab lights up, the email leaves the inbox, the counts change and Gmail's "Moved to Clients"

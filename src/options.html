@@ -502,17 +502,6 @@
                                     these settings belong to. Clear it to send without a reply address.</span>
                             </div>
 
-                            <div class="feedback-row feedback-diagnostics-row">
-                                <label class="feedback-checkbox">
-                                    <input type="checkbox" id="feedback-diagnostics" checked
-                                        aria-describedby="feedback-diagnostics-detail" />
-                                    <span>Include diagnostics</span>
-                                </label>
-                                <p class="feedback-hint" id="feedback-diagnostics-detail">Included unless you untick
-                                    this: extension version, browser build, and how many tabs, rules and accounts you
-                                    have. Never your labels, tab names, email addresses or mail.</p>
-                            </div>
-
                             <!-- Honeypot: hidden from people, irresistible to bots. -->
                             <div class="feedback-honeypot" aria-hidden="true">
                                 <label for="feedback-website">Do not fill this in</label>
@@ -520,18 +509,15 @@
                             </div>
 
                             <div class="feedback-actions">
+                                <label class="feedback-checkbox">
+                                    <input type="checkbox" id="feedback-diagnostics" checked />
+                                    <span>Include diagnostics</span>
+                                </label>
                                 <button type="submit" class="btn-primary" id="feedback-submit">Send feedback</button>
-                                <span class="feedback-status" id="feedback-status" role="status" aria-live="polite"></span>
                             </div>
+                            <span class="feedback-status" id="feedback-status" role="status" aria-live="polite"></span>
                         </form>
 
-                        <p class="feedback-footnote">Prefer email? Write to <a
-                                href="mailto:support@palworks.ai">support@palworks.ai</a>. The form sends your message
-                            through our relay on Cloudflare to our team's Google Chat space, or by email through
-                            the email service Resend if Chat cannot be reached. The relay keeps your message, without
-                            your network address, for one year so we can plan fixes, then deletes it. It also keeps
-                            a short-lived rate-limit counter for your network, stored under a hashed network
-                            address, and a tally of messages by category and date.</p>
                     </div>
 
                     <div class="card contact-rating-card">

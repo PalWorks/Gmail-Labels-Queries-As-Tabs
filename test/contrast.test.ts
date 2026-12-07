@@ -121,7 +121,7 @@ describe('options page palette', () => {
 
     test('helper text is not faded with opacity, which contrast maths cannot see', () => {
         const css = readCss('src/options.css');
-        const faded = ['.feedback-hint', '.feedback-footnote', '.feedback-optional', '.rt-desc', '.rt-meta'];
+        const faded = ['.feedback-hint', '.feedback-optional', '.rt-desc', '.rt-meta'];
         for (const selector of faded) {
             const block = css.match(new RegExp(selector.replace('.', '\\.') + '\\s*\\{([^}]*)\\}'));
             expect(block).toBeTruthy();
