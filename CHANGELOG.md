@@ -29,7 +29,11 @@ _Updated 2026-12-07T05:20:00+00:00._
 - **Dragging an email onto a tab works again, and the tab it will land on stands out.** Gmail
   changed the cursor it shows while carrying an email (from its own cursor image to the plain
   "grabbing" hand), and the extension took that to mean no drag was happening, so no tab lit up
-  and a drop did nothing. Both cursors now count. Only the tab under the pointer is highlighted,
+  and a drop did nothing. Because Gmail rolls changes out to accounts gradually, both cursors
+  now count, and so does a second, separate sign: the "Move 1 conversation" box Gmail shows
+  while dragging. Any one of them is enough. If a drag ever shows none of them, the health panel
+  in Settings says so, and the drift canary has a new check (D2) that drags a row for real and
+  reports which signs Gmail shows. Only the tab under the pointer is highlighted,
   now with a tinted fill and a lift as well as the outline.
 
 - **Keyboard shortcuts: Alt+Shift+1 to Alt+Shift+9 open the first nine tabs** (Option+Shift on

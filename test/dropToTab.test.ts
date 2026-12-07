@@ -574,6 +574,48 @@ describe('the drag itself', () => {
         expect(isGmailDragCursor(cursor)).toBe(want);
     });
 
+    test("Gmail's drag box alone counts as its drag, for accounts on another cursor", () => {
+        buildGmail(['Work']);
+        const tab = addTab('Work');
+        stop = installDropToTab();
+        setGmailCursor(false);
+        mouse('mousedown', 300, 210, document.querySelector('[role="main"] tr[role="row"] span')!);
+        const box = document.createElement('div');
+        box.className = 'lE';
+        box.textContent = 'Move 1 conversation';
+        box.getClientRects = () => [visibleRect(200, 300, 150, 30)] as unknown as DOMRectList;
+        document.body.appendChild(box);
+        mouse('mousemove', 50, 60);
+        expect(tab.classList.contains(DROP_TARGET_CLASS)).toBe(true);
+        mouse('mouseup', 300, 210, window, 0);
+        box.remove();
+    });
+
+    test('a conversation carried onto a tab with no drag sign reports it in health, and does nothing', async () => {
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab();
+        setGmailCursor(false);
+        mockRecord.mockClear();
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        mouse('mouseup', 50, 60, window, 0);
+        expect(mockRecord).toHaveBeenCalledWith('dropToTab', 'unavailable', 'no-drag-signal');
+        await new Promise((r) => setTimeout(r, 400));
+        expect(fx.menuClicks).toEqual([]);
+    });
+
+    test('a click on a conversation reports nothing', () => {
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab();
+        setGmailCursor(false);
+        mockRecord.mockClear();
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mouseup', 300, 210, window, 0);
+        expect(mockRecord).not.toHaveBeenCalled();
+    });
+
     test('a press Gmail did not turn into a drag labels nothing', async () => {
         const fx = buildGmail(['Work']);
         const tab = addTab('Work');

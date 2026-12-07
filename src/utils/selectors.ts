@@ -70,4 +70,12 @@ export const LABELS_BUTTON_SELECTORS = ['[role="button"][jslog^="56747;"]', '[ro
  * Gmail's "Archive" toolbar button, pressed after the label when a drop from an
  * inbox category tab moves the conversation (1.12.0). Measured 2026-12-07: jslog 46743.
  */
+/**
+ * The box Gmail puts on <body> under the pointer while it carries conversations
+ * ("Move 1 conversation"), present from press to release. Measured 2026-12-07.
+ * A second sign of Gmail's drag beside the page cursor, since Gmail rolls its
+ * changes out gradually and the two need not change together.
+ */
+export const DRAG_PROXY_SELECTORS = ['body > div.lE'];
+
 export const ARCHIVE_BUTTON_SELECTORS = ['[role="button"][jslog^="46743;"]', '[role="button"][aria-label="Archive"]'];

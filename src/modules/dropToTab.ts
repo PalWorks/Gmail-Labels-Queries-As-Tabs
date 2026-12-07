@@ -46,6 +46,7 @@
 
 import {
     ARCHIVE_BUTTON_SELECTORS,
+    DRAG_PROXY_SELECTORS,
     LABELS_BUTTON_SELECTORS,
     MOVE_TO_BUTTON_SELECTORS,
     TOOLBAR_SELECTORS,
@@ -163,17 +164,27 @@ export function labelForTab(tab: HTMLElement): string | null {
 }
 
 /**
- * True while Gmail is carrying conversations. Gmail sets the page cursor on
- * <body> for that: its own cursor image when measured on 2026-12-03, and the
- * plain `grabbing` keyword, set inline on press, when measured on 2026-12-07.
- * Either counts. The 6px threshold in onMouseMove keeps a plain press out.
+ * True for the page cursor Gmail shows while it carries conversations: its own
+ * cursor image when measured on 2026-12-03, and the plain `grabbing` keyword,
+ * set inline on press, when measured on 2026-12-07. Gmail rolls changes out to
+ * accounts gradually, so both stay accepted, whichever a given account has.
  */
 export function isGmailDragCursor(cursor: string | null | undefined): boolean {
     return /url\(|\bgrabbing\b/.test(cursor ?? '');
 }
 
+/**
+ * Gmail is carrying conversations: either its drag cursor or its drag box
+ * ("Move 1 conversation") is on the page. Two independent signs, so a change
+ * to one of them on some accounts does not switch drops off there. The 6px
+ * threshold in onMouseMove keeps a plain press out.
+ */
 function gmailIsDragging(): boolean {
-    return isGmailDragCursor(getComputedStyle(document.body).cursor);
+    if (isGmailDragCursor(getComputedStyle(document.body).cursor)) return true;
+    return DRAG_PROXY_SELECTORS.some((sel) => {
+        const box = document.querySelector<HTMLElement>(sel);
+        return !!box && box.getClientRects().length > 0;
+    });
 }
 
 /**
@@ -605,9 +616,20 @@ function onMouseUp(e: MouseEvent): void {
     if (synthetic) return;
     const subject = pressed;
     const wasDragging = dragging;
+    const travelled = Math.hypot(e.clientX - pressX, e.clientY - pressY);
     reset();
-    if (!subject || !wasDragging) return;
+    if (!subject) return;
     const tab = droppableTabAt(e.clientX, e.clientY);
+    if (!wasDragging) {
+        // A conversation pressed and carried onto a tab with neither of
+        // Gmail's drag signs ever showing: Gmail has changed how it drags,
+        // at least for this account. Nothing is done with the drop, but the
+        // health panel says why, so a report from the field names the cause.
+        if (tab && travelled >= DRAG_THRESHOLD_PX) {
+            recordIntegrationHealth('dropToTab', 'unavailable', 'no-drag-signal');
+        }
+        return;
+    }
     const label = tab ? labelForTab(tab) : null;
     if (!label) return;
     // Dropped on the tab of the label it is already being viewed in: it is

@@ -89,6 +89,7 @@ export type HealthReason =
     | 'menu-closed'
     | 'no-items'
     | 'no-archive'
+    | 'no-drag-signal'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -282,6 +283,8 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail’s menu did not close after the label was chosen';
         case 'menu-closed':
             return 'Unavailable: Gmail’s menu closed before the label could be chosen';
+        case 'no-drag-signal':
+            return 'Unavailable: Gmail’s drag was not recognised, so dropping an email on a tab does nothing';
         case 'no-items':
             return 'Unavailable: Gmail’s menu no longer names its labels where this expects them';
         case 'no-toolbar':

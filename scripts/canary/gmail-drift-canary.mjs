@@ -27,6 +27,8 @@
  *
  *   D1  with a row ticked, Gmail's "Move to" and "Labels" buttons carry jslog
  *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
+ *   D2  a real mouse drag of a row shows at least one of Gmail's two drag signs
+ *       (page cursor image or `grabbing`, drag box `body > div.lE`); one alone is weak
  *
  * And, since v1.8, the sender icons contract (ADR-027):
  *
@@ -353,14 +355,52 @@ const DROP_PROBE = async () => {
         await close();
     }
     if (!wasTicked && box.getAttribute('aria-checked') === 'true') press(box);
-    r.ok =
-        r.moveTo === 'jslog' &&
-        r.labels === 'jslog' &&
-        r.archive === 'jslog' &&
-        r.moveItems > 0 &&
-        r.labelItems > 0;
+    r.ok = r.moveTo === 'jslog' && r.labels === 'jslog' && r.archive === 'jslog' && r.moveItems > 0 && r.labelItems > 0;
     return r;
 };
+
+/**
+ * D2: the signs drop on a tab reads to know Gmail is dragging (dropToTab.ts,
+ * gmailIsDragging). Driven with the real mouse, since Gmail ignores dispatched
+ * drags: press on a row, carry it 30px, read the signs, carry it back over the
+ * list and release there, where Gmail's own drop does nothing.
+ */
+async function probeDragSigns(page) {
+    const r = { row: false, cursor: null, box: false, ok: false };
+    const at = await page
+        .evaluate(() => {
+            const row = [...document.querySelectorAll('[role="main"] tr[role="row"][id]')].find(
+                (el) => el.getBoundingClientRect().height > 0
+            );
+            const s = row && (row.querySelector('.bog, .y6') || row);
+            if (!s) return null;
+            const b = s.getBoundingClientRect();
+            return { x: b.left + Math.min(20, b.width / 2), y: b.top + b.height / 2 };
+        })
+        .catch(() => null);
+    if (!at) return r;
+    r.row = true;
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    try {
+        for (let i = 1; i <= 5; i++) await page.mouse.move(at.x + i * 6, at.y + i * 2);
+        await page.waitForTimeout(100);
+        const seen = await page.evaluate(() => {
+            const cursor = getComputedStyle(document.body).cursor || '';
+            const box = document.querySelector('body > div.lE');
+            return {
+                cursor: /url\(/.test(cursor) ? 'image' : /\bgrabbing\b/.test(cursor) ? 'grabbing' : cursor || 'none',
+                box: !!box && box.getClientRects().length > 0,
+            };
+        });
+        Object.assign(r, seen);
+    } finally {
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.up();
+    }
+    r.ok = (r.cursor === 'image' || r.cursor === 'grabbing') && r.box;
+    return r;
+}
 
 const PROBE = async () => {
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -952,6 +992,7 @@ function record(result, verdict, failures, probe) {
                 ? Boolean(probe.barPlacement.inbox?.ok && probe.barPlacement.afterSearch?.ok)
                 : 'n/a',
             D1: probe?.drop ? probe.drop.ok : 'n/a',
+            D2: probe?.dragSigns ? probe.dragSigns.ok : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -1150,6 +1191,7 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
         }
         if (probe?.signedIn) {
             probe.drop = await page.evaluate(DROP_PROBE).catch(() => null);
+            probe.dragSigns = await probeDragSigns(page).catch(() => null);
         }
         if (probe?.signedIn && probe.extensionActive) {
             // Last, because it navigates: every check above is judged on the
@@ -1385,6 +1427,17 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
             checks.push(['D1', false, why, 'weak']);
             degradations.push(`D1: ${why}`);
         } else checks.push(['D1', false, why]);
+    }
+    if (probe.dragSigns?.row) {
+        const g = probe.dragSigns;
+        const known = g.cursor === 'image' || g.cursor === 'grabbing';
+        const why = `dragging a row, the page cursor reads ${g.cursor} and Gmail's drag box is ${g.box ? 'there' : 'missing'}`;
+        if (g.ok) checks.push(['D2', true, why]);
+        else if (known || g.box) {
+            // One sign is enough for drops to work; the other has drifted.
+            checks.push(['D2', false, why, 'weak']);
+            degradations.push(`D2: ${why}`);
+        } else checks.push(['D2', false, why]);
     }
     if (probe.barPlacement) {
         const { inbox, afterSearch } = probe.barPlacement;
