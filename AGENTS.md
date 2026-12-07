@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
 
 ## What this project is
 

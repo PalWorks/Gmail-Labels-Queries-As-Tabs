@@ -782,7 +782,7 @@ const SCREENSHOTS = [
         kicker: 'Sender icons',
         zoom: 1.35,
         head: ['See who every email is ', 'from.'],
-        sub: "An optional chip names the sender's organisation. Off until you turn it on.",
+        sub: "A chip names the sender's organisation, on from the start. Turn it off in Settings.",
     },
     {
         file: 'screenshot-3-label-menu.png',

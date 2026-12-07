@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
 
 ## Table of Contents
 
@@ -711,7 +711,7 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.0: In progress on `feat/1.12.0`
+### v1.12.0: Submitted to the Chrome Web Store on 2026-12-07
 
 - Keyboard shortcuts <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd>, one-click starter tabs, and a setting for whether a drop moves or only labels ([.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md))
 - Sender icons on by default, with a chip to turn them off (ADR-045); Auto as the default theme (ADR-046)

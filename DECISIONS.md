@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-07T16:11:36+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T16:11:36+00:00 (v1.12.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 

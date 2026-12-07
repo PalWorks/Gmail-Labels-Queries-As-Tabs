@@ -120,7 +120,7 @@ Gmail labels and searches as tabs above your inbox: one click per view, live unr
 
 ### 1.4 Description (detailed, 16,000 characters max)
 
-8,537 characters, counting each emoji as one (1.11.0 text, 2026-12-04); the dashboard may count some emoji as
+About 9,000 characters, counting each emoji as one (1.12.0 text, 2026-12-07); the dashboard may count some emoji as
 two, which still leaves about half the 16,000 allowed. Plain text: the store renders no
 markdown, so the structure is made of characters. Each section opens with a heavy rule
 (`━`) above and below an emoji heading, each feature starts with its own emoji, and each
@@ -144,6 +144,8 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 ━━━━━━━━━━━━━━━━━━━━
 
 📑 Tabs for labels, saved searches and Gmail views, in a bar above your inbox
+🚀 Starter tabs: a useful bar in one click, from your busiest labels and ready-made packs (Focus, Work, Life admin, Catch up)
+⌨️ Alt+Shift+1 to 9 (Option+Shift on a Mac) open your first nine tabs
 ➕ Add a label straight from Gmail: its own three-dot menu now offers "Show as Tabs"
 🏷️ Sender icons: a small chip in each inbox row showing which organisation the mail is from
 🔢 Live unread counts on every tab, the same numbers Gmail shows in its sidebar
@@ -152,11 +154,12 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 📥 Drag emails onto a tab: a label tab moves them there, Inbox brings them back, Starred stars them
 🔄 Your tabs sync to every Chrome you sign into
 👤 Multi-account: each Gmail account keeps its own tabs, colors, order and rules
-🌓 Light, Dark and System themes, where System follows Gmail's own theme and not your desktop
+🌓 Auto, Light and Dark themes, where Auto follows Gmail's own theme and not your desktop
 🗑️ Cleanup rules with one-click starter templates: clear Promotions after 30 days, archive newsletters after 14, mark Social read after 7
 💾 Export and import your whole configuration as a JSON file
 🎓 A one-minute guided tour, reopenable any time from the toolbar menu
-⌨️ Full keyboard navigation and screen reader labels throughout
+💬 Clear messages: every action says what happened, in green, grey or red, never a pop-up
+♿ Full keyboard navigation and screen reader labels throughout
 
 ━━━━━━━━━━━━━━━━━━━━
 ⚙️ HOW IT WORKS
@@ -447,11 +450,13 @@ addresses (`#/privacy`, `#/contact`) still redirect. Checked on the deployed sit
 
 ## 4. Graphic assets
 
-_Updated 2026-12-04T17:39:15+00:00._
+_Updated 2026-12-07T16:30:19+00:00._
 
-All generated from the real extension by `scripts/store-assets/build.mjs`. The captures in
-`store-assets/raw/` date from 2026-11-22; for 1.11.0 the framed screenshots and both tiles were
-redrawn with the new logo from them (`build.mjs --compose-only`), and the video re-recorded. Files are in
+All generated from the real extension by `scripts/store-assets/build.mjs`. For 1.12.0 every
+capture in `store-assets/raw/` was taken again from the 1.12.0 build (2026-12-07): the bar with
+sender icons on by default, the numbered options pages and the shorter privacy text, and
+screenshot 2's subhead no longer says the chip is off until turned on. The video stays the one
+recorded from 1.11.0; the tour, starter tabs and the new drops wait for the next recording. Files are in
 [store-assets/](store-assets/). The store takes at most five screenshots.
 
 **Table T6: Asset inventory**
@@ -476,7 +481,7 @@ Those strings, in upload order, are:
 | # | Headline | Subhead |
 |---|---|---|
 | 1 | Your Gmail labels and searches, as tabs. | Every view you use all day, one click away, with live unread counts. |
-| 2 | See who every email is from. | A chip names the sender's organisation. Turn it off in Settings. |
+| 2 | See who every email is from. | A chip names the sender's organisation, on from the start. Turn it off in Settings. |
 | 3 | Add any label from Gmail's own menu. | Its three-dot menu now ends with Show as Tabs. Sublabels work too. |
 | 4 | Cleanup that runs in your own account. | Starter templates write a Google Apps Script you can read, schedule and stop. |
 | 5 | No analytics. No account. No tracking. | Message content is never read, stored or sent. The whole policy is inside the extension. |
@@ -495,9 +500,29 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.11.0
+## 5. Release notes for 1.12.0
 
-Written 2026-12-04T10:43:56+00:00, updated 2026-12-04T13:44:18+00:00. Paste this when 1.11.0 is submitted. 1.10.0 is live; its notes follow below.
+Written 2026-12-07T16:30:19+00:00. Paste this when 1.12.0 is submitted. 1.11.0 is live; its notes follow below.
+
+```
+New: Alt+Shift+1 to 9 (Option+Shift on a Mac) open your first nine tabs. Turn them off in Settings.
+
+New: starter tabs. A useful bar in one click, from your busiest labels, a ready-made pack (Focus, Work, Life admin, Catch up) and tidy-up tabs.
+
+New: drop an email on the Inbox tab to bring it back, or on Starred to star it. Dropping on a label tab now moves the email there; choose "only add the label" in Settings if you prefer. Tabs that can't take a drop, such as searches, say so.
+
+New: sender icons are on for everyone, showing who each email is from. A small note on the bar lets you keep them or turn them off in one click.
+
+Improved: every action now says what happened, in green, grey or red, instead of browser pop-ups or silence.
+
+Improved: Settings reads in numbered order and sits in two columns on wide screens; Configure tabs is shorter, with one theme button; Auto, which follows Gmail's own theme, is the default. Every page is tested on screens from phones to 4K.
+```
+
+**Sender icons and website icons are on by default** (ADR-045), so the "Personal
+communications" tick in section 2.4 stays, now for every user rather than only those who
+opted in. No new permission and no new host.
+
+### Release notes for 1.11.0 (live since 2026-12-05)
 
 ```
 Improved: dropping an email on a tab now just works. A green note confirms "Added to" the
@@ -894,6 +919,20 @@ something, a single reading is worth nothing.
 ---
 
 ## 10. Pre-submission checklist
+
+### For 1.12.0
+
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.0; 1540 tests pass in parallel,
+      serially and with coverage; lint has no errors; no `console.log` in the build; the worker's
+      35 pass; the layout audit passes 180 of 180 (2026-12-07).
+- [x] Live in the 9226 browser: shortcuts, starter tabs, the drop setting, drops on label, Inbox,
+      Starred and refused tabs, the sender icons chip and tour switch, notices (2026-12-07).
+- [x] Screenshots and tiles regenerated from the 1.12.0 build.
+- [ ] Website privacy policy and terms (shorter, sender icons on by default from 1.12.0)
+      deployed before the submission, since the build changes when a domain is sent.
+- [ ] Description 1.4 and the new screenshots pasted into the dashboard; uploaded and submitted.
+- [ ] On approval: website `LIVE_VERSION` 1.12.0, its FAQ and feature text (release/1.12.0
+      branch of the website repository), deployed.
 
 ### For 1.11.0
 
