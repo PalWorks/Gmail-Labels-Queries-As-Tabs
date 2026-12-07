@@ -1761,3 +1761,205 @@ body.theme-light .feedback-status.is-success {
     row-gap: 18px;
 }
 
+
+/* ---------------------------------------------------------------------------
+   Starter tabs chooser (1.12.0). The same block is in toolbar.css (over Gmail)
+   and options.css (the options page); keep the two in step. Colours come from
+   the surface (currentColor), so it reads in light and dark alike, and a
+   choice is marked by a tick and a heavier border, never by colour alone.
+   --------------------------------------------------------------------------- */
+.glt-starter {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.glt-starter-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.glt-starter-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.glt-starter-h {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 500;
+}
+.glt-starter-hint,
+.glt-starter-note,
+.glt-starter-pack-blurb,
+.glt-starter-count,
+.glt-starter-sub {
+    font-weight: 400;
+    opacity: 0.8;
+}
+.glt-starter-note,
+.glt-starter-sub {
+    margin: 0;
+    font-size: 12px;
+}
+.glt-starter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.glt-starter .glt-starter-chip,
+.glt-starter .glt-starter-pack,
+.glt-starter .glt-starter-link,
+.glt-starter .glt-starter-skip {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+}
+.glt-starter .glt-starter-chip {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 20px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+}
+.glt-starter .glt-starter-pack {
+    flex: 1 1 180px;
+    min-width: 0;
+    text-align: left;
+    padding: 14px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.glt-starter .glt-starter-chip[aria-pressed='true'],
+.glt-starter .glt-starter-pack[aria-pressed='true'] {
+    border: 2px solid currentColor;
+    background: rgba(127, 127, 127, 0.14);
+}
+.glt-starter .glt-starter-chip:focus-visible,
+.glt-starter .glt-starter-pack:focus-visible,
+.glt-starter .glt-starter-link:focus-visible,
+.glt-starter .glt-starter-skip:focus-visible,
+.glt-starter input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.glt-starter-mark {
+    font-weight: 600;
+    width: 1em;
+    text-align: center;
+}
+.glt-starter-count {
+    font-size: 12px;
+}
+.glt-starter-packs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.glt-starter-pack-name {
+    font-size: 15px;
+    font-weight: 500;
+    display: flex;
+    gap: 6px;
+}
+.glt-starter-pack-blurb {
+    font-size: 13px;
+}
+.glt-starter-pack-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.glt-starter-pack-tab {
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: rgba(127, 127, 127, 0.14);
+}
+.glt-starter .glt-starter-link {
+    border: none;
+    padding: 0 4px;
+    min-height: 40px;
+    font-weight: 500;
+    text-decoration: underline;
+    align-self: flex-start;
+}
+.glt-starter-tidy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px;
+    border: 1px solid rgba(127, 127, 127, 0.35);
+    border-radius: 10px;
+}
+.glt-starter-tidy input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    flex: none;
+}
+.glt-starter-tidy-text {
+    flex: 1 1 160px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+}
+.glt-starter-tidy-name {
+    font-weight: 500;
+}
+.glt-starter-tidy-query {
+    font-size: 12px;
+    opacity: 0.8;
+    word-break: break-word;
+}
+.glt-starter-tidy-rule {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    min-height: 40px;
+}
+.glt-starter-error {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+}
+.glt-starter-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.glt-starter .glt-starter-skip {
+    border: none;
+    min-height: 40px;
+    padding: 0 12px;
+    font-weight: 500;
+}
+.glt-starter .glt-starter-add {
+    min-height: 40px;
+    min-width: 132px;
+    margin: 0;
+}
+.glt-starter .glt-starter-add:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+@media (max-width: 480px) {
+    .glt-starter-foot > * {
+        flex: 1 1 100%;
+    }
+}

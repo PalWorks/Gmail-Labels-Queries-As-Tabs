@@ -40,7 +40,7 @@ export function isOnboardingOpen(): boolean {
  * Re-entry restarts rather than doing nothing: someone who picks "Show me
  * around" while the tour is already open means they want to see it again.
  */
-export function showOnboarding(): void {
+export function showOnboarding(afterComplete?: () => void): void {
     const existing = document.getElementById(ONBOARDING_MODAL_ID);
     if (existing && wizard) {
         wizard.goTo(0);
@@ -84,6 +84,10 @@ export function showOnboarding(): void {
         // on. The same resolver the tab bar itself uses, so the wizard and
         // the bar behind it can never disagree.
         resolveSystem: () => resolveSystemTheme(),
+        // Set only on the first run: once the tour is finished (not dismissed),
+        // the starter tabs chooser follows it (1.12.0). Deferred a turn so it
+        // opens after the tour has closed and handed focus back.
+        onComplete: afterComplete ? () => setTimeout(afterComplete, 0) : undefined,
         onFinish: close,
         showClose: true,
         onError: (error: unknown) => reportFailure(scrim, close, error),

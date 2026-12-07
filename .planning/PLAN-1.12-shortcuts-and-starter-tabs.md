@@ -45,6 +45,14 @@ typing Alt+Shift+digits in compose, the search box and Chat types as before.
 
 ## 2. Starter tabs
 
+Built 2026-12-07T05:20:00+00:00 on branch `feat/1.12.0`. Two departures from the text below,
+both forced by the cleanup script's safety rules (AGENTS.md: every thread is checked for the
+exact label before it is touched, so a rule cannot run on a search): only the Promotions
+tidy-up tab, an inbox category tab, offers a rule (archive after 30 days); "Old unread" and
+"Big emails" are tabs without one. And the starter step follows the first-run tour when it is
+finished, as its own dialog, rather than being a slide inside the tour, because the same tour
+also runs on the welcome page, where there is no Gmail sidebar to read labels from.
+
 Revised 2026-12-04T13:47:47+00:00, after the owner found the first list (eight generic searches) flat. Research
 behind it: what Superhuman, Shortwave and the most-shared Gmail "multiple inboxes" setups give
 people first (sources at the end of this section).

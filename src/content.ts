@@ -40,6 +40,7 @@ import {
     getAppSettings,
 } from './modules/state';
 import { showOnboarding, SHOW_ONBOARDING_ACTION } from './modules/onboarding/onboardingModal';
+import { showStarterModal } from './modules/modals/starterModal';
 import { applyTheme, listenForSystemThemeChanges, matchBarToGmailSurface, watchGmailTheme } from './modules/theme';
 import {
     handleUnreadUpdates,
@@ -576,6 +577,14 @@ function broadcastKnownLabels(): void {
     }
 }
 
+/**
+ * After the first-run tour is finished, offer starter tabs (1.12.0), unless
+ * this copy has stood down meanwhile.
+ */
+function offerStarterTabs(): void {
+    if (!standingDown) showStarterModal();
+}
+
 function handleUrlChange(): void {
     updateActiveTab();
 }
@@ -647,7 +656,7 @@ async function init(): Promise<void> {
         setTimeout(() => {
             if (standingDown) return;
             tourIsMine = true;
-            showOnboarding();
+            showOnboarding(offerStarterTabs);
         }, 0);
     });
 
@@ -796,7 +805,7 @@ async function init(): Promise<void> {
                 return;
             }
             tourIsMine = true;
-            showOnboarding();
+            showOnboarding(offerStarterTabs);
         })
         .catch((err) => {
             console.warn('Gmail Tabs: could not check for a pending tour', err);

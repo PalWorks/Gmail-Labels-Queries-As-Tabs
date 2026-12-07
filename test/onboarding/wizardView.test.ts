@@ -222,6 +222,21 @@ describe('finishing and dismissing', () => {
         expect(host.onFinish).toHaveBeenCalledTimes(1);
     });
 
+    test('finishing calls onComplete before onFinish; closing calls only onFinish', () => {
+        const order: string[] = [];
+        const host = makeHost({
+            showClose: true,
+            onComplete: jest.fn(() => order.push('complete')),
+            onFinish: jest.fn(() => order.push('finish')),
+        });
+        const root = mount(host);
+        (root.querySelector('.glt-ob-close') as HTMLElement).click();
+        expect(order).toEqual(['finish']);
+        wizard!.goTo(THEME_SLIDE_INDEX);
+        (root.querySelector('.glt-ob-next') as HTMLElement).click();
+        expect(order).toEqual(['finish', 'complete', 'finish']);
+    });
+
     test('a close control appears only when the host asks for one', () => {
         const root = mount(makeHost({ showClose: true }));
         expect(root.querySelector('.glt-ob-close')).not.toBeNull();

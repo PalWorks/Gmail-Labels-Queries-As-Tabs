@@ -66,6 +66,28 @@ describe('showing the tour', () => {
     });
 });
 
+describe('what follows the first-run tour (1.12.0)', () => {
+    const finish = (): void => {
+        for (let i = 0; i < 6; i++) (document.querySelector('.glt-ob-next') as HTMLElement | null)?.click();
+    };
+
+    test('finishing runs the follow-up after the tour has closed', async () => {
+        const after = jest.fn(() => expect(isOnboardingOpen()).toBe(false));
+        showOnboarding(after);
+        finish();
+        await settle();
+        expect(after).toHaveBeenCalledTimes(1);
+    });
+
+    test('dismissing does not', async () => {
+        const after = jest.fn();
+        showOnboarding(after);
+        (document.querySelector('.glt-ob-close') as HTMLElement).click();
+        await settle();
+        expect(after).not.toHaveBeenCalled();
+    });
+});
+
 describe('dismissing', () => {
     test('Escape closes it', () => {
         showOnboarding();

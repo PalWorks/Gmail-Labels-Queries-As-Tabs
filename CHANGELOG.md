@@ -6,9 +6,18 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-07T04:47:59+00:00._
+_Updated 2026-12-07T05:20:00+00:00._
 
 ### Added
+
+- **Starter tabs: a useful bar in one click.** After the first-run tour, and from "Add starter
+  tabs" in Manage tabs and in Settings, a chooser offers three layers: your own Gmail labels,
+  busiest first (over Gmail only); one pack for how you use email (Focus, Work or Life admin;
+  Work's "My team" tab searches your company domain, worked out in your browser and never on
+  gmail.com or other public addresses); and tidy-up tabs (Big emails, Old unread, Promotions),
+  where Promotions can also get a rule that archives it after 30 days. Nothing is ticked for
+  you, tabs already on your bar are left out, and everything is added in one save. Every starter
+  tab is an ordinary tab you can rename, recolour or remove.
 
 - **A drop on a tab now moves the email there, wherever you drag it from** (ADR-044). From an
   inbox tab such as Promotions or Updates it gets the label and leaves the inbox; from a label

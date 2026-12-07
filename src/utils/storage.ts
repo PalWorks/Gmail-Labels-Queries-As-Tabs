@@ -337,7 +337,8 @@ export type SettingsOp =
     | { kind: 'updateRule'; tabId: string; updates: Partial<Rule> }
     | { kind: 'patchRule'; tabId: string; updates: Partial<Rule>; defaults: Rule }
     | { kind: 'removeRule'; tabId: string }
-    | { kind: 'applyTemplate'; tab: Tab; rule: Rule };
+    | { kind: 'applyTemplate'; tab: Tab; rule: Rule }
+    | { kind: 'addTabs'; tabs: Tab[]; rules: Rule[] };
 
 /**
  * Apply an op to a settings object, returning a new one. Pure: never mutates
@@ -467,6 +468,27 @@ export function applyOp(current: Settings, op: SettingsOp): Settings {
                 // 'moveToLabel' rule must not linger on a different action.
                 rules: hasRule ? current.rules.map((r) => (r.tabId === tab.id ? rule : r)) : [...current.rules, rule],
             };
+        }
+
+        case 'addTabs': {
+            // Starter tabs (1.12.0): several tabs, and the rules that ride on
+            // them, in one write. A tab whose value is already on the bar is
+            // skipped (compared without case, as the starter list does), and
+            // so is its rule; a tab that already has a rule keeps it.
+            const seen = new Set(current.tabs.map((t) => t.value.trim().toLowerCase()));
+            const added: Tab[] = [];
+            for (const tab of op.tabs) {
+                const key = tab.value.trim().toLowerCase();
+                if (seen.has(key) || current.tabs.some((t) => t.id === tab.id)) continue;
+                seen.add(key);
+                added.push(tab);
+            }
+            const addedIds = new Set(added.map((t) => t.id));
+            const rules = op.rules.filter(
+                (r) => addedIds.has(r.tabId) && !current.rules.some((existing) => existing.tabId === r.tabId)
+            );
+            if (added.length === 0 && rules.length === 0) return current;
+            return { ...current, tabs: [...current.tabs, ...added], rules: [...current.rules, ...rules] };
         }
 
         default: {

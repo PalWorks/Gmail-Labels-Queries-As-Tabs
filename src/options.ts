@@ -78,6 +78,8 @@ import {
 import { catchChromeError } from './modules/extensionContext';
 import { START_TOUR_ACTION } from './modules/messages';
 import { isMacPlatform } from './modules/shortcuts';
+import { createStarterPicker } from './modules/starterPicker';
+import { addStarterTabs } from './modules/starterTabs';
 
 // ---------------------------------------------------------------------------
 // Navigation & Routing
@@ -1424,6 +1426,52 @@ function setupDragAwareness(): void {
 }
 
 /** Re-read this account's settings and redraw everything that shows them. */
+/**
+ * Starter tabs on the options page (1.12.0): the packs and tidy-up tabs. The
+ * user's own labels live in Gmail's sidebar, so that layer is offered over
+ * Gmail only.
+ */
+function setupStarterTabs(): void {
+    const openBtn = document.getElementById('settings-starter-btn') as HTMLButtonElement | null;
+    const holder = document.getElementById('settings-starter-picker');
+    if (!openBtn || !holder) return;
+    const hide = (): void => {
+        holder.hidden = true;
+        holder.replaceChildren();
+        // The class, not the attribute: .btn-secondary sets display, which beats [hidden].
+        openBtn.classList.remove('hidden');
+        openBtn.setAttribute('aria-expanded', 'false');
+    };
+    openBtn.addEventListener('click', () => {
+        if (!currentAccountId) return;
+        const accountId = currentAccountId;
+        const picker = createStarterPicker({
+            labels: [],
+            email: accountId,
+            currentTabs: () => currentSettings?.tabs ?? [],
+            onSkip: () => {
+                hide();
+                openBtn.focus();
+            },
+            onAdd: async (choice) => {
+                try {
+                    await addStarterTabs(accountId, choice, currentSettings?.tabs ?? []);
+                } catch (e) {
+                    throw new Error(describeWriteFailure(e));
+                }
+                hide();
+                await reloadCurrentAccount();
+                openBtn.focus();
+            },
+        });
+        holder.replaceChildren(picker.element);
+        holder.hidden = false;
+        openBtn.classList.add('hidden');
+        openBtn.setAttribute('aria-expanded', 'true');
+        picker.element.querySelector<HTMLElement>('button')?.focus();
+    });
+}
+
 async function reloadCurrentAccount(): Promise<void> {
     if (!currentAccountId) return;
     if (dragInProgress) {
@@ -1602,6 +1650,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     setupPreferences();
     setupAddTab();
+    setupStarterTabs();
     setupDataControls();
     setupFeedbackForm();
 

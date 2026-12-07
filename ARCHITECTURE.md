@@ -60,13 +60,15 @@ Gmail-Labels-As-Tabs/
 │   │   ├── dropToTab.ts       # Conversations dropped on a label tab get the label (ADR-037)
 │   │   ├── dropToast.ts       # The notice after a drop: green, or why nothing changed (ADR-043)
 │   │   ├── shortcuts.ts       # Alt+Shift+1 to 9 open the first nine tabs (1.12.0)
+│   │   ├── starterTabs.ts     # Starter tabs: packs, tidy-up tabs, what a choice adds (1.12.0)
+│   │   ├── starterPicker.ts   # The starter tabs chooser, shared by Gmail and the options page (1.12.0)
 │   │   ├── health.ts          # Per-component integration health, for the options page
 │   │   ├── handover.ts        # A second copy of the content script arriving, the first standing down
 │   │   ├── onboarding/        # ★ The tour: one wizard, two hosts
 │   │   │   ├── wizardContent.ts   # Copy as data, so none of it can reach innerHTML
 │   │   │   ├── wizardView.ts      # Narration + a working miniature of the bar
 │   │   │   └── onboardingModal.ts # …as a modal over Gmail
-│   │   └── modals/            # One file per dialog (edit, delete, pin, import, …)
+│   │   └── modals/            # One file per dialog (edit, delete, pin, import, starter tabs, …)
 │   │       ├── contextNotice.ts # The orphaned notice, and the notice for a failed save
 │   │       └── dialogA11y.ts  # Dialog role, focus trap, focus return, key isolation
 │   ├── utils/

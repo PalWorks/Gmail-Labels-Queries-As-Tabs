@@ -60,6 +60,8 @@ export interface WizardHost {
 
     /** The user is done, by finishing or by dismissing. */
     onFinish(): void;
+    /** The user pressed the last slide's finish button (not a dismiss). Called before onFinish. */
+    onComplete?(): void;
     /** Offer a dismiss control. A modal wants one; a full page does not. */
     showClose?: boolean;
     /** Anything that went wrong, so the host can decide whether to say so. */
@@ -303,6 +305,7 @@ export function createWizard(host: WizardHost): WizardHandle {
     nextBtn.type = 'button';
     nextBtn.addEventListener('click', () => {
         if (index === SLIDES.length - 1) {
+            host.onComplete?.();
             host.onFinish();
             return;
         }

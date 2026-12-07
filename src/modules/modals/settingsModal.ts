@@ -17,6 +17,7 @@ import { showUninstallModal } from './uninstallModal';
 import { isExtensionContextAlive, isContextInvalidatedError, catchChromeError } from '../extensionContext';
 import { renderContextInvalidatedNotice, reportSettingsWriteFailure } from './contextNotice';
 import { makeDialog } from './dialogA11y';
+import { showStarterModal } from './starterModal';
 import { OPEN_OPTIONS_PAGE_ACTION } from '../messages';
 
 /** Contact route on the marketing site (PalWorks/Gmail-Labels-As-Tabs). */
@@ -167,7 +168,8 @@ function createSettingsModal(): void {
                     <div class="input-group" id="modal-title-group" style="display:none;">
                         <input type="text" id="modal-new-title" placeholder="Tab title">
                     </div>
-                    <button id="modal-add-btn" class="primary-btn" style="width: 100%; margin-bottom: 16px;" disabled>Add tab</button>
+                    <button id="modal-add-btn" class="primary-btn" style="width: 100%; margin-bottom: 8px;" disabled>Add tab</button>
+                    <button id="modal-starter-btn" class="secondary-btn" type="button" style="width: 100%; margin-bottom: 16px;">Add starter tabs</button>
                 </div>
                 <div style="border-bottom: 1px solid var(--list-border); margin-bottom: 16px;"></div>
                 <ul id="modal-labels-list"></ul>
@@ -294,6 +296,12 @@ function createSettingsModal(): void {
     modal.querySelector('.close-btn')?.addEventListener('click', () => close());
     modal.addEventListener('click', (e) => {
         if (e.target === modal) close();
+    });
+
+    // Starter tabs (1.12.0) open in their own dialog, in place of this one.
+    modal.querySelector('#modal-starter-btn')?.addEventListener('click', () => {
+        close();
+        showStarterModal();
     });
 
     const addBtn = modal.querySelector('#modal-add-btn') as HTMLButtonElement;
