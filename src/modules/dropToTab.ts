@@ -162,9 +162,18 @@ export function labelForTab(tab: HTMLElement): string | null {
     return label;
 }
 
-/** True while Gmail is carrying conversations: it shows its own cursor image on the page. */
+/**
+ * True while Gmail is carrying conversations. Gmail sets the page cursor on
+ * <body> for that: its own cursor image when measured on 2026-12-03, and the
+ * plain `grabbing` keyword, set inline on press, when measured on 2026-12-07.
+ * Either counts. The 6px threshold in onMouseMove keeps a plain press out.
+ */
+export function isGmailDragCursor(cursor: string | null | undefined): boolean {
+    return /url\(|\bgrabbing\b/.test(cursor ?? '');
+}
+
 function gmailIsDragging(): boolean {
-    return /url\(/.test(getComputedStyle(document.body).cursor ?? '');
+    return isGmailDragCursor(getComputedStyle(document.body).cursor);
 }
 
 /**

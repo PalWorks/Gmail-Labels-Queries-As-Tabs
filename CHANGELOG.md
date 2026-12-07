@@ -26,6 +26,12 @@ _Updated 2026-12-07T05:20:00+00:00._
   label. Dropping an email on the tab you are already viewing says "Already in" and changes
   nothing.
 
+- **Dragging an email onto a tab works again, and the tab it will land on stands out.** Gmail
+  changed the cursor it shows while carrying an email (from its own cursor image to the plain
+  "grabbing" hand), and the extension took that to mean no drag was happening, so no tab lit up
+  and a drop did nothing. Both cursors now count. Only the tab under the pointer is highlighted,
+  now with a tinted fill and a lift as well as the outline.
+
 - **Keyboard shortcuts: Alt+Shift+1 to Alt+Shift+9 open the first nine tabs** (Option+Shift on
   a Mac). Shift is part of it because plain Alt+digit is Chrome's own tab switching on Linux.
   Ignored while typing (compose, reply, the search box, chat) and when Ctrl or Meta is held.

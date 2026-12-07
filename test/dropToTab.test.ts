@@ -37,6 +37,7 @@ import {
     labelOfView,
     modeForView,
     DROP_TARGET_CLASS,
+    isGmailDragCursor,
 } from '../src/modules/dropToTab';
 
 const visibleRect = (top = 0, left = 0, width = 100, height = 20): DOMRect =>
@@ -507,13 +508,14 @@ describe('the drag itself', () => {
         return tab;
     }
 
-    function setGmailCursor(dragging: boolean): void {
+    function setGmailCursor(dragging: boolean | string): void {
         window.getComputedStyle = jest.fn((el: Element) => {
             const real = realGetComputedStyle(el);
             if (el === document.body)
                 return {
                     ...real,
-                    cursor: dragging ? 'url("closedhand.cur") 7 5, move' : 'auto',
+                    cursor:
+                        typeof dragging === 'string' ? dragging : dragging ? 'url("closedhand.cur") 7 5, move' : 'auto',
                 } as CSSStyleDeclaration;
             return real;
         });
@@ -547,6 +549,29 @@ describe('the drag itself', () => {
         expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
         // A drop that labelled mail counts towards the rating ask (1.11.0).
         expect(mockRecordSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    test("Gmail's plain grabbing cursor counts as its drag too (measured 2026-12-07)", () => {
+        buildGmail(['Work']);
+        const tab = addTab('Work');
+        stop = installDropToTab();
+        setGmailCursor('grabbing');
+        mouse('mousedown', 300, 210, document.querySelector('[role="main"] tr[role="row"] span')!);
+        mouse('mousemove', 50, 60);
+        expect(tab.classList.contains(DROP_TARGET_CLASS)).toBe(true);
+        mouse('mouseup', 300, 210, window, 0);
+    });
+
+    test.each([
+        ['url("closedhand.cur") 7 5, move', true],
+        ['grabbing', true],
+        ['-webkit-grabbing', true],
+        ['auto', false],
+        ['pointer', false],
+        ['grab', false],
+        ['', false],
+    ])('isGmailDragCursor(%p) is %p', (cursor, want) => {
+        expect(isGmailDragCursor(cursor)).toBe(want);
     });
 
     test('a press Gmail did not turn into a drag labels nothing', async () => {
