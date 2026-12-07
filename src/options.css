@@ -316,6 +316,15 @@ a:hover {
     margin-right: 16px;
 }
 
+.pref-row-wrap {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pref-row-wrap .input-select {
+    max-width: 100%;
+}
+
 .pref-row:last-child {
     border-bottom: none;
 }
