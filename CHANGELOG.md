@@ -6,6 +6,16 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+_Updated 2026-12-07T04:45:00+00:00._
+
+### Added
+
+- **Keyboard shortcuts: Alt+Shift+1 to Alt+Shift+9 open the first nine tabs** (Option+Shift on
+  a Mac). Shift is part of it because plain Alt+digit is Chrome's own tab switching on Linux.
+  Ignored while typing (compose, reply, the search box, chat) and when Ctrl or Meta is held.
+  Each tab's tooltip names its shortcut, and screen readers get it through
+  `aria-keyshortcuts`. On by default; a "Keyboard shortcuts" switch in Settings turns them off.
+
 ## [1.11.0] - 2026-12-04
 
 _Updated 2026-12-04T17:39:15+00:00._

@@ -82,6 +82,7 @@ Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |
 | Conversations dropped on a label tab getting the label through Gmail's own menus (ADR-037) | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
 | The green notice after a drop on a tab, and the plain one when nothing changed (ADR-043) | [src/modules/dropToast.ts](src/modules/dropToast.ts) |
+| Alt+Shift+1 to 9 opening the first nine tabs, and never while typing (1.12.0) | [src/modules/shortcuts.ts](src/modules/shortcuts.ts) |
 | Sender icons in the inbox list: ARIA first, a fallback behind every step, opt-in website icons | [src/modules/senderIcons.ts](src/modules/senderIcons.ts) |
 | From a sender's address to the organisation's domain (`email.mashreq.com` → `mashreq.com`) | [src/utils/domain.ts](src/utils/domain.ts) |
 | The script that stamps that theme before any content is parsed | [src/themeBoot.ts](src/themeBoot.ts) |

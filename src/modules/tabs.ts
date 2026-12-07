@@ -23,6 +23,7 @@ import {
     handleDragEnd,
 } from './dragdrop';
 import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
+import { ariaShortcut, shortcutLabel } from './shortcuts';
 
 // ---------------------------------------------------------------------------
 // Module State
@@ -90,6 +91,17 @@ function navigateToTab(tab: Tab): void {
         window.location.hash = hashTabTarget(tab.value);
     }
     updateActiveTab();
+}
+
+/**
+ * Open the tab at this 0-based position on the bar, for the keyboard
+ * shortcuts. False when there is no tab there, so the key is left alone.
+ */
+export function openTabAt(index: number): boolean {
+    const tab = getAppSettings()?.tabs[index];
+    if (!tab) return false;
+    navigateToTab(tab);
+    return true;
 }
 
 /** Move keyboard focus to the previous/next tab name for arrow-key navigation. */
@@ -165,8 +177,13 @@ export function renderTabs(): void {
         const nameSpan = document.createElement('span');
         nameSpan.className = 'tab-name';
         nameSpan.textContent = tab.title;
-        // The whole name, for when a long one is cut short with an ellipsis.
-        nameSpan.title = tab.title;
+        // The whole name, for when a long one is cut short with an ellipsis,
+        // and its keyboard shortcut when it has one.
+        const shortcutsOn = getAppSettings()!.keyboardShortcuts !== false;
+        const label = shortcutsOn ? shortcutLabel(index) : null;
+        const aria = shortcutsOn ? ariaShortcut(index) : null;
+        nameSpan.title = label ? `${tab.title}, ${label}` : tab.title;
+        if (aria) nameSpan.setAttribute('aria-keyshortcuts', aria);
         // Make the tab name the keyboard-focusable activation target.
         nameSpan.setAttribute('role', 'button');
         nameSpan.setAttribute('tabindex', '0');

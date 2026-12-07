@@ -48,7 +48,7 @@ jest.mock('../src/modules/dragdrop', () => ({
     handleDragEnd: jest.fn(),
 }));
 
-import { createTabsBar, renderTabs, updateActiveTab, setModalCallbacks } from '../src/modules/tabs';
+import { createTabsBar, renderTabs, updateActiveTab, setModalCallbacks, openTabAt } from '../src/modules/tabs';
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -116,6 +116,30 @@ describe('renderTabs', () => {
 
         expect(() => renderTabs()).not.toThrow();
         expect(bar.children.length).toBe(0);
+    });
+
+    test('the first nine tabs name their shortcut; none when turned off', () => {
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = { tabs: mockTabs, showUnreadCount: false, theme: 'system', rules: [] };
+        renderTabs();
+        const first = bar.querySelector('.tab-name') as HTMLElement;
+        expect(first.getAttribute('aria-keyshortcuts')).toBe('Alt+Shift+1');
+        expect(first.title).toMatch(/, (Alt|Option)\+Shift\+1$/);
+
+        mockState.currentSettings = { ...mockState.currentSettings, keyboardShortcuts: false };
+        renderTabs();
+        const off = bar.querySelector('.tab-name') as HTMLElement;
+        expect(off.hasAttribute('aria-keyshortcuts')).toBe(false);
+        expect(off.title).toBe(mockTabs[0].title);
+    });
+
+    test('openTabAt opens the tab at that position, false past the end', () => {
+        mockState.currentSettings = { tabs: mockTabs, showUnreadCount: false, theme: 'system', rules: [] };
+        window.location.hash = '#inbox';
+        expect(openTabAt(mockTabs.length)).toBe(false);
+        expect(openTabAt(1)).toBe(true);
+        expect(window.location.hash).toBe('#label/Work');
     });
 
     test('renders correct number of tab elements', () => {

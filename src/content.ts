@@ -47,7 +47,7 @@ import {
     refreshCountsFromSidebar,
     watchSidebarCounts,
 } from './modules/unread';
-import { disposeTabs, renderTabs, createTabsBar, updateActiveTab, setModalCallbacks } from './modules/tabs';
+import { disposeTabs, renderTabs, createTabsBar, updateActiveTab, setModalCallbacks, openTabAt } from './modules/tabs';
 import {
     showPinModal,
     showEditModal,
@@ -58,6 +58,7 @@ import {
 } from './modules/modals';
 import { installLabelMenu, uninstallLabelMenu } from './modules/labelMenu';
 import { installDropToTab } from './modules/dropToTab';
+import { installShortcuts } from './modules/shortcuts';
 import { recordIntegrationHealth } from './modules/health';
 import { isExtensionContextAlive } from './modules/extensionContext';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
@@ -402,6 +403,15 @@ async function finalizeInit(email: string): Promise<void> {
         // Listening is all it does until a drop, and a copy that stands down
         // takes the listeners with it.
         disposers.push(installDropToTab());
+
+        // Alt+Shift+1 to 9 open the first nine tabs (1.12.0). Read on every
+        // key press, so turning them off in Settings applies at once.
+        disposers.push(
+            installShortcuts({
+                isEnabled: () => getAppSettings()?.keyboardShortcuts !== false,
+                open: openTabAt,
+            })
+        );
 
         // Also only now, for a stronger reason: whether it may fetch icons at
         // all is a setting, and until settings are loaded the answer is no.

@@ -103,6 +103,14 @@ describe('getSettings', () => {
         expect(settings.tabs).toHaveLength(2); // Inbox + Sent defaults
         expect(settings.theme).toBe('light');
         expect(settings.showUnreadCount).toBe(true);
+        expect(settings.keyboardShortcuts).toBe(true);
+    });
+
+    test('keyboard shortcuts: on when missing or malformed, off only when stored false', async () => {
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], keyboardShortcuts: 'no' };
+        expect((await getSettings('user@gmail.com')).keyboardShortcuts).toBe(true);
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], keyboardShortcuts: false };
+        expect((await getSettings('user@gmail.com')).keyboardShortcuts).toBe(false);
     });
 
     test('returns stored settings when present', async () => {
@@ -120,6 +128,8 @@ describe('getSettings', () => {
         expect(settings.tabs[0].title).toBe('Work');
         expect(settings.theme).toBe('dark');
         expect(settings.showUnreadCount).toBe(false);
+        // Written before 1.12.0: the shortcuts read as on.
+        expect(settings.keyboardShortcuts).toBe(true);
     });
 
     test('keeps a valid color token', async () => {

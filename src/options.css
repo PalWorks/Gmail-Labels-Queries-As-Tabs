@@ -309,6 +309,13 @@ a:hover {
     color: #cbd5e0;
 }
 
+.pref-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-right: 16px;
+}
+
 .pref-row:last-child {
     border-bottom: none;
 }

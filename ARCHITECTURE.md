@@ -59,6 +59,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── labelMenu.ts       # "Show as Tabs" in Gmail's own label menu
 │   │   ├── dropToTab.ts       # Conversations dropped on a label tab get the label (ADR-037)
 │   │   ├── dropToast.ts       # The notice after a drop: green, or why nothing changed (ADR-043)
+│   │   ├── shortcuts.ts       # Alt+Shift+1 to 9 open the first nine tabs (1.12.0)
 │   │   ├── health.ts          # Per-component integration health, for the options page
 │   │   ├── handover.ts        # A second copy of the content script arriving, the first standing down
 │   │   ├── onboarding/        # ★ The tour: one wizard, two hosts

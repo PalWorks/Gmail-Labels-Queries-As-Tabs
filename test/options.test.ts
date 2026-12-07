@@ -201,6 +201,8 @@ function buildOptionsDOM(): void {
 
             <input type="checkbox" id="pref-unread">
             <label for="pref-unread">Show Unread Count</label>
+            <kbd id="pref-shortcuts-alt">Alt</kbd>
+            <input type="checkbox" id="pref-shortcuts">
 
             <span id="health-label-menu-name">Label menu item</span>
             <span class="health-pill" id="health-label-menu">-</span>
@@ -796,6 +798,29 @@ describe('preferences', () => {
             'user@gmail.com',
             expect.objectContaining({ showUnreadCount: true })
         );
+    });
+
+    test('keyboard shortcuts toggle: on for settings without the field, off when stored off', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        expect((document.getElementById('pref-shortcuts') as HTMLInputElement).checked).toBe(true);
+
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, keyboardShortcuts: false });
+        buildOptionsDOM();
+        await loadOptionsPage();
+        expect((document.getElementById('pref-shortcuts') as HTMLInputElement).checked).toBe(false);
+    });
+
+    test('saves the keyboard shortcuts toggle', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+
+        const checkbox = document.getElementById('pref-shortcuts') as HTMLInputElement;
+        checkbox.checked = false;
+        checkbox.dispatchEvent(new Event('change'));
+        await flush(30);
+
+        expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { keyboardShortcuts: false });
     });
 });
 

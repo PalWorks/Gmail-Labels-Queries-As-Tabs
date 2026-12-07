@@ -54,7 +54,13 @@ type SenderIconsMailbox = 'initial' | 'provider';
 
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
-    'theme' | 'showUnreadCount' | 'senderIcons' | 'senderIconsFavicons' | 'senderIconsDomain' | 'senderIconsMailbox';
+    | 'theme'
+    | 'showUnreadCount'
+    | 'senderIcons'
+    | 'senderIconsFavicons'
+    | 'senderIconsDomain'
+    | 'senderIconsMailbox'
+    | 'keyboardShortcuts';
 
 export type RuleAction = 'trash' | 'archive' | 'markRead' | 'moveToLabel';
 
@@ -101,6 +107,12 @@ export interface Settings {
     /** Mailbox-provider senders (gmail.com and the like): their initial, or the provider's icon. */
     senderIconsMailbox: SenderIconsMailbox;
     /**
+     * Alt+Shift+1 to 9 open the first nine tabs (1.12.0). On unless turned off.
+     * Optional in the type because settings written before 1.12.0 lack it;
+     * `getSettings` always fills it in.
+     */
+    keyboardShortcuts?: boolean;
+    /**
      * Optimistic-concurrency token, bumped on every successful write. Absent in
      * anything written before v1.5, which reads as 0. Never set by callers:
      * `mutateSettings` owns it, and `applyOp` strips it from merge patches.
@@ -136,6 +148,7 @@ const DEFAULT_SETTINGS: Settings = {
     senderIconsFavicons: false,
     senderIconsDomain: true,
     senderIconsMailbox: 'initial',
+    keyboardShortcuts: true,
     rev: 0,
 };
 
@@ -152,6 +165,12 @@ function sanitizeSenderIconPrefs(settings: Settings): void {
     if (settings.senderIconsMailbox !== 'initial' && settings.senderIconsMailbox !== 'provider') {
         settings.senderIconsMailbox = DEFAULT_SETTINGS.senderIconsMailbox;
     }
+}
+
+/** Anything but an explicit `false` reads as on: the shortcuts are on by default. */
+function sanitizeShortcutPref(settings: Settings): void {
+    if (typeof settings.keyboardShortcuts !== 'boolean')
+        settings.keyboardShortcuts = DEFAULT_SETTINGS.keyboardShortcuts;
 }
 
 /**
@@ -262,6 +281,7 @@ export async function getSettings(accountId: string): Promise<Settings> {
                         .map((t) => (typeof t.title === 'string' ? t : { ...t, title: t.value }))
                         .map(sanitizeTabColor);
                     sanitizeSenderIconPrefs(settings);
+                    sanitizeShortcutPref(settings);
                     resolve(settings);
                 } catch (e) {
                     reject(e);

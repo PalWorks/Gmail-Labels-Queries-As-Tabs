@@ -77,6 +77,7 @@ import {
 } from './modules/tabManager';
 import { catchChromeError } from './modules/extensionContext';
 import { START_TOUR_ACTION } from './modules/messages';
+import { isMacPlatform } from './modules/shortcuts';
 
 // ---------------------------------------------------------------------------
 // Navigation & Routing
@@ -526,6 +527,24 @@ function setupPreferences(): void {
             }
         });
     }
+    // On a Mac the key is labelled Option.
+    const altKey = document.getElementById('pref-shortcuts-alt');
+    if (altKey && isMacPlatform()) altKey.textContent = 'Option';
+    const shortcutsCheck = document.getElementById('pref-shortcuts') as HTMLInputElement | null;
+    if (shortcutsCheck) {
+        shortcutsCheck.addEventListener('change', async () => {
+            if (!currentAccountId) return;
+            try {
+                currentSettings = await savePreferences(currentAccountId, {
+                    keyboardShortcuts: shortcutsCheck.checked,
+                });
+            } catch (e) {
+                console.error('Options: could not save the keyboard shortcuts preference', e);
+                alert(describeWriteFailure(e));
+                if (currentSettings) renderPreferences(currentSettings);
+            }
+        });
+    }
     setupSenderIconPreferences();
 }
 
@@ -600,6 +619,10 @@ function renderPreferences(settings: Settings): void {
     const unreadCheck = document.getElementById('pref-unread') as HTMLInputElement | null;
     if (unreadCheck) {
         unreadCheck.checked = settings.showUnreadCount;
+    }
+    const shortcutsCheck = document.getElementById('pref-shortcuts') as HTMLInputElement | null;
+    if (shortcutsCheck) {
+        shortcutsCheck.checked = settings.keyboardShortcuts !== false;
     }
     const c = senderIconControls();
     if (c) {
@@ -1470,6 +1493,7 @@ function settingsFingerprint(settings: Settings): string {
         settings.tabs,
         settings.rules,
         settings.showUnreadCount,
+        settings.keyboardShortcuts !== false,
         settings.senderIcons,
         settings.senderIconsFavicons,
         settings.senderIconsDomain,
