@@ -82,7 +82,10 @@ Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 | Whether the Gmail integrations (tab bar, label menu item, drop on a tab, sender icons) are working, and how a user reports that they are not | [src/modules/health.ts](src/modules/health.ts) |
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |
 | Conversations dropped on a label tab getting the label through Gmail's own menus (ADR-037) | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
-| The green notice after a drop on a tab, and the plain one when nothing changed (ADR-043) | [src/modules/dropToast.ts](src/modules/dropToast.ts) |
+| What a drop on a tab says: green done, grey nothing changed, red failed or refused (ADR-043, ADR-049) | [src/modules/dropToast.ts](src/modules/dropToast.ts) |
+| The one notice every surface uses instead of a browser pop-up: green, grey or red, with a close cross and an optional action (ADR-049) | [src/modules/notice.ts](src/modules/notice.ts) |
+| A definite break in Gmail said once in Gmail itself, with Copy diagnostics (ADR-049) | [src/modules/healthNotice.ts](src/modules/healthNotice.ts) |
+| Label tabs a drop found missing in Gmail, marked on the bar until reload (ADR-049) | [src/modules/missingLabels.ts](src/modules/missingLabels.ts) |
 | Alt+Shift+1 to 9 opening the first nine tabs, and never while typing (1.12.0) | [src/modules/shortcuts.ts](src/modules/shortcuts.ts) |
 | Starter tabs: the packs, the tidy-up tabs and what a choice adds (1.12.0) | [src/modules/starterTabs.ts](src/modules/starterTabs.ts) |
 | The starter tabs chooser, drawn over Gmail and on the options page (1.12.0) | [src/modules/starterPicker.ts](src/modules/starterPicker.ts) |

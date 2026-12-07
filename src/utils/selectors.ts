@@ -79,3 +79,17 @@ export const LABELS_BUTTON_SELECTORS = ['[role="button"][jslog^="56747;"]', '[ro
 export const DRAG_PROXY_SELECTORS = ['body > div.lE'];
 
 export const ARCHIVE_BUTTON_SELECTORS = ['[role="button"][jslog^="46743;"]', '[role="button"][aria-label="Archive"]'];
+
+/**
+ * A drop on the Starred tab presses the row's own star (1.12.0, ADR-048).
+ * Measured 2026-12-07: `span.T-KT[role=button]`, which carries `aXw` while not
+ * starred and loses it when starred, whatever the language.
+ */
+export const ROW_STAR_SELECTOR = '.T-KT[role="button"]';
+export const STAR_OFF_CLASS = 'aXw';
+
+/**
+ * Gmail's own sidebar link to the inbox, read for the inbox's name in the
+ * user's language (a drop on the Inbox tab looks for that name in "Move to").
+ */
+export const INBOX_LINK_SELECTOR = '.aim a[href$="#inbox"], [role="navigation"] a[href$="#inbox"]';

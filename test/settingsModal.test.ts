@@ -314,7 +314,7 @@ describe('settings modal behavior', () => {
         );
         // Visible, because production builds drop console output: a quota
         // failure that was only logged was a failure nobody ever saw.
-        expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain('Settings are full');
+        expect(document.getElementById('glt-drop-toast')?.textContent).toContain('Settings are full');
     });
 
     test('the notice is still dismissible', () => {

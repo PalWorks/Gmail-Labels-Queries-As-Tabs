@@ -705,3 +705,25 @@ test('a label tab typed in another case lights up on its label (1.10.0 live run)
     updateActiveTab();
     expect(bar.querySelector('.gmail-tab')!.classList.contains('active')).toBe(true);
 });
+
+describe('a label a drop found missing (1.12.0, ADR-049)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const missing = require('../src/modules/missingLabels') as typeof import('../src/modules/missingLabels');
+    afterEach(() => missing.resetMissingLabelsForTests());
+
+    test('its tab gets a warning dot and a tooltip saying what to do; others do not', () => {
+        missing.markLabelMissing('work');
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = { tabs: mockTabs, showUnreadCount: false, theme: 'system', rules: [] };
+        renderTabs();
+        const tabs = Array.from(bar.querySelectorAll<HTMLElement>('.gmail-tab'));
+        const work = tabs.find((t) => t.dataset.value === 'Work')!;
+        expect(work.classList.contains('is-missing')).toBe(true);
+        expect(work.querySelector('.tab-missing-dot')!.getAttribute('aria-hidden')).toBe('true');
+        expect((work.querySelector('.tab-name') as HTMLElement).title).toBe(
+            'Gmail has no label called Work. Edit this tab.'
+        );
+        expect(tabs.filter((t) => t.classList.contains('is-missing'))).toHaveLength(1);
+    });
+});

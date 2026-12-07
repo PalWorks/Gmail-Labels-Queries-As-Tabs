@@ -14,6 +14,7 @@
 
 export {};
 import { flush } from './helpers/async';
+import { noticeNow } from './helpers/notice';
 
 // ---------------------------------------------------------------------------
 // Mock dependencies
@@ -557,7 +558,6 @@ describe('account switching', () => {
         window.history.replaceState(null, '', '/options.html?account=a%40gmail.com');
         buildOptionsDOM();
         await loadOptionsPage();
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         mockGetSettings.mockRejectedValueOnce(new Error('storage unavailable'));
 
         const select = document.getElementById('account-select') as HTMLSelectElement;
@@ -568,8 +568,7 @@ describe('account switching', () => {
 
         expect(select.value).toBe('a@gmail.com');
         expect(new URLSearchParams(window.location.search).get('account')).toBe('a@gmail.com');
-        expect(alertSpy).toHaveBeenCalled();
-        alertSpy.mockRestore();
+        expect(noticeNow()?.kind).toBe('error');
     });
 
     test('does not reload when same account is selected', async () => {
@@ -1040,13 +1039,10 @@ describe('rule edits', () => {
         rev: 4,
     };
 
-    let alertSpy: jest.SpyInstance;
     beforeEach(() => {
-        alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         mockGetSettings.mockResolvedValue({ ...LABEL_SETTINGS });
         mockPatchRule.mockResolvedValue({ ...LABEL_SETTINGS, rev: 5 });
     });
-    afterEach(() => alertSpy.mockRestore());
 
     function field<T extends HTMLElement>(selector: string): T {
         return document.querySelector(selector) as T;
@@ -1214,7 +1210,10 @@ describe('rule edits', () => {
         toggle.dispatchEvent(new Event('change', { bubbles: true }));
         await flush(30);
 
-        expect(alertSpy).toHaveBeenCalledWith('Could not save that change. Try again, or reload the page.');
+        expect(noticeNow()).toEqual({
+            text: 'Could not save that change. Try again, or reload the page.',
+            kind: 'error',
+        });
         expect(mockGetSettings.mock.calls.length).toBeGreaterThan(readsBefore);
         error.mockRestore();
     });
@@ -1230,9 +1229,10 @@ describe('rule edits', () => {
         select.dispatchEvent(new Event('change', { bubbles: true }));
         await flush(30);
 
-        expect(alertSpy).toHaveBeenCalledWith(
-            'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.'
-        );
+        expect(noticeNow()).toEqual({
+            text: 'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.',
+            kind: 'error',
+        });
         error.mockRestore();
     });
 
@@ -1253,7 +1253,6 @@ describe('rule edits', () => {
 
 describe('preference write failures', () => {
     test('a failed unread toggle is reported and the toggle shows what storage holds', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         const error = jest.spyOn(console, 'error').mockImplementation(() => {});
         mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, showUnreadCount: false });
         buildOptionsDOM();
@@ -1265,9 +1264,11 @@ describe('preference write failures', () => {
         checkbox.dispatchEvent(new Event('change'));
         await flush(30);
 
-        expect(alertSpy).toHaveBeenCalledWith('Could not save that change. Try again, or reload the page.');
+        expect(noticeNow()).toEqual({
+            text: 'Could not save that change. Try again, or reload the page.',
+            kind: 'error',
+        });
         expect(checkbox.checked).toBe(false);
-        alertSpy.mockRestore();
         error.mockRestore();
     });
 });
@@ -1333,7 +1334,6 @@ describe('following storage changes', () => {
 
 describe('import file checks', () => {
     test('a file over 256 KB is refused before it is read', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         buildOptionsDOM();
         await loadOptionsPage();
 
@@ -1355,10 +1355,9 @@ describe('import file checks', () => {
         Object.defineProperty(picker!, 'files', { value: [{ size: 300 * 1024, name: 'big.json' }] });
         picker!.dispatchEvent(new Event('change'));
 
-        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('File too large'));
+        expect(noticeNow()).toEqual({ text: 'Not imported: a backup is at most 256 KB.', kind: 'error' });
         expect(readSpy).not.toHaveBeenCalled();
         readSpy.mockRestore();
-        alertSpy.mockRestore();
     });
 });
 

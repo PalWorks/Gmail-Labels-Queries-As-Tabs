@@ -444,7 +444,7 @@ describe('foreign drops and failed reorders', () => {
 
         expect(state.state.currentSettings.tabs).toEqual(original);
         expect(renderTabs).toHaveBeenCalledTimes(2);
-        expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain('Settings are full');
+        expect(document.getElementById('glt-drop-toast')?.textContent).toContain('Settings are full');
     });
 
     test("a failed reorder in the settings list reaches the caller's error handler", async () => {

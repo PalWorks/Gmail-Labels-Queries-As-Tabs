@@ -59,18 +59,46 @@ export interface ShortcutOptions {
     isEnabled: () => boolean;
     /** Open the tab at this 0-based index; false when there is no such tab. */
     open: (index: number) => boolean;
+    /**
+     * Say why a press did nothing (1.12.0, ADR-049): there is no tab at that
+     * number, or shortcuts are off. The key is still left alone for others.
+     */
+    explain?: (message: string) => void;
+    /** How many tabs there are, for "No tab 8. You have 6 tabs." */
+    tabCount?: () => number;
 }
+
+/** The words for a number with no tab behind it. */
+export function noTabMessage(index: number, count: number): string {
+    const have = count === 0 ? 'You have no tabs.' : count === 1 ? 'You have 1 tab.' : `You have ${count} tabs.`;
+    return `No tab ${index + 1}. ${have}`;
+}
+
+export const SHORTCUTS_OFF_MESSAGE = 'Keyboard shortcuts are off. Turn them on in Settings.';
 
 /** Start listening; returns the teardown. */
 export function installShortcuts(options: ShortcutOptions): () => void {
+    // Said once per page: someone who turned them off for a clash with another
+    // app should not be told on every press.
+    let toldOff = false;
     const onKeyDown = (e: KeyboardEvent): void => {
         const index = shortcutIndex(e);
         if (index === null) return;
         // The real target, even inside a shadow root.
         const target = (typeof e.composedPath === 'function' ? e.composedPath()[0] : null) ?? e.target;
         if (isEditableTarget(target) || isEditableTarget(document.activeElement)) return;
-        if (!options.isEnabled()) return;
-        if (!options.open(index)) return;
+        if (!options.isEnabled()) {
+            if (!toldOff && !e.repeat) {
+                toldOff = true;
+                options.explain?.(SHORTCUTS_OFF_MESSAGE);
+            }
+            return;
+        }
+        if (!options.open(index)) {
+            // A key held down repeats; one message is enough.
+            if (!e.repeat) options.explain?.(noTabMessage(index, options.tabCount?.() ?? 0));
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
     };

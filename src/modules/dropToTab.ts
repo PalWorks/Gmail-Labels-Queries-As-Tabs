@@ -47,8 +47,11 @@
 import {
     ARCHIVE_BUTTON_SELECTORS,
     DRAG_PROXY_SELECTORS,
+    INBOX_LINK_SELECTOR,
     LABELS_BUTTON_SELECTORS,
     MOVE_TO_BUTTON_SELECTORS,
+    ROW_STAR_SELECTOR,
+    STAR_OFF_CLASS,
     TOOLBAR_SELECTORS,
 } from '../utils/selectors';
 import type { DropAction } from '../utils/storage';
@@ -57,6 +60,7 @@ import { openGmailMenus } from '../utils/gmailMenus';
 import { recordIntegrationHealth } from './health';
 import { recordSuccess } from './ratingNudge';
 import { hideDropToast, showDropToast } from './dropToast';
+import { clearLabelMissing, markLabelMissing } from './missingLabels';
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_THRESHOLD_PX = 6;
@@ -64,6 +68,8 @@ const DRAG_THRESHOLD_PX = 6;
 const AFTER_GMAIL_DROP_MS = 300;
 /** Class on a tab while a Gmail drag is over it and it can take the drop. */
 export const DROP_TARGET_CLASS = 'drop-target';
+/** Class on a tab while a Gmail drag is over it and it cannot take one (1.12.0). */
+export const DROP_REFUSED_CLASS = 'drop-refused';
 
 /** Gmail's system views: a label tab with one of these names is not a user label. */
 const SYSTEM_LABELS = new Set([
@@ -104,6 +110,15 @@ export type DropOutcome =
     | 'labelled'
     | 'moved'
     | 'already'
+    /** Dropped on the Starred tab (1.12.0). */
+    | 'starred'
+    | 'already-starred'
+    /** Dropped on the Inbox tab from a label view while drops only add labels. */
+    | 'kept-in-place'
+    /** Dropped on a tab that is neither a label, Inbox nor Starred. */
+    | 'not-a-label'
+    /** Carried onto a tab without any of Gmail's drag signs. */
+    | 'no-drag'
     /** Others were ticked but not the dragged one: which to label is ambiguous. */
     | 'ambiguous-selection'
     /** The list or the view changed between the drop and acting on it. */
@@ -114,8 +129,23 @@ export type DropOutcome =
     | 'failed';
 
 export function isApplied(outcome: DropOutcome): boolean {
-    return outcome === 'labelled' || outcome === 'moved' || outcome === 'already';
+    return (
+        outcome === 'labelled' ||
+        outcome === 'moved' ||
+        outcome === 'already' ||
+        outcome === 'starred' ||
+        outcome === 'already-starred'
+    );
 }
+
+/**
+ * What a tab does with a drop (1.12.0, owner's decision 2026-12-07, ADR-048):
+ * a label tab labels or moves; the Inbox tab moves the conversation back to
+ * the inbox; the Starred tab stars it; any other tab (a search, Sent, a
+ * category) cannot take a drop, and says so.
+ */
+export type DropTarget =
+    { kind: 'label'; label: string } | { kind: 'inbox' } | { kind: 'starred' } | { kind: 'refused'; name: string };
 
 /** What the drop is about, read at mousedown, before Gmail's drag touches anything. */
 export interface DropSubject {
@@ -138,12 +168,12 @@ let busy = false;
 let synthetic = false;
 /** Moved on by the teardown: a drop begun under an older value stops at its next step. */
 let generation = 0;
-/** The wait between Gmail's own drop and acting on it, cancelled by the teardown. */
-let pendingTimer: ReturnType<typeof setTimeout> | null = null;
+/** The waits between Gmail's own drop and acting on it, all cancelled by the teardown. */
+const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
 /** Most drops that can wait their turn; more than this in a second or two is not a person. */
 const MAX_QUEUED = 5;
 /** Drops made while another was still being applied, run in order when it finishes. */
-let queued: { subject: DropSubject; label: string; mode: Mode }[] = [];
+let queued: { subject: DropSubject; target: DropTarget; mode: Mode }[] = [];
 let litTab: HTMLElement | null = null;
 /** The user's setting, read at each drop. */
 let dropAction: () => DropAction = () => 'move';
@@ -161,6 +191,51 @@ export function labelForTab(tab: HTMLElement): string | null {
     }
     if (!label || SYSTEM_LABELS.has(label.toLowerCase()) || label.toUpperCase().startsWith('CATEGORY_')) return null;
     return label;
+}
+
+/** The name a tab shows on the bar, for a message about it. */
+function tabName(tab: HTMLElement): string {
+    return (tab.querySelector('.tab-name')?.textContent ?? '').trim() || (tab.dataset.value ?? '').trim();
+}
+
+/** What this tab does with a drop. */
+export function dropTargetFor(tab: HTMLElement): DropTarget {
+    const label = labelForTab(tab);
+    if (label) return { kind: 'label', label };
+    const type = tab.dataset.type;
+    const value = (tab.dataset.value ?? '').trim().toLowerCase();
+    const view = (name: string): boolean =>
+        (type === 'hash' && (value === `#${name}` || value.startsWith(`#${name}/`))) ||
+        (type === 'label' && value === name);
+    if (view('inbox')) return { kind: 'inbox' };
+    if (view('starred')) return { kind: 'starred' };
+    return { kind: 'refused', name: tabName(tab) };
+}
+
+/** How the target is named in a message. */
+function targetName(target: DropTarget): string {
+    switch (target.kind) {
+        case 'label':
+            return target.label;
+        case 'inbox':
+            return inboxName();
+        case 'starred':
+            return 'Starred';
+        case 'refused':
+            return target.name;
+    }
+}
+
+/**
+ * Gmail's own name for the inbox, read from its sidebar so a Gmail in another
+ * language is matched in its own words. English when the sidebar has none.
+ */
+function inboxName(): string {
+    const link = document.querySelector(INBOX_LINK_SELECTOR);
+    // Its text is the bare name (measured 2026-12-07: "Inbox"); its label adds
+    // the count ("Inbox 10 unread"), so that is cut at the first digit.
+    const text = (link?.textContent ?? '').trim() || (link?.getAttribute('aria-label') ?? '').split(/[,\d]/)[0].trim();
+    return text || 'Inbox';
 }
 
 /**
@@ -188,22 +263,23 @@ function gmailIsDragging(): boolean {
 }
 
 /**
- * The droppable tab under the pointer, if any. By geometry, not hit-testing:
- * Gmail's drag proxy sits under the pointer, so `elementFromPoint` answers
- * with the proxy at the moment of the drop (measured 2026-12-03).
+ * The tab under the pointer, if any. By geometry, not hit-testing: Gmail's
+ * drag proxy sits under the pointer, so `elementFromPoint` answers with the
+ * proxy at the moment of the drop (measured 2026-12-03).
  */
-function droppableTabAt(x: number, y: number): HTMLElement | null {
+function tabAt(x: number, y: number): HTMLElement | null {
     for (const tab of Array.from(document.querySelectorAll<HTMLElement>('.gmail-tabs-bar .gmail-tab'))) {
         const r = tab.getBoundingClientRect();
-        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return labelForTab(tab) ? tab : null;
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return tab;
     }
     return null;
 }
 
+/** Light the tab under a drag: as a target, or as refused, so the answer shows before the drop. */
 function light(tab: HTMLElement | null): void {
     if (litTab === tab) return;
-    litTab?.classList.remove(DROP_TARGET_CLASS);
-    tab?.classList.add(DROP_TARGET_CLASS);
+    litTab?.classList.remove(DROP_TARGET_CLASS, DROP_REFUSED_CLASS);
+    if (tab) tab.classList.add(dropTargetFor(tab).kind === 'refused' ? DROP_REFUSED_CLASS : DROP_TARGET_CLASS);
     litTab = tab;
 }
 
@@ -359,20 +435,85 @@ async function closeMenu(button: HTMLElement): Promise<boolean> {
     return until(() => !openMenu(), 800);
 }
 
-/** The drop, with Gmail's menu kept out of sight while it is driven. */
-export async function applyDrop(subject: DropSubject, label: string, mode: Mode): Promise<DropOutcome> {
+/** A drop on a label tab, with Gmail's menu kept out of sight while it is driven. */
+export function applyDrop(subject: DropSubject, label: string, mode: Mode): Promise<DropOutcome> {
+    return applyDropTo(subject, { kind: 'label', label }, mode);
+}
+
+/** A drop on any tab. The Starred tab needs no menu; the others drive Gmail's. */
+export async function applyDropTo(subject: DropSubject, target: DropTarget, mode: Mode): Promise<DropOutcome> {
+    if (target.kind === 'refused') return 'not-a-label';
+    if (target.kind === 'starred') return starRows(subject);
     const root = document.documentElement;
     root.classList.add(DROPPING_CLASS);
     drivenRow = subject.rowChecked ? null : subject.row;
     try {
-        return await driveGmail(subject, label, mode);
+        return await driveGmail(subject, target, mode);
     } finally {
         drivenRow = null;
         root.classList.remove(DROPPING_CLASS);
     }
 }
 
-async function driveGmail(subject: DropSubject, label: string, mode: Mode): Promise<DropOutcome> {
+function isStarred(star: Element): boolean {
+    return !star.classList.contains(STAR_OFF_CLASS);
+}
+
+/**
+ * A drop on the Starred tab: press the row's own star, as a click on it would
+ * (measured 2026-12-07: a not-starred star carries `aXw` and loses it when
+ * starred). When the dragged row is part of a selection, Gmail was carrying
+ * the whole selection, so every ticked row is starred.
+ */
+async function starRows(subject: DropSubject): Promise<DropOutcome> {
+    if (!subject.rowChecked && subject.others > 0) return 'ambiguous-selection';
+    if (!stillSame(subject)) return 'changed';
+    const rows = subject.rowChecked
+        ? threadRows().filter((r) => isChecked(r.querySelector('[role="checkbox"]')))
+        : [subject.row];
+    const stars = rows.map((r) => r.querySelector(ROW_STAR_SELECTOR));
+    if (stars.some((star) => !star)) {
+        recordIntegrationHealth('dropToTab', 'unavailable', 'no-star');
+        return 'failed';
+    }
+    const toStar = (stars as Element[]).filter((star) => !isStarred(star));
+    if (toStar.length === 0) return 'already-starred';
+    for (const star of toStar) press(star);
+    if (!(await until(() => toStar.every((star) => !star.isConnected || isStarred(star)), 1500))) {
+        recordIntegrationHealth('dropToTab', 'unavailable', 'no-star');
+        return 'failed';
+    }
+    recordIntegrationHealth('dropToTab', 'active');
+    return 'starred';
+}
+
+/**
+ * Gmail's "Move to Inbox" toolbar button, shown in a search or Sent where
+ * there is no "Move to" (measured 2026-12-07). It has no `jslog`, so it is
+ * known by the inbox's own name in its label, in whatever language Gmail is.
+ */
+function findInboxButton(): HTMLElement | null {
+    const name = inboxName().toLowerCase();
+    const toolbars = TOOLBAR_SELECTORS.flatMap((sel) => Array.from(document.querySelectorAll(sel))).filter(visible);
+    const found = toolbars
+        .flatMap((bar) => Array.from(bar.querySelectorAll<HTMLElement>('[role="button"]')))
+        .filter(
+            (b) =>
+                visible(b) &&
+                !b.matches(MOVE_TO_BUTTON_SELECTORS.join(',')) &&
+                (b.getAttribute('aria-label') ?? '').toLowerCase().includes(name) &&
+                (b.getAttribute('aria-label') ?? '').toLowerCase() !== name
+        );
+    return found.length === 1 ? found[0] : null;
+}
+
+async function driveGmail(
+    subject: DropSubject,
+    target: { kind: 'label'; label: string } | { kind: 'inbox' },
+    mode: Mode
+): Promise<DropOutcome> {
+    const toInbox = target.kind === 'inbox';
+    const label = target.kind === 'label' ? target.label : inboxName();
     const { row } = subject;
     const started = generation;
     const disposed = (): boolean => generation !== started;
@@ -406,8 +547,18 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         return 'changed';
     }
 
-    const viaMoveTo = mode === 'move';
+    const viaMoveTo = toInbox || mode === 'move';
     const button = findButton(viaMoveTo ? MOVE_TO_BUTTON_SELECTORS : LABELS_BUTTON_SELECTORS);
+    if (!button && toInbox) {
+        // A search or Sent has no "Move to", but its own "Move to Inbox".
+        const inboxButton = findInboxButton();
+        if (inboxButton) {
+            press(inboxButton);
+            restore();
+            recordIntegrationHealth('dropToTab', 'active');
+            return 'moved';
+        }
+    }
     if (!button) {
         restore();
         recordIntegrationHealth('dropToTab', 'unavailable', 'no-menu');
@@ -433,6 +584,12 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
     const role = viaMoveTo ? 'menuitem' : 'menuitemcheckbox';
     const wanted = label.toLowerCase();
     const all = Array.from(menu.querySelectorAll<HTMLElement>(`[role="${role}"]`));
+    // The inbox item in "Move to" carries no title, unlike the labels, and has
+    // a hidden twin (measured 2026-12-07): the one shown, by its words.
+    const matches = (item: HTMLElement): boolean =>
+        toInbox
+            ? !item.getAttribute('title') && visible(item) && (item.textContent ?? '').trim().toLowerCase() === wanted
+            : (item.getAttribute('title') ?? '').toLowerCase() === wanted;
     // Gmail names each label item in `title`. A menu whose items carry none is
     // Gmail changing, not a missing label, and is recorded as such (constraint 18).
     if (!all.some((item) => (item.getAttribute('title') ?? '').trim())) {
@@ -443,7 +600,7 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
     }
     // Gmail label names are case-insensitive, and a tab typed as "work" must
     // reach the label "Work"; two matches are still never guessed between.
-    const items = all.filter((item) => (item.getAttribute('title') ?? '').toLowerCase() === wanted);
+    const items = all.filter(matches);
     if (items.length !== 1 || !stillSame(subject)) {
         const closed = await closeMenu(button.el);
         restore();
@@ -455,8 +612,14 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         // The menu works; the label is missing (renamed or deleted since the
         // tab was made) or named twice. That is the user's data, not Gmail
         // drifting, so the integration is not marked as failing.
+        if (toInbox) {
+            // The inbox is always there: not finding it is Gmail changing.
+            recordIntegrationHealth('dropToTab', 'unavailable', 'no-inbox');
+            return 'failed';
+        }
         if (items.length === 0) {
             recordIntegrationHealth('dropToTab', 'active');
+            markLabelMissing(label);
             return 'missing-label';
         }
         return 'duplicate-label';
@@ -482,14 +645,17 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         recordIntegrationHealth('dropToTab', 'unavailable', 'menu-stuck');
         return 'failed';
     }
-    if (mode === 'label-archive') return archiveAfterLabel(subject, box, button.fallback, already, restore);
-    if (mode === 'label') restore();
+    // The label answered, so a tab marked missing earlier is not any more.
+    if (!toInbox) clearLabelMissing(label);
+    if (!toInbox && mode === 'label-archive') return archiveAfterLabel(subject, box, button.fallback, already, restore);
+    // A move from a search keeps the row in view, so its tick is put back too.
+    if (toInbox || mode === 'label') restore();
     recordIntegrationHealth(
         'dropToTab',
         button.fallback ? 'degraded' : 'active',
         button.fallback ? 'fallback-button' : undefined
     );
-    return already ? 'already' : mode === 'move' ? 'moved' : 'labelled';
+    return already ? 'already' : viaMoveTo ? 'moved' : 'labelled';
 }
 
 /**
@@ -591,24 +757,28 @@ function onMouseMove(e: MouseEvent): void {
     if (!dragging && Math.hypot(e.clientX - pressX, e.clientY - pressY) >= DRAG_THRESHOLD_PX && gmailIsDragging()) {
         dragging = true;
     }
-    if (dragging) light(droppableTabAt(e.clientX, e.clientY));
+    if (dragging) light(tabAt(e.clientX, e.clientY));
 }
 
-function run(subject: DropSubject, label: string, mode: Mode): void {
+function run(subject: DropSubject, target: DropTarget, mode: Mode): void {
     busy = true;
     const started = generation;
-    applyDrop(subject, label, mode)
+    applyDropTo(subject, target, mode)
         .then((outcome) => {
             if (generation !== started) return;
-            showDropToast(outcome, label);
+            showDropToast(outcome, targetName(target));
             // A drop that labelled mail is a successful moment (rating ask, 1.11.0).
-            if (outcome === 'labelled' || outcome === 'moved') void recordSuccess();
+            if (outcome === 'labelled' || outcome === 'moved' || outcome === 'starred') void recordSuccess();
         })
-        .catch((err: unknown) => console.error('Gmail Tabs: drop on a tab failed', err))
+        .catch((err: unknown) => {
+            // Never silence: an unexpected throw still says nothing changed.
+            console.error('Gmail Tabs: drop on a tab failed', err);
+            if (generation === started) showDropToast('failed', targetName(target));
+        })
         .finally(() => {
             busy = false;
             const next = generation !== started ? undefined : queued.shift();
-            if (next) run(next.subject, next.label, next.mode);
+            if (next) run(next.subject, next.target, next.mode);
         });
 }
 
@@ -619,35 +789,52 @@ function onMouseUp(e: MouseEvent): void {
     const travelled = Math.hypot(e.clientX - pressX, e.clientY - pressY);
     reset();
     if (!subject) return;
-    const tab = droppableTabAt(e.clientX, e.clientY);
+    const tab = tabAt(e.clientX, e.clientY);
     if (!wasDragging) {
         // A conversation pressed and carried onto a tab with neither of
         // Gmail's drag signs ever showing: Gmail has changed how it drags,
-        // at least for this account. Nothing is done with the drop, but the
-        // health panel says why, so a report from the field names the cause.
+        // at least for this account. Nothing is done with the drop; the
+        // health panel records why, and the user is told now (1.12.0).
         if (tab && travelled >= DRAG_THRESHOLD_PX) {
             recordIntegrationHealth('dropToTab', 'unavailable', 'no-drag-signal');
+            showDropToast('no-drag', '');
         }
         return;
     }
-    const label = tab ? labelForTab(tab) : null;
-    if (!label) return;
-    // Dropped on the tab of the label it is already being viewed in: it is
-    // already there, and "Move to" would offer no such label.
-    if (labelOfView(subject.hash)?.toLowerCase() === label.toLowerCase()) {
-        showDropToast('already', label);
+    if (!tab) return;
+    const target = dropTargetFor(tab);
+    const name = targetName(target);
+    if (target.kind === 'refused') {
+        showDropToast('not-a-label', name);
         return;
     }
-    const mode = modeForView(subject.hash, dropAction());
+    // Dropped on the tab of the view it is already in: nothing to change.
+    if (target.kind === 'label' && labelOfView(subject.hash)?.toLowerCase() === target.label.toLowerCase()) {
+        showDropToast('already', name);
+        return;
+    }
+    if (target.kind === 'inbox' && /^#(inbox|category\/)/.test(subject.hash)) {
+        showDropToast('already', name);
+        return;
+    }
+    const action = dropAction();
+    // Back to the inbox from a label view takes the viewed label off (Gmail's
+    // "Move to"), which the "only add labels" setting has ruled out.
+    if (target.kind === 'inbox' && action === 'label' && subject.hash.startsWith('#label/')) {
+        showDropToast('kept-in-place', name);
+        return;
+    }
+    const mode = modeForView(subject.hash, action);
     // After Gmail has finished its own drop, which lands on nothing here and
     // puts its selection back as it was; acting sooner raced it. A drop made
     // while an earlier one is still being applied waits its turn.
-    pendingTimer = setTimeout(() => {
-        pendingTimer = null;
-        if (!busy) run(subject, label, mode);
-        else if (queued.length < MAX_QUEUED) queued.push({ subject, label, mode });
-        else showDropToast('changed', label);
+    const timer = setTimeout(() => {
+        pendingTimers.delete(timer);
+        if (!busy) run(subject, target, mode);
+        else if (queued.length < MAX_QUEUED) queued.push({ subject, target, mode });
+        else showDropToast('changed', name);
     }, AFTER_GMAIL_DROP_MS);
+    pendingTimers.add(timer);
 }
 
 /** Start listening; returns the teardown. */
@@ -664,8 +851,8 @@ export function installDropToTab(getDropAction: () => DropAction = () => 'move')
         // A drop under way stops at its next step; one waiting never starts.
         generation++;
         busy = false;
-        if (pendingTimer) clearTimeout(pendingTimer);
-        pendingTimer = null;
+        pendingTimers.forEach((t) => clearTimeout(t));
+        pendingTimers.clear();
         queued = [];
         reset();
         hideDropToast();

@@ -59,6 +59,9 @@ import {
 } from './modules/modals';
 import { installLabelMenu, uninstallLabelMenu } from './modules/labelMenu';
 import { installDropToTab } from './modules/dropToTab';
+import { setMissingLabelsListener } from './modules/missingLabels';
+import { showNotice } from './modules/notice';
+import { installHealthNotices } from './modules/healthNotice';
 import { installShortcuts } from './modules/shortcuts';
 import { recordIntegrationHealth } from './modules/health';
 import { isExtensionContextAlive } from './modules/extensionContext';
@@ -405,6 +408,11 @@ async function finalizeInit(email: string): Promise<void> {
         // Listening is all it does until a drop, and a copy that stands down
         // takes the listeners with it.
         disposers.push(installDropToTab(() => (getAppSettings()?.dropAction === 'label' ? 'label' : 'move')));
+        // A tab whose label a drop found missing is redrawn with its warning.
+        setMissingLabelsListener(() => {
+            if (!standingDown) renderTabs();
+        });
+        disposers.push(() => setMissingLabelsListener(null));
 
         // Alt+Shift+1 to 9 open the first nine tabs (1.12.0). Read on every
         // key press, so turning them off in Settings applies at once.
@@ -412,6 +420,8 @@ async function finalizeInit(email: string): Promise<void> {
             installShortcuts({
                 isEnabled: () => getAppSettings()?.keyboardShortcuts !== false,
                 open: openTabAt,
+                explain: (message) => showNotice(message, 'info'),
+                tabCount: () => getAppSettings()?.tabs.length ?? 0,
             })
         );
 
@@ -664,6 +674,10 @@ async function init(): Promise<void> {
     // First, before anything is built: this page may already hold a copy of
     // this script, orphaned by the update that injected this one.
     claimPage(standDown);
+
+    // Before any component records a verdict: a definite break says so in
+    // Gmail itself, once (1.12.0, healthNotice.ts).
+    disposers.push(installHealthNotices());
 
     injectPageWorld();
 

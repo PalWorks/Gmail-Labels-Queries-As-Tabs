@@ -90,6 +90,8 @@ export type HealthReason =
     | 'no-items'
     | 'no-archive'
     | 'no-drag-signal'
+    | 'no-star'
+    | 'no-inbox'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -149,6 +151,14 @@ function sameVerdict(
     return !!entry && entry.status === status && entry.reason === reason;
 }
 
+type HealthNotifier = (component: IntegrationComponent, status: HealthStatus, reason?: HealthReason) => void;
+let notifier: HealthNotifier | null = null;
+
+/** Who to tell about each new verdict (1.12.0): the content script's in-Gmail notice. */
+export function setHealthNotifier(fn: HealthNotifier | null): void {
+    notifier = fn;
+}
+
 /**
  * Record the outcome of an attempt to augment Gmail's UI.
  *
@@ -167,6 +177,14 @@ export function recordIntegrationHealth(
     }
 
     if (!isExtensionContextAlive()) return;
+
+    // A new verdict: whoever shows breaks in Gmail itself hears of it
+    // (healthNotice.ts). Never allowed to stop the record being written.
+    try {
+        notifier?.(component, status, reason);
+    } catch {
+        /* the record matters more than the notice */
+    }
 
     const entry: ComponentHealth = { status, at: Date.now() };
     if (reason) entry.reason = reason;
@@ -285,6 +303,10 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail’s menu closed before the label could be chosen';
         case 'no-drag-signal':
             return 'Unavailable: Gmail’s drag was not recognised, so dropping an email on a tab does nothing';
+        case 'no-star':
+            return 'Unavailable: Gmail’s star on the dropped conversation could not be found or pressed';
+        case 'no-inbox':
+            return 'Unavailable: Gmail’s Move to menu did not offer the inbox';
         case 'no-items':
             return 'Unavailable: Gmail’s menu no longer names its labels where this expects them';
         case 'no-toolbar':

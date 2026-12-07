@@ -221,7 +221,7 @@ describe('drop notice', () => {
     }
     const tokens = toastTokens();
 
-    test.each(['--glt-toast-ok', '--glt-toast-info'])('%s holds white text at AA', (bg) => {
+    test.each(['--glt-toast-ok', '--glt-toast-info', '--glt-toast-error'])('%s holds white text at AA', (bg) => {
         expectContrast(`drop notice ${bg}`, tokens['--glt-toast-text'], tokens[bg], AA_NORMAL);
     });
 });

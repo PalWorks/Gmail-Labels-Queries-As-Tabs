@@ -6,6 +6,7 @@ export {};
  * Unit tests for the Import Modal and exportSettings.
  */
 
+import { noticeNow, shownNotice } from '../helpers/notice';
 import { showImportModal, exportSettings } from '../../src/modules/modals/importModal';
 
 // Mock chrome APIs
@@ -137,20 +138,16 @@ describe('showImportModal', () => {
         expect(document.querySelector('.gmail-tabs-modal')).toBeNull();
     });
 
-    it('should alert when import clicked with empty textarea', () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
-
+    it('says what to do when import is pressed with nothing to import', async () => {
         showImportModal();
 
         const importBtn = document.querySelector('#import-confirm-btn') as HTMLElement;
         importBtn.click();
 
-        expect(alertSpy).toHaveBeenCalledWith('Please select a file or paste configuration JSON.');
-        alertSpy.mockRestore();
+        expect(await shownNotice()).toEqual({ text: 'Choose a backup file, or paste its text, first.', kind: 'info' });
     });
 
     it('accepts a backup whose address differs from the account only in case', async () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         const confirmSpy = jest.spyOn(window, 'confirm').mockReturnValue(true);
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { saveSettings } = require('../../src/utils/storage');
@@ -164,14 +161,12 @@ describe('showImportModal', () => {
         (document.querySelector('#import-confirm-btn') as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 0));
 
-        expect(alertSpy).not.toHaveBeenCalledWith(expect.stringContaining('Import rejected'));
+        expect((await shownNotice())?.text ?? '').not.toMatch(/Not imported/);
         expect(saveSettings).toHaveBeenCalled();
-        alertSpy.mockRestore();
         confirmSpy.mockRestore();
     });
 
     it('refuses a file too large to be a backup before reading it', () => {
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
         showImportModal();
         const input = document.querySelector('#import-file') as HTMLInputElement;
         const big = new File(['x'.repeat(300 * 1024)], 'huge.json', { type: 'application/json' });
@@ -179,8 +174,7 @@ describe('showImportModal', () => {
 
         input.dispatchEvent(new Event('change'));
 
-        expect(alertSpy).toHaveBeenCalledWith('That file is too large to be a configuration backup.');
-        alertSpy.mockRestore();
+        expect(noticeNow()).toEqual({ text: 'That file is too large to be a backup.', kind: 'error' });
     });
 });
 
@@ -205,18 +199,18 @@ describe('exportSettings', () => {
         expect(triggerDownload).toHaveBeenCalled();
     });
 
-    it('should alert if no current user email', async () => {
+    it('says so in red if no current user email', async () => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const stateModule = require('../../src/modules/state');
         const originalEmail = stateModule.state.currentUserEmail;
         stateModule.state.currentUserEmail = null;
 
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
-
         await exportSettings();
 
-        expect(alertSpy).toHaveBeenCalledWith('Error: Could not detect user email.');
-        alertSpy.mockRestore();
+        expect(noticeNow()).toEqual({
+            text: 'Could not export: your Gmail address was not found yet. Try again in a moment.',
+            kind: 'error',
+        });
         stateModule.state.currentUserEmail = originalEmail;
     });
 });

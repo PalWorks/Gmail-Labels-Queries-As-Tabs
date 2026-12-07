@@ -65,6 +65,7 @@ jest.mock('../../src/modules/modals/index', () => ({
     getRenderCallback: () => mockRenderTabs,
 }));
 
+import { shownNotice } from '../helpers/notice';
 import { showPinModal } from '../../src/modules/modals/pinModal';
 
 describe('showPinModal', () => {
@@ -75,27 +76,26 @@ describe('showPinModal', () => {
         window.location.hash = '#label/Test';
     });
 
-    it('should show alert if hash is #inbox', () => {
+    it('says why on the Inbox, in a notice rather than a pop-up', async () => {
         window.location.hash = '#inbox';
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showPinModal();
 
-        expect(alertSpy).toHaveBeenCalledWith('Cannot pin the Inbox. Navigate to a label or search first.');
+        expect(await shownNotice()).toEqual({
+            text: 'The Inbox is already a tab. Open a label or search first, then save it.',
+            kind: 'info',
+        });
         expect(document.querySelector('.gmail-tabs-modal')).toBeNull();
-        alertSpy.mockRestore();
     });
 
-    it('should show alert if hash is empty', () => {
+    it('opens nothing when the hash is empty', () => {
         window.location.hash = '';
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showPinModal();
 
         // When hash is empty, jsdom may return '' or set it to '#'
         // The point is the modal should not be created
         expect(document.querySelector('.gmail-tabs-modal')).toBeNull();
-        alertSpy.mockRestore();
     });
 
     it('should append modal to document body', () => {
@@ -206,7 +206,7 @@ describe('showPinModal', () => {
 
         expect(document.querySelector('.gmail-tabs-modal')).not.toBeNull();
         expect(mockRecordSuccess).not.toHaveBeenCalled();
-        expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain('Settings are full');
+        expect(document.getElementById('glt-drop-toast')?.textContent).toContain('Settings are full');
         expect(saveBtn.disabled).toBe(false);
         expect(mockRenderTabs).not.toHaveBeenCalled();
     });

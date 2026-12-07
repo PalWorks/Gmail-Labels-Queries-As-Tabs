@@ -49,6 +49,9 @@ const OUR_PAGE_FURNITURE = [
     '.glt-ob-scrim',
     '.color-popover',
     '.glt-sender-chip',
+    // The one notice (notice.ts): an orphan's red notice would offer a button
+    // whose code can no longer reach the extension.
+    '#glt-drop-toast',
 ];
 
 /** Remove every element this extension has added to the page. */

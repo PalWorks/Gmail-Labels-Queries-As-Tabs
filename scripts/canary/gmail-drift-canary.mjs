@@ -27,6 +27,8 @@
  *
  *   D1  with a row ticked, Gmail's "Move to" and "Labels" buttons carry jslog
  *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
+ *   D3  the ticked row has its star button, and "Move to" lists the inbox once
+ *       by the sidebar's word for it (drops on Starred and Inbox, ADR-048)
  *   D2  a real mouse drag of a row shows at least one of Gmail's two drag signs
  *       (page cursor image or `grabbing`, drag box `body > div.lE`); one alone is weak
  *
@@ -324,7 +326,17 @@ const DROP_PROBE = async () => {
         );
         await wait(600);
     };
-    const r = { row: false, moveTo: null, labels: null, archive: null, moveItems: 0, labelItems: 0, ok: false };
+    const r = {
+        row: false,
+        moveTo: null,
+        labels: null,
+        archive: null,
+        moveItems: 0,
+        labelItems: 0,
+        star: false,
+        inboxItems: 0,
+        ok: false,
+    };
     const box = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')].find(visible);
     if (!box) return r;
     r.row = true;
@@ -342,10 +354,21 @@ const DROP_PROBE = async () => {
     r.moveTo = move?.via ?? null;
     r.labels = labels?.via ?? null;
     r.archive = find('46743', 'Archive')?.via ?? null;
+    // D3 (1.12.0): the row's star, pressed by a drop on Starred, and the inbox
+    // in "Move to", chosen by a drop on Inbox by the sidebar's word for it.
+    const row = box.closest('tr');
+    r.star = !!row?.querySelector('.T-KT[role="button"]');
+    const inboxLink = document.querySelector('.aim a[href$="#inbox"], [role="navigation"] a[href$="#inbox"]');
+    const inboxName = (inboxLink?.textContent ?? '').trim().toLowerCase() || 'inbox';
     if (move) {
         press(move.el);
         await wait(1200);
         r.moveItems = menu() ? [...menu().querySelectorAll('[role="menuitem"][title]')].length : 0;
+        r.inboxItems = menu()
+            ? [...menu().querySelectorAll('[role="menuitem"]:not([title])')].filter(
+                  (i) => visible(i) && (i.textContent ?? '').trim().toLowerCase() === inboxName
+              ).length
+            : 0;
         await close();
     }
     if (labels) {
@@ -993,6 +1016,7 @@ function record(result, verdict, failures, probe) {
                 : 'n/a',
             D1: probe?.drop ? probe.drop.ok : 'n/a',
             D2: probe?.dragSigns ? probe.dragSigns.ok : 'n/a',
+            D3: probe?.drop?.row ? Boolean(probe.drop.star && probe.drop.inboxItems === 1) : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -1427,6 +1451,14 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
             checks.push(['D1', false, why, 'weak']);
             degradations.push(`D1: ${why}`);
         } else checks.push(['D1', false, why]);
+    }
+    if (probe.drop?.row) {
+        // D3: weak. Without them only drops on Starred and Inbox stop, and they say so.
+        const d = probe.drop;
+        const ok = d.star && d.inboxItems === 1;
+        const why = `the ticked row has ${d.star ? 'a' : 'no'} star button, and "Move to" lists the inbox ${d.inboxItems} time(s)`;
+        checks.push(['D3', ok, why, 'weak']);
+        if (!ok) degradations.push(`D3: ${why}`);
     }
     if (probe.dragSigns?.row) {
         const g = probe.dragSigns;

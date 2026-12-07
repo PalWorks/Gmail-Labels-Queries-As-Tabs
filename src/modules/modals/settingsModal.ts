@@ -403,14 +403,16 @@ function createSettingsModal(): void {
 
             if (existingTab) {
                 input.classList.add('input-error');
-                errorMsg.textContent = `View URL / Label already exists with tab display name as "${existingTab.title}"`;
+                errorMsg.textContent = `Already a tab: "${existingTab.title}".`;
                 errorMsg.style.display = 'block';
                 return;
             }
 
             if (type === 'hash') {
                 if (!title) {
-                    alert('Please enter a Title for this tab.');
+                    // Said beside the field, not in a pop-up (1.12.0).
+                    errorMsg.textContent = 'Give this tab a title.';
+                    errorMsg.style.display = 'block';
                     titleInput.focus();
                     return;
                 }

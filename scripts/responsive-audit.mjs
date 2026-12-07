@@ -15,9 +15,9 @@
  *   npm run build
  *   NODE_PATH=$(npm root -g) node scripts/responsive-audit.mjs [--shots <dir>] [--only <surface>]
  *
- * Surfaces: the options page (each section), the welcome page, and the
- * in-Gmail surfaces (Configure tabs, starter tabs, the tour, the tab bar with
- * the sender icons chip), drawn on a blank page by scripts/responsive/harness.ts
+ * Surfaces: the options page (each section, and its red notice), the welcome
+ * page, and the in-Gmail surfaces (Configure tabs, starter tabs, the tour, the
+ * red notice, the tab bar with the sender icons chip), drawn on a blank page by scripts/responsive/harness.ts
  * with an in-memory stand-in for chrome.*. Nothing here signs in anywhere or
  * touches a real profile.
  *
@@ -192,7 +192,7 @@ function measure({ touch, touchMin, min }) {
     });
 
     // 6. Dialogs fit the window.
-    for (const box of all.filter((el) => el.matches('.modal-content, .glt-ob'))) {
+    for (const box of all.filter((el) => el.matches('.modal-content, .glt-ob, .glt-drop-toast'))) {
         const r = box.getBoundingClientRect();
         if (r.top < -1 || r.left < -1 || r.bottom > vh + 1 || r.right > vw + 1) {
             failures.push(
@@ -282,6 +282,31 @@ async function main() {
         },
         // Gmail's own toolbar is dense and desktop-only (Chrome runs no
         // extensions on phones), so the bar is held to 24px, not 40px.
+        { id: 'gmail-notice-red', url: harness('notice'), ready: 'html[data-ready="notice"]' },
+        {
+            // The same notice on the options page, styled by options.css.
+            id: 'options-notice-red',
+            url: ext('options.html#settings'),
+            ready: '#settings-tab-list li:not(.muted)',
+            then: async (page) => {
+                await page.evaluate(() => {
+                    const t = document.createElement('div');
+                    t.id = 'glt-drop-toast';
+                    t.className = 'glt-drop-toast glt-drop-toast-error glt-drop-toast-interactive glt-drop-toast-in';
+                    t.setAttribute('role', 'alert');
+                    const text = document.createElement('span');
+                    text.className = 'glt-drop-toast-text';
+                    text.textContent =
+                        'Settings are full: Chrome sync allows about 8 KB per account. Remove some tabs or rules.';
+                    const close = document.createElement('button');
+                    close.className = 'glt-drop-toast-close';
+                    close.setAttribute('aria-label', 'Close');
+                    close.textContent = '×';
+                    t.append(text, close);
+                    document.body.appendChild(t);
+                });
+            },
+        },
         { id: 'gmail-bar-with-chip', url: harness('bar'), ready: 'html[data-ready="bar"]', desktopOnly: true },
     ].filter((s) => !ONLY || s.id.startsWith(ONLY));
 

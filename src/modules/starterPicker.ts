@@ -235,7 +235,11 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
     skip.addEventListener('click', () => opts.onSkip());
     const add = el('button', 'glt-starter-add primary-btn btn-primary');
     add.type = 'button';
-    foot.append(skip, add);
+    // Why "Add" stays off when something is picked (1.12.0, ADR-049).
+    const allThere = el('p', 'glt-starter-allthere', 'Already on your bar.');
+    allThere.setAttribute('role', 'status');
+    allThere.hidden = true;
+    foot.append(skip, allThere, add);
     root.append(error, foot);
 
     let busy = false;
@@ -279,8 +283,10 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
         }
         updaters.forEach((u) => u());
         if (busy) return;
-        const n = countStarterAdditions(choice(), opts.currentTabs(), opts.email);
+        const picks = choice();
+        const n = countStarterAdditions(picks, opts.currentTabs(), opts.email);
         add.disabled = n === 0;
+        allThere.hidden = !(n === 0 && (picks.labels.length > 0 || picks.pack !== null || picks.tidy.length > 0));
         add.textContent = n === 0 ? 'Add tabs' : n === 1 ? 'Add 1 tab' : `Add ${n} tabs`;
     }
 

@@ -545,6 +545,29 @@ body.theme-unresolved .gmail-tabs-bar {
         transform 80ms ease;
 }
 
+/* A tab that cannot take a drop (a search, Sent), under a drag: refused
+   before the drop, not after it (1.12.0). Dashed, and the not-allowed cursor. */
+.gmail-tab.drop-refused {
+    outline: 2px dashed var(--remove-btn-hover);
+    outline-offset: 1px;
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* A label tab whose label a drop found missing in Gmail. */
+.gmail-tab.is-missing .tab-name {
+    text-decoration: line-through dotted;
+}
+
+.tab-missing-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--glt-toast-error);
+}
+
 .gmail-tab.dragging {
     opacity: 0.4;
     border: 1px dashed var(--gmail-tab-text);
@@ -1104,41 +1127,6 @@ body.theme-unresolved .gmail-tabs-bar {
     box-sizing: border-box;
 }
 
-/*
- * A settings write that failed for a reason other than a dead context
- * (reportSettingsWriteFailure). Pinned to the bottom of the page, above
- * Gmail and our own modals, and dismissed by its button.
- */
-.gmail-tabs-notice {
-    position: fixed;
-    left: 50%;
-    bottom: 24px;
-    transform: translateX(-50%);
-    z-index: 10002;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    max-width: min(560px, calc(100vw - 32px));
-    padding: 12px 16px;
-    border-radius: 8px;
-    background: var(--modal-bg);
-    color: var(--modal-text);
-    border: 1px solid var(--input-border);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-    font-size: 14px;
-    line-height: 1.4;
-}
-
-.gmail-tabs-notice-close {
-    flex: none;
-    background: none;
-    border: none;
-    color: var(--modal-close-btn);
-    cursor: pointer;
-    font-size: 16px;
-    padding: 4px;
-}
-
 .tab-color-trigger.is-none .tab-color-dot {
     background: transparent;
     border-style: dashed;
@@ -1359,6 +1347,7 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     --glt-toast-text: #fff;
     --glt-toast-ok: #137333;
     --glt-toast-info: #3c4043;
+    --glt-toast-error: #c5221f;
 }
 
 .glt-drop-toast {
@@ -1400,6 +1389,81 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
 
 .glt-drop-toast-mark {
     font-weight: 700;
+}
+
+/* Red: something failed or cannot be done (1.12.0, ADR-049). */
+.glt-drop-toast-error {
+    background: var(--glt-toast-error);
+}
+
+.glt-drop-toast-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    align-self: center;
+    overflow-wrap: anywhere;
+}
+
+/* A notice with a button takes clicks; one without never does. */
+.glt-drop-toast.glt-drop-toast-interactive {
+    pointer-events: auto;
+    align-items: center;
+    padding: 6px 6px 6px 16px;
+}
+
+.glt-drop-toast-action,
+.glt-drop-toast-close {
+    flex: none;
+    min-height: 40px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--glt-toast-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.glt-drop-toast-action {
+    padding: 0 10px;
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.glt-drop-toast-close {
+    min-width: 40px;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.glt-drop-toast-action:hover,
+.glt-drop-toast-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.glt-drop-toast-action:focus-visible,
+.glt-drop-toast-close:focus-visible {
+    outline: 2px solid var(--glt-toast-text);
+    outline-offset: -2px;
+}
+
+/* With an action: the words and the cross on the first line, the action under
+   them on the right, so a long message is never squeezed into a narrow column. */
+.glt-drop-toast-has-action {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
+.glt-drop-toast-has-action .glt-drop-toast-text {
+    order: 1;
+    flex: 1 1 calc(100% - 56px);
+}
+
+.glt-drop-toast-has-action .glt-drop-toast-close {
+    order: 2;
+}
+
+.glt-drop-toast-has-action .glt-drop-toast-action {
+    order: 3;
+    margin-left: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1672,6 +1736,14 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
 .glt-starter .glt-starter-add:disabled {
     opacity: 0.5;
     cursor: default;
+}
+.glt-starter-allthere {
+    margin: 0 0 0 auto;
+    font-size: 13px;
+    font-weight: 500;
+}
+.glt-starter-allthere[hidden] {
+    display: none;
 }
 @media (max-width: 480px) {
     .glt-starter-foot > * {

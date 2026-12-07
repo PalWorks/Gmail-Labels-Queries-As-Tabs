@@ -10,7 +10,9 @@ import { Tab, savePreferences } from '../utils/storage';
 import { isValidTabColor, tabColorClass } from '../utils/colors';
 import { TABS_BAR_ID, getAppSettings, setAppSettings, getUserEmail } from './state';
 import { createSenderIconsChip, senderIconsChipDue } from './senderIconsChip';
-import { showNotice } from './dropToast';
+import { labelForTab } from './dropToTab';
+import { isLabelMissing } from './missingLabels';
+import { showNotice } from './notice';
 import { updateUnreadCount } from './unread';
 import { createRatingNudge, ratingNudgeDue, recordTabClick } from './ratingNudge';
 import { isOnboardingOpen } from './onboarding/onboardingModal';
@@ -186,6 +188,17 @@ export function renderTabs(): void {
         const aria = shortcutsOn ? ariaShortcut(index) : null;
         nameSpan.title = label ? `${tab.title}, ${label}` : tab.title;
         if (aria) nameSpan.setAttribute('aria-keyshortcuts', aria);
+        // A label a drop found missing in Gmail (missingLabels.ts): a warning
+        // dot, and the tooltip says what to do.
+        const tabLabel = labelForTab(tabEl);
+        if (tabLabel && isLabelMissing(tabLabel)) {
+            tabEl.classList.add('is-missing');
+            nameSpan.title = `Gmail has no label called ${tabLabel}. Edit this tab.`;
+            const dot = document.createElement('span');
+            dot.className = 'tab-missing-dot';
+            dot.setAttribute('aria-hidden', 'true');
+            tabEl.appendChild(dot);
+        }
         // Make the tab name the keyboard-focusable activation target.
         nameSpan.setAttribute('role', 'button');
         nameSpan.setAttribute('tabindex', '0');
@@ -304,7 +317,7 @@ export function renderTabs(): void {
                         if (!account) throw new Error('No Gmail account found on this page.');
                         setAppSettings(await savePreferences(account, prefs));
                     },
-                    notify: (message, ok) => showNotice(message, ok),
+                    notify: (message, ok) => showNotice(message, ok ? 'ok' : 'info'),
                 })
             );
         } else if (ratingNudgeDue()) {

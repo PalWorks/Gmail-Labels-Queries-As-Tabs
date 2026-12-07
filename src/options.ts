@@ -80,6 +80,7 @@ import { START_TOUR_ACTION } from './modules/messages';
 import { isMacPlatform } from './modules/shortcuts';
 import { createStarterPicker } from './modules/starterPicker';
 import { addStarterTabs } from './modules/starterTabs';
+import { showNotice } from './modules/notice';
 
 // ---------------------------------------------------------------------------
 // Navigation & Routing
@@ -147,14 +148,14 @@ let knownAccountKey = '';
 
 /**
  * Say a settings write failed, in words that say what to do, and put the page
- * back on what storage actually holds. `alert` is this page's existing idiom
- * for a data operation that did not work. A full sync quota gets its own
+ * back on what storage actually holds, and says so in the red notice
+ * (notice.ts; a browser pop-up until 1.12.0). A full sync quota gets its own
  * sentence, because "try again" is the wrong advice there: it fails the same
  * way until something is removed.
  */
 function reportWriteFailure(context: string, error: unknown): void {
     console.error(`Options: ${context}`, error);
-    alert(describeWriteFailure(error));
+    showNotice(describeWriteFailure(error), 'error');
     // Renders its own failure; see reloadCurrentAccount's callers.
     void reloadCurrentAccount().catch((e) => console.error('Options: failed to sync settings', e));
 }
@@ -506,7 +507,7 @@ function renderSettingsTabList(tabs: Tab[]): void {
         // this page's existing idiom for a data operation that did not work.
         onError: (e) => {
             console.error('Options: tab list action failed', e);
-            alert(describeWriteFailure(e));
+            showNotice(describeWriteFailure(e), 'error');
         },
     });
 }
@@ -526,7 +527,7 @@ function setupPreferences(): void {
                 // Same handling as the sender icon controls: say so, and
                 // show what storage holds rather than a toggle that lies.
                 console.error('Options: could not save the unread count preference', e);
-                alert(describeWriteFailure(e));
+                showNotice(describeWriteFailure(e), 'error');
                 if (currentSettings) renderPreferences(currentSettings);
             }
         });
@@ -544,7 +545,7 @@ function setupPreferences(): void {
                 });
             } catch (e) {
                 console.error('Options: could not save the keyboard shortcuts preference', e);
-                alert(describeWriteFailure(e));
+                showNotice(describeWriteFailure(e), 'error');
                 if (currentSettings) renderPreferences(currentSettings);
             }
         });
@@ -558,7 +559,7 @@ function setupPreferences(): void {
                 currentSettings = await savePreferences(currentAccountId, { dropAction: value });
             } catch (e) {
                 console.error('Options: could not save the drop preference', e);
-                alert(describeWriteFailure(e));
+                showNotice(describeWriteFailure(e), 'error');
                 if (currentSettings) renderPreferences(currentSettings);
             }
         });
@@ -616,7 +617,7 @@ function setupSenderIconPreferences(): void {
             })
             .catch((e) => {
                 console.error('Options: could not save sender icon preference', e);
-                alert(describeWriteFailure(e));
+                showNotice(describeWriteFailure(e), 'error');
                 if (currentSettings) renderPreferences(currentSettings);
             });
     };
@@ -690,16 +691,13 @@ function setupDataControls(): void {
         const result = await triggerDownload(filename, json);
         if (!result.success) {
             // A refused or blocked download did nothing visible (1.10.0 audit).
-            alert('The backup could not be downloaded. Check that Chrome allows downloads, then try again.');
+            showNotice(
+                'The backup could not be downloaded. Check that Chrome allows downloads, then try again.',
+                'error'
+            );
             return;
         }
-        const btn = document.getElementById('settings-export-btn');
-        if (btn) {
-            btn.textContent = '\u2705 Exported!';
-            setTimeout(() => {
-                btn.textContent = 'Export settings';
-            }, 2000);
-        }
+        showNotice('Backup saved to your downloads', 'ok');
     });
 
     // Import
@@ -707,7 +705,7 @@ function setupDataControls(): void {
         // With no account yet there is nowhere to import into; the write used
         // to fail with "mutateSettings called without an account id" (1.10.0 audit).
         if (!currentAccountId) {
-            alert('Open Gmail first, so the extension knows which account to import into.');
+            showNotice('Open Gmail first, so the extension knows which account to import into.', 'info');
             return;
         }
         showImportDialog();
@@ -718,7 +716,7 @@ function setupDataControls(): void {
     document.getElementById('settings-tour-btn')?.addEventListener('click', () => {
         catchChromeError(chrome.runtime.sendMessage({ action: START_TOUR_ACTION }), (e) => {
             console.error('Options: could not start the tour', e);
-            alert('The tour could not be opened. Please try again.');
+            showNotice('The tour could not be opened. Please try again.', 'error');
         });
     });
 
@@ -731,7 +729,7 @@ function setupDataControls(): void {
         ) {
             catchChromeError(chrome.runtime.sendMessage({ action: 'UNINSTALL_SELF' }), (e) => {
                 console.error('Options: the uninstall request failed', e);
-                alert('The uninstall request could not be sent. Please remove the extension from chrome://extensions.');
+                showNotice('Could not uninstall from here. Remove it from chrome://extensions instead.', 'error');
             });
         }
     });
@@ -749,7 +747,7 @@ function showImportDialog(): void {
         // validateImportData checks the parsed size too, for the in-Gmail
         // import, which reads pasted text rather than a file.
         if (file.size > MAX_IMPORT_BYTES) {
-            alert(`Error importing: File too large: a settings backup is at most ${MAX_IMPORT_BYTES / 1024} KB.`);
+            showNotice(`Not imported: a backup is at most ${MAX_IMPORT_BYTES / 1024} KB.`, 'error');
             return;
         }
 
@@ -765,9 +763,7 @@ function showImportDialog(): void {
                     currentAccountId &&
                     !sameAccount(data.email, currentAccountId)
                 ) {
-                    alert(
-                        `This configuration belongs to "${data.email}" but you are signed in as "${currentAccountId}". Import rejected.`
-                    );
+                    showNotice(`Not imported: this backup is for ${data.email}, not ${currentAccountId}.`, 'error');
                     return;
                 }
 
@@ -795,16 +791,15 @@ function showImportDialog(): void {
                     renderSettingsTabList(currentSettings.tabs);
                     renderRulesList(currentSettings.tabs, currentSettings.rules);
 
-                    const btn = document.getElementById('settings-import-btn');
-                    if (btn) {
-                        btn.textContent = '\u2705 Imported!';
-                        setTimeout(() => {
-                            btn.textContent = 'Import settings';
-                        }, 2000);
-                    }
+                    showNotice('Backup imported', 'ok');
                 }
             } catch (err: any) {
-                alert(isQuotaError(err) ? describeWriteFailure(err) : 'Error importing: ' + err.message);
+                showNotice(
+                    isQuotaError(err)
+                        ? describeWriteFailure(err)
+                        : `Not imported: ${err?.message ?? 'the backup could not be read'}`,
+                    'error'
+                );
             }
         };
         reader.readAsText(file);
@@ -1214,7 +1209,7 @@ function setupAccountSwitcher(): void {
             if (select.value !== newAccountId) return;
             console.error('Options: could not load the selected account', e);
             select.value = currentAccountId ?? '';
-            alert("That account's settings could not be loaded. Please try again.");
+            showNotice("That account's settings could not be loaded. Please try again.", 'error');
             return;
         }
         // A switch made while this account's settings were loading has the

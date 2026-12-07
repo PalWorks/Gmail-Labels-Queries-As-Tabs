@@ -163,9 +163,7 @@ describe('showEditModal', () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
 
         expect(document.querySelector('.gmail-tabs-modal')).not.toBeNull();
-        expect(document.getElementById('gmail-tabs-write-failure')?.textContent).toContain(
-            'Could not save that change'
-        );
+        expect(document.getElementById('glt-drop-toast')?.textContent).toContain('Could not save that change');
         expect(saveBtn.disabled).toBe(false);
     });
 });

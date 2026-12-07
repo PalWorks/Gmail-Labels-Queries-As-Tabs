@@ -233,6 +233,27 @@ describe('CONTEXT_MAP covers the source tree', () => {
 });
 
 // ---------------------------------------------------------------------------
+// No browser pop-ups (1.12.0, ADR-049)
+// ---------------------------------------------------------------------------
+
+describe('nothing says anything through a browser pop-up', () => {
+    test('no alert() anywhere in src/: failures and answers use the one notice (notice.ts)', () => {
+        // A pop-up blocks the page, looks like nothing else here and, in Gmail,
+        // sits over the very thing it is about. confirm() is still allowed: it
+        // asks before something that cannot be undone, which is what it is for.
+        const offenders = [...walk(path.join(ROOT, 'src'), (n) => n.endsWith('.ts'))].flatMap((file) =>
+            fs
+                .readFileSync(file, 'utf8')
+                .split('\n')
+                .map((line, i) => ({ line, n: i + 1 }))
+                .filter(({ line }) => /(^|[^\w.'"-])(window\.)?alert\s*\(/.test(line) && !/^\s*(\*|\/\/)/.test(line))
+                .map(({ n }) => `${path.relative(ROOT, file)}:${n}`)
+        );
+        expect(offenders).toEqual([]);
+    });
+});
+
+// ---------------------------------------------------------------------------
 // Dead CSS
 // ---------------------------------------------------------------------------
 

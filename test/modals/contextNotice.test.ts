@@ -99,11 +99,13 @@ describe('reportSettingsWriteFailure', () => {
         expect(document.getElementById(WRITE_FAILURE_NOTICE_ID)!.textContent).toMatch(/across all your Gmail accounts/);
     });
 
-    test('any other failure says to retry, and the notice dismisses', () => {
+    test('any other failure says to retry, in red, and the cross dismisses it', async () => {
         reportSettingsWriteFailure(new Error('boom'));
         const notice = document.getElementById(WRITE_FAILURE_NOTICE_ID)!;
         expect(notice.textContent).toContain('Could not save that change. Try again, or reload the page.');
-        (notice.querySelector('button') as HTMLElement).click();
+        expect(notice.classList.contains('glt-drop-toast-error')).toBe(true);
+        (notice.querySelector('.glt-drop-toast-close') as HTMLElement).click();
+        await new Promise((r) => setTimeout(r, 450));
         expect(document.getElementById(WRITE_FAILURE_NOTICE_ID)).toBeNull();
     });
 

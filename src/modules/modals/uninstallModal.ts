@@ -12,6 +12,7 @@ import { getUserEmail } from '../state';
 import { isExtensionContextAlive, isContextInvalidatedError, catchChromeError } from '../extensionContext';
 import { renderContextInvalidatedNotice } from './contextNotice';
 import { makeDialog } from './dialogA11y';
+import { showNotice } from '../notice';
 
 export function showUninstallModal(): void {
     const modal = document.createElement('div');
@@ -126,10 +127,11 @@ export function showUninstallModal(): void {
             if (failure !== null) {
                 yesBtn.disabled = false;
                 if (noBtn) noBtn.disabled = false;
-                alert(
-                    'The backup could not be downloaded, so the extension has not been uninstalled. ' +
+                showNotice(
+                    'The backup could not be downloaded, so nothing was uninstalled. ' +
                         (failure ? `(${failure}) ` : '') +
-                        'Try again, or choose No to uninstall without a backup.'
+                        'Try again, or choose No to uninstall without a backup.',
+                    'error'
                 );
                 return;
             }

@@ -5,6 +5,7 @@
  * Unit tests for the Uninstall Modal.
  */
 
+import { noticeNow } from '../helpers/notice';
 import { showUninstallModal } from '../../src/modules/modals/uninstallModal';
 import { flush } from '../helpers/async';
 
@@ -154,16 +155,14 @@ describe('showUninstallModal', () => {
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         const { triggerDownload } = require('../../src/utils/importExport');
         triggerDownload.mockResolvedValueOnce({ success: false, error: 'Download blocked' });
-        const alertSpy = jest.spyOn(window, 'alert').mockImplementation(() => {});
 
         showUninstallModal();
         (document.querySelector('#uninstall-yes-btn') as HTMLElement).click();
         await flush();
 
         expect(mockSendMessage).not.toHaveBeenCalledWith({ action: 'UNINSTALL_SELF' });
-        expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining('has not been uninstalled'));
+        expect(noticeNow()).toEqual({ text: expect.stringContaining('nothing was uninstalled'), kind: 'error' });
         expect(document.querySelector('.gmail-tabs-modal')).not.toBeNull();
-        alertSpy.mockRestore();
     });
 
     // -----------------------------------------------------------------------

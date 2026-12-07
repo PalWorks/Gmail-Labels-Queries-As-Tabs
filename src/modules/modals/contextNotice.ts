@@ -21,6 +21,7 @@
 import { isContextInvalidatedError, isExtensionContextAlive } from '../extensionContext';
 import { describeWriteFailure } from '../../utils/storage';
 import { makeDialog } from './dialogA11y';
+import { NOTICE_ID, showNotice } from '../notice';
 
 /** Marks a modal whose contents have already been replaced by this notice. */
 export const RELOAD_BUTTON_ID = 'modal-reload-page';
@@ -70,8 +71,11 @@ export function renderContextInvalidatedNotice(content: Element, close: () => vo
 // Settings write failures
 // ---------------------------------------------------------------------------
 
-/** Id of the page-level notice, so a second failure replaces the first. */
-export const WRITE_FAILURE_NOTICE_ID = 'gmail-tabs-write-failure';
+/** Id of the notice a write failure shows: the one notice (notice.ts), so a second replaces the first. */
+export const WRITE_FAILURE_NOTICE_ID = NOTICE_ID;
+
+/** A write failure stays long enough to read what is full and what to remove. */
+export const WRITE_FAILURE_MS = 15000;
 
 function errorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
@@ -86,7 +90,7 @@ function errorMessage(error: unknown): string {
  * Tell the user that a settings write failed, in the Gmail page itself.
  *
  * A dead context gets the reload notice, in a modal of its own when nothing
- * else is showing it. Anything else gets a small dismissible notice: a quota
+ * else is showing it. Anything else gets the red notice (notice.ts), with its close cross: a quota
  * error says what is full and what to remove, because "try again" will fail
  * the same way every time; the rest say to retry.
  */
@@ -114,25 +118,7 @@ export function reportSettingsWriteFailure(error: unknown): void {
     // file kept a second copy that had drifted from it (1.10.0 audit).
     const text = describeWriteFailure(errorMessage(error));
 
-    document.getElementById(WRITE_FAILURE_NOTICE_ID)?.remove();
-    const notice = document.createElement('div');
-    notice.id = WRITE_FAILURE_NOTICE_ID;
-    notice.className = 'gmail-tabs-notice';
-    notice.setAttribute('role', 'alert');
-
-    const message = document.createElement('span');
-    message.className = 'gmail-tabs-notice-text';
-    message.textContent = text;
-
-    const dismiss = document.createElement('button');
-    dismiss.type = 'button';
-    dismiss.className = 'gmail-tabs-notice-close';
-    dismiss.setAttribute('aria-label', 'Dismiss');
-    dismiss.textContent = '✕';
-    dismiss.addEventListener('click', () => notice.remove());
-
-    notice.append(message, dismiss);
-    document.body.appendChild(notice);
+    showNotice(text, 'error', { ms: WRITE_FAILURE_MS });
 }
 
 /**

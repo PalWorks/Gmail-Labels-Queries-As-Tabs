@@ -21,12 +21,13 @@ import { getRenderCallback } from './index';
 import { makeDialog } from './dialogA11y';
 import { renderContextInvalidatedNotice } from './contextNotice';
 import { isContextInvalidatedError } from '../extensionContext';
+import { showNotice } from '../notice';
 
 export async function exportSettings(): Promise<void> {
     console.log('Gmail Tabs: Exporting settings...');
     if (!getUserEmail()) {
         console.error('Gmail Tabs: Export failed, no currentUserEmail');
-        alert('Error: Could not detect user email.');
+        showNotice('Could not export: your Gmail address was not found yet. Try again in a moment.', 'error');
         return;
     }
     const settings = await getSettings(getUserEmail()!);
@@ -40,11 +41,11 @@ export async function exportSettings(): Promise<void> {
             console.log('Gmail Tabs: Download initiated successfully', result.downloadId);
         } else {
             console.error('Gmail Tabs: Download failed', result.error);
-            alert('Failed to download file: ' + (result.error || 'Unknown error'));
+            showNotice(`Could not download the backup${result.error ? `: ${result.error}` : ''}.`, 'error');
         }
     } catch (err) {
         console.error('Gmail Tabs: Unexpected error during export', err);
-        alert('Unexpected error during export. Please try again.');
+        showNotice('Could not export. Please try again.', 'error');
     }
 }
 
@@ -115,7 +116,7 @@ export function showImportModal(): void {
     fileInput.addEventListener('change', (e) => {
         const file = (e.target as HTMLInputElement).files?.[0];
         if (file && file.size > MAX_IMPORT_BYTES) {
-            alert('That file is too large to be a configuration backup.');
+            showNotice('That file is too large to be a backup.', 'error');
             fileInput.value = '';
             return;
         }
@@ -135,7 +136,7 @@ export function showImportModal(): void {
     modal.querySelector('#import-confirm-btn')?.addEventListener('click', async () => {
         const jsonStr = textArea.value.trim();
         if (!jsonStr) {
-            alert('Please select a file or paste configuration JSON.');
+            showNotice('Choose a backup file, or paste its text, first.', 'info');
             return;
         }
 
@@ -144,8 +145,9 @@ export function showImportModal(): void {
             validateImportData(data);
 
             if (data.email && getUserEmail() && !sameAccount(String(data.email), getUserEmail()!)) {
-                alert(
-                    `Error: This configuration belongs to "${data.email}" but you are connected as "${getUserEmail()}". Import rejected.`
+                showNotice(
+                    `Not imported: this backup is for ${data.email}, and this Gmail is ${getUserEmail()}.`,
+                    'error'
                 );
                 return;
             }
@@ -163,7 +165,7 @@ export function showImportModal(): void {
                 setAppSettings(await getSettings(getUserEmail()!));
                 getRenderCallback()();
                 close();
-                alert('Configuration imported successfully!');
+                showNotice('Backup imported', 'ok');
             }
         } catch (e: any) {
             // An orphaned tab says so, as every other control here does,
@@ -172,7 +174,7 @@ export function showImportModal(): void {
                 renderContextInvalidatedNotice(modal.querySelector('.modal-content') ?? modal, close);
                 return;
             }
-            alert('Error importing: ' + e.message);
+            showNotice(`Not imported: ${e?.message ?? 'the backup could not be read'}`, 'error');
         }
     });
 }

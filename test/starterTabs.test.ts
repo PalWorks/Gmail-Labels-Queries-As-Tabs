@@ -236,6 +236,24 @@ describe('the chooser', () => {
         expect(picker.choice()).toEqual({ labels: [], pack: null, tidy: [] });
     });
 
+    test('a pick whose tabs are all on the bar already says so beside the greyed Add (1.12.0)', () => {
+        const focus = starterPacks('me@acme.com').find((p) => p.id === 'focus')!;
+        const onBar = focus.tabs.map((t, i) => ({ id: `t${i}`, ...t }));
+        const { add, root } = open({ currentTabs: () => onBar });
+        const note = root.querySelector<HTMLElement>('.glt-starter-allthere')!;
+        expect(note.hidden).toBe(true);
+        root.querySelector<HTMLButtonElement>('.glt-starter-pack')!.click();
+        expect(add.disabled).toBe(true);
+        expect(note.hidden).toBe(false);
+        expect(note.textContent).toBe('Already on your bar.');
+        expect(note.getAttribute('role')).toBe('status');
+    });
+
+    test('with nothing picked, the note stays hidden: there is nothing to explain', () => {
+        const { root } = open();
+        expect(root.querySelector<HTMLElement>('.glt-starter-allthere')!.hidden).toBe(true);
+    });
+
     test('no labels: the labels layer is not shown', () => {
         const { root } = open();
         expect(root.querySelector('.glt-starter-chip')).toBeNull();

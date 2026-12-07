@@ -7,8 +7,8 @@
  * it, and the audit bundles it into a temporary folder.
  *
  * Which surface is chosen by the page's hash: #modal (Configure tabs),
- * #starter (starter tabs), #tour (the first-run tour) or #bar (the tab bar
- * with the sender icons chip). `chrome.*` is a small in-memory stand-in, so
+ * #starter (starter tabs), #tour (the first-run tour), #notice (the red notice)
+ * or #bar (the tab bar with the sender icons chip). `chrome.*` is a small in-memory stand-in, so
  * nothing here touches a real profile or the network.
  */
 
@@ -104,6 +104,14 @@ async function main(): Promise<void> {
     } else if (surface === 'tour') {
         const { showOnboarding } = await import('../../src/modules/onboarding/onboardingModal');
         showOnboarding();
+    } else if (surface === 'notice') {
+        // The red notice at its fullest: long words, an action and the cross.
+        const { showNotice } = await import('../../src/modules/notice');
+        showNotice(
+            'Nothing changed: emails can’t be dropped on Professional Newsletters and Industry Updates. Drop on a label tab.',
+            'error',
+            { ms: 600000, action: { label: 'Copy diagnostics', run: () => {} } }
+        );
     } else if (surface === 'bar') {
         const tabs = await import('../../src/modules/tabs');
         const chip = await import('../../src/modules/senderIconsChip');

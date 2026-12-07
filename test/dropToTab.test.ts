@@ -25,11 +25,15 @@ jest.mock('../src/modules/ratingNudge', () => ({
 jest.mock('../src/modules/health', () => ({
     recordIntegrationHealth: (...args: unknown[]) => mockRecord(...args),
 }));
+import { isLabelMissing, resetMissingLabelsForTests } from '../src/modules/missingLabels';
 
 import * as fs from 'fs';
 import * as path from 'path';
 import {
     applyDrop,
+    applyDropTo,
+    dropTargetFor,
+    DROP_REFUSED_CLASS,
     DROPPING_CLASS,
     isApplied,
     installDropToTab,
@@ -76,6 +80,14 @@ function buildGmail(
         noTitles?: boolean;
         noArchive?: boolean;
         onOpen?: (menu: HTMLElement) => void;
+        /** "Move to" lists the inbox, as measured 2026-12-07: no title, plus a hidden twin. */
+        inboxItem?: string | false;
+        /** No "Move to"; the toolbar's own "Move to Inbox" instead (a search, Sent). */
+        inboxButton?: boolean;
+        /** Rows start starred. */
+        starred?: boolean;
+        /** Rows have no star. */
+        noStar?: boolean;
     } = {}
 ): Fixture {
     document.body.innerHTML = '';
@@ -106,6 +118,18 @@ function buildGmail(
         subject.textContent = `Conversation ${i}`;
         subject.setAttribute('data-legacy-thread-id', `thread-${i}`);
         td.append(box, subject);
+        if (!opts.noStar) {
+            // Gmail's star: aXw while not starred, gone when starred (measured 2026-12-07).
+            const star = document.createElement('span');
+            star.setAttribute('role', 'button');
+            star.className = opts.starred ? 'T-KT xj' : 'aXw T-KT';
+            star.addEventListener('click', () => {
+                const on = !star.classList.contains('aXw');
+                star.className = on ? 'aXw T-KT' : 'T-KT xj';
+                fx.menuClicks.push(`star:${i}:${on ? 'off' : 'on'}`);
+            });
+            td.appendChild(star);
+        }
         tr.appendChild(td);
         tr.getBoundingClientRect = () => visibleRect(200 + i * 30, 0, 1000, 28);
         tbody.appendChild(tr);
@@ -153,6 +177,19 @@ function buildGmail(
             });
             menu.appendChild(item);
         }
+        if (role === 'menuitem' && opts.inboxItem !== false) {
+            for (const shown of [true, false]) {
+                const item = document.createElement('div');
+                item.setAttribute('role', 'menuitem');
+                item.textContent = opts.inboxItem ?? 'Inbox';
+                item.getBoundingClientRect = () => (shown ? visibleRect(140) : visibleRect(0, 0, 0, 0));
+                item.addEventListener('click', () => {
+                    fx.menuClicks.push('menuitem:INBOX');
+                    menu.remove();
+                });
+                menu.appendChild(item);
+            }
+        }
         // Gmail closes the menu on a mousedown outside it, not on a scripted Escape.
         document.addEventListener('mousedown', function outside(e) {
             if (e.target === document.body && !opts.neverCloses) {
@@ -192,8 +229,29 @@ function buildGmail(
         });
         toolbar.appendChild(b);
     };
-    button('56752', 'Move to', 'menuitem');
+    if (opts.inboxButton) {
+        const b = document.createElement('div');
+        b.setAttribute('role', 'button');
+        b.setAttribute('aria-label', 'Move to Inbox');
+        b.getBoundingClientRect = () => (anyTicked() ? visibleRect(60) : visibleRect(0, 0, 0, 0));
+        b.addEventListener('click', () => {
+            fx.boxes.forEach((box, i) => {
+                if (box.getAttribute('aria-checked') === 'true') fx.menuClicks.push(`to-inbox:${i}`);
+            });
+        });
+        toolbar.appendChild(b);
+    } else {
+        button('56752', 'Move to', 'menuitem');
+    }
     button('56747', 'Labels', 'menuitemcheckbox');
+    // Gmail's own sidebar link to the inbox, read for the inbox's name.
+    const nav = document.createElement('div');
+    nav.className = 'aim';
+    const inboxLink = document.createElement('a');
+    inboxLink.href = '#inbox';
+    inboxLink.textContent = typeof opts.inboxItem === 'string' ? opts.inboxItem : 'Inbox';
+    nav.appendChild(inboxLink);
+    document.body.appendChild(nav);
     if (!opts.noArchive) {
         // Gmail's Archive button: takes the ticked conversations out of the inbox.
         const archive = document.createElement('div');
@@ -968,5 +1026,233 @@ describe('the 1.11.0 audit', () => {
         const css = fs.readFileSync(path.join(__dirname, '../src/ui/toolbar.css'), 'utf8');
         const rule = css.match(/html\.glt-dropping[^{]*\{([^}]*)\}/)!;
         expect(rule[1]).toMatch(/pointer-events:\s*none/);
+    });
+});
+
+describe('every tab answers a drop (1.12.0, ADR-048 and ADR-049)', () => {
+    let stop: (() => void) | undefined;
+    const realGetComputedStyle = window.getComputedStyle;
+
+    function addTab(value: string, type = 'label', name = value): HTMLElement {
+        let bar = document.querySelector('.gmail-tabs-bar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.className = 'gmail-tabs-bar';
+            document.body.appendChild(bar);
+        }
+        const tab = document.createElement('div');
+        tab.className = 'gmail-tab';
+        tab.dataset.type = type;
+        tab.dataset.value = value;
+        const label = document.createElement('span');
+        label.className = 'tab-name';
+        label.textContent = name;
+        tab.appendChild(label);
+        const left = bar.children.length * 120;
+        tab.getBoundingClientRect = () => visibleRect(50, left, 100, 30);
+        bar.appendChild(tab);
+        return tab;
+    }
+
+    function setDragging(on: boolean): void {
+        window.getComputedStyle = jest.fn((el: Element) => {
+            const real = realGetComputedStyle(el);
+            if (el === document.body) return { ...real, cursor: on ? 'grabbing' : 'auto' } as CSSStyleDeclaration;
+            return real;
+        });
+    }
+
+    const mouse = (type: string, x: number, y: number, target: EventTarget = window, buttons = 1): void => {
+        target.dispatchEvent(
+            new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0, buttons })
+        );
+    };
+
+    /** Drag row 0 onto the tab at x, and wait for the drop to finish. */
+    async function drop(fx: Fixture, x: number): Promise<void> {
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', x, 60);
+        mouse('mouseup', x, 60, window, 0);
+        await new Promise((r) => setTimeout(r, 900));
+    }
+
+    const notice = (): { text: string; kind: string } | null => {
+        const el = document.getElementById('glt-drop-toast');
+        if (!el) return null;
+        const kind = ['ok', 'info', 'error'].find((k) => el.classList.contains(`glt-drop-toast-${k}`)) ?? '';
+        return { text: el.querySelector('.glt-drop-toast-text')?.textContent ?? '', kind };
+    };
+
+    beforeEach(() => resetMissingLabelsForTests());
+    afterEach(() => {
+        stop?.();
+        stop = undefined;
+        window.getComputedStyle = realGetComputedStyle;
+    });
+
+    test.each([
+        ['label', 'Work', { kind: 'label', label: 'Work' }],
+        ['hash', '#inbox', { kind: 'inbox' }],
+        ['label', 'INBOX', { kind: 'inbox' }],
+        ['hash', '#starred', { kind: 'starred' }],
+        ['hash', '#search/meeting', { kind: 'refused', name: 'Meetings' }],
+        ['hash', '#sent', { kind: 'refused', name: 'Meetings' }],
+        ['hash', '#category/promotions', { kind: 'refused', name: 'Meetings' }],
+    ])('a %s tab %s takes the drop as %j', (type, value, want) => {
+        document.body.innerHTML = '';
+        expect(dropTargetFor(addTab(value, type, 'Meetings'))).toEqual(want);
+    });
+
+    test('a search tab is lit as refused under the drag, and the drop says why, in red', async () => {
+        const fx = buildGmail(['Work']);
+        const meetings = addTab('#search/filename%3Aics', 'hash', 'Meetings');
+        stop = installDropToTab();
+        setDragging(true);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        expect(meetings.classList.contains(DROP_REFUSED_CLASS)).toBe(true);
+        expect(meetings.classList.contains(DROP_TARGET_CLASS)).toBe(false);
+        mouse('mouseup', 50, 60, window, 0);
+        expect(meetings.classList.contains(DROP_REFUSED_CLASS)).toBe(false);
+        expect(notice()).toEqual({
+            text: "Nothing changed: emails can't be dropped on Meetings. Drop on a label tab.",
+            kind: 'error',
+        });
+        await new Promise((r) => setTimeout(r, 500));
+        expect(fx.menuClicks).toEqual([]);
+    });
+
+    test('a carry with no drag sign says so in red, as well as in health', () => {
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab();
+        setDragging(false);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        mouse('mouseup', 50, 60, window, 0);
+        expect(notice()?.kind).toBe('error');
+        expect(notice()?.text).toMatch(/Gmail didn't start a drag/);
+    });
+
+    test('Inbox, from a label view: "Move to", then the inbox item, never its hidden twin', async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail(['Work', 'Home']);
+        addTab('#inbox', 'hash', 'Inbox');
+        stop = installDropToTab();
+        setDragging(true);
+        await drop(fx, 50);
+        expect(fx.menuClicks).toEqual(['menuitem:INBOX']);
+        await new Promise((r) => setTimeout(r, 50));
+        expect(notice()?.kind).toBe('ok');
+        expect(notice()?.text).toBe('Moved to Inbox');
+    });
+
+    test("Inbox matches Gmail's own word for it, in Gmail's language", async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail(['Work'], { inboxItem: 'Boîte de réception' });
+        addTab('#inbox', 'hash', 'Inbox');
+        stop = installDropToTab();
+        setDragging(true);
+        await drop(fx, 50);
+        expect(fx.menuClicks).toEqual(['menuitem:INBOX']);
+    });
+
+    test('Inbox, from a search: the toolbar\'s own "Move to Inbox", and the tick put back', async () => {
+        window.location.hash = '#search/receipt';
+        const fx = buildGmail(['Work'], { inboxButton: true });
+        addTab('#inbox', 'hash', 'Inbox');
+        stop = installDropToTab();
+        setDragging(true);
+        await drop(fx, 50);
+        expect(fx.menuClicks).toEqual(['to-inbox:0']);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+    });
+
+    test.each(['#inbox', '#category/updates'])(
+        'Inbox, dropped from %s: already there, nothing pressed',
+        async (hash) => {
+            window.location.hash = hash;
+            const fx = buildGmail(['Work']);
+            addTab('#inbox', 'hash', 'Inbox');
+            stop = installDropToTab();
+            setDragging(true);
+            await drop(fx, 50);
+            expect(fx.menuClicks).toEqual([]);
+            expect(notice()).toEqual({ text: 'Already in Inbox', kind: 'ok' });
+        }
+    );
+
+    test('Inbox from a label view while drops only add labels: kept in place, and says why', async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail(['Work']);
+        addTab('#inbox', 'hash', 'Inbox');
+        stop = installDropToTab(() => 'label');
+        setDragging(true);
+        await drop(fx, 50);
+        expect(fx.menuClicks).toEqual([]);
+        expect(notice()?.kind).toBe('info');
+    });
+
+    test('Inbox with no inbox in "Move to" fails closed, in red, and records why', async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail(['Work'], { inboxItem: false });
+        const subject = subjectOf(fx, 0);
+        expect(await applyDropTo(subject, { kind: 'inbox' }, 'move')).toBe('failed');
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-inbox');
+    });
+
+    test("Starred: the row's own star is pressed, with no menu", async () => {
+        const fx = buildGmail(['Work']);
+        addTab('#starred', 'hash', 'Starred');
+        stop = installDropToTab();
+        setDragging(true);
+        await drop(fx, 50);
+        expect(fx.menuClicks).toEqual(['star:0:on']);
+        expect(notice()?.text).toBe('Starred');
+        expect(mockRecordSuccess).toHaveBeenCalledTimes(1);
+    });
+
+    test('Starred, already starred: says so and presses nothing', async () => {
+        const fx = buildGmail(['Work'], { starred: true });
+        expect(await applyDropTo(subjectOf(fx, 0), { kind: 'starred' }, 'move')).toBe('already-starred');
+        expect(fx.menuClicks).toEqual([]);
+    });
+
+    test('Starred, dragging a selection: every ticked row is starred', async () => {
+        const fx = buildGmail(['Work'], { rows: 3 });
+        fx.boxes[0].click();
+        fx.boxes[2].click();
+        expect(await applyDropTo(subjectOf(fx, 0, true, 1), { kind: 'starred' }, 'move')).toBe('starred');
+        expect(fx.menuClicks.sort()).toEqual(['star:0:on', 'star:2:on']);
+    });
+
+    test('Starred, an unticked row dragged while others are ticked: ambiguous, nothing starred', async () => {
+        const fx = buildGmail(['Work'], { rows: 2 });
+        fx.boxes[1].click();
+        expect(await applyDropTo(subjectOf(fx, 0, false, 1), { kind: 'starred' }, 'move')).toBe('ambiguous-selection');
+        expect(fx.menuClicks).toEqual([]);
+    });
+
+    test('Starred with no star on the row fails closed and records why', async () => {
+        const fx = buildGmail(['Work'], { noStar: true });
+        expect(await applyDropTo(subjectOf(fx, 0), { kind: 'starred' }, 'move')).toBe('failed');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-star');
+    });
+
+    test('a label the menu lacks marks its tab missing; a later drop that finds it clears the mark', async () => {
+        const fx = buildGmail(['Other']);
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('missing-label');
+        expect(isLabelMissing('work')).toBe(true);
+        const again = buildGmail(['Work']);
+        expect(isApplied(await applyDrop(subjectOf(again, 0), 'Work', 'label'))).toBe(true);
+        expect(isLabelMissing('Work')).toBe(false);
+    });
+
+    test('a refused drop is decided without touching Gmail', async () => {
+        const fx = buildGmail(['Work']);
+        expect(await applyDropTo(subjectOf(fx, 0), { kind: 'refused', name: 'Sent' }, 'move')).toBe('not-a-label');
+        expect(fx.menuClicks).toEqual([]);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
     });
 });

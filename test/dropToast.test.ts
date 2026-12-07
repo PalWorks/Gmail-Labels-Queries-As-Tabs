@@ -9,10 +9,12 @@ export {};
 
 import {
     DROP_TOAST_ID,
+    FAILURE_MS,
     hideDropToast,
     NOTICE_MS,
     showDropToast,
     SUCCESS_MS,
+    toastKind,
     toastText,
 } from '../src/modules/dropToast';
 import type { DropOutcome } from '../src/modules/dropToTab';
@@ -30,23 +32,46 @@ afterEach(() => {
 });
 
 describe('toastText', () => {
-    const all: DropOutcome[] = [
-        'labelled',
-        'moved',
-        'already',
+    const done: DropOutcome[] = ['labelled', 'moved', 'already', 'starred', 'already-starred'];
+    const notDone: DropOutcome[] = [
         'ambiguous-selection',
         'changed',
+        'kept-in-place',
+        'not-a-label',
+        'no-drag',
         'missing-label',
         'duplicate-label',
         'failed',
     ];
 
-    test.each(all)('%s has words', (outcome) => {
+    test.each([...done, ...notDone])('%s has words', (outcome) => {
         expect(toastText(outcome, 'Work').length).toBeGreaterThan(5);
     });
 
     test('every outcome where nothing changed says so first', () => {
-        for (const outcome of all.slice(3)) expect(toastText(outcome, 'Work')).toMatch(/^Nothing changed: /);
+        for (const outcome of notDone) expect(toastText(outcome, 'Work')).toMatch(/^Nothing changed: /);
+    });
+
+    test('green when done, grey when nothing changed for a reason, red when it failed (1.12.0)', () => {
+        for (const outcome of done) expect(toastKind(outcome)).toBe('ok');
+        for (const outcome of ['ambiguous-selection', 'changed', 'kept-in-place'] as DropOutcome[]) {
+            expect(toastKind(outcome)).toBe('info');
+        }
+        for (const outcome of [
+            'not-a-label',
+            'no-drag',
+            'missing-label',
+            'duplicate-label',
+            'failed',
+        ] as DropOutcome[]) {
+            expect(toastKind(outcome)).toBe('error');
+        }
+    });
+
+    test('a tab that takes no drops is named, so the user knows which', () => {
+        expect(toastText('not-a-label', 'Meetings')).toBe(
+            "Nothing changed: emails can't be dropped on Meetings. Drop on a label tab."
+        );
     });
 });
 
@@ -69,13 +94,26 @@ describe('showDropToast', () => {
     });
 
     test('nothing changed is grey, has no tick, and stays longer', () => {
-        showDropToast('failed', 'Clients');
+        showDropToast('changed', 'Clients');
         const el = toast()!;
         expect(el.className).toContain('glt-drop-toast-info');
         expect(el.querySelector('.glt-drop-toast-mark')).toBeNull();
         jest.advanceTimersByTime(SUCCESS_MS + 500);
         expect(toast()).not.toBeNull();
         jest.advanceTimersByTime(NOTICE_MS);
+        expect(toast()).toBeNull();
+    });
+
+    test('a failure is red, announced at once, has a close cross, and stays longest', () => {
+        showDropToast('failed', 'Clients');
+        const el = toast()!;
+        expect(el.className).toContain('glt-drop-toast-error');
+        expect(el.getAttribute('role')).toBe('alert');
+        expect(el.querySelector('.glt-drop-toast-text')!.textContent).toMatch(/^Nothing changed: /);
+        expect(el.querySelector('.glt-drop-toast-close')!.getAttribute('aria-label')).toBe('Close');
+        jest.advanceTimersByTime(NOTICE_MS + 500);
+        expect(toast()).not.toBeNull();
+        jest.advanceTimersByTime(FAILURE_MS);
         expect(toast()).toBeNull();
     });
 
