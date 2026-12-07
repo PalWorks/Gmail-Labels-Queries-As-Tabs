@@ -545,6 +545,20 @@ function setupPreferences(): void {
             }
         });
     }
+    const dropSelect = document.getElementById('pref-drop-action') as HTMLSelectElement | null;
+    if (dropSelect) {
+        dropSelect.addEventListener('change', async () => {
+            if (!currentAccountId) return;
+            const value = dropSelect.value === 'label' ? 'label' : 'move';
+            try {
+                currentSettings = await savePreferences(currentAccountId, { dropAction: value });
+            } catch (e) {
+                console.error('Options: could not save the drop preference', e);
+                alert(describeWriteFailure(e));
+                if (currentSettings) renderPreferences(currentSettings);
+            }
+        });
+    }
     setupSenderIconPreferences();
 }
 
@@ -623,6 +637,10 @@ function renderPreferences(settings: Settings): void {
     const shortcutsCheck = document.getElementById('pref-shortcuts') as HTMLInputElement | null;
     if (shortcutsCheck) {
         shortcutsCheck.checked = settings.keyboardShortcuts !== false;
+    }
+    const dropSelect = document.getElementById('pref-drop-action') as HTMLSelectElement | null;
+    if (dropSelect) {
+        dropSelect.value = settings.dropAction === 'label' ? 'label' : 'move';
     }
     const c = senderIconControls();
     if (c) {
@@ -1494,6 +1512,7 @@ function settingsFingerprint(settings: Settings): string {
         settings.rules,
         settings.showUnreadCount,
         settings.keyboardShortcuts !== false,
+        settings.dropAction === 'label' ? 'label' : 'move',
         settings.senderIcons,
         settings.senderIconsFavicons,
         settings.senderIconsDomain,

@@ -13,10 +13,11 @@
  *
  * The label is applied through Gmail's own menus, the only route there is
  * without an API or a new host (AGENTS.md constraint 1): tick the dragged
- * conversation, open "Move to" (from the inbox itself, which is what a
- * sidebar drop does there) or "Labels" (anywhere else, inbox categories
- * included), and choose the label. Gmail then
- * shows its own confirmation and its own Undo.
+ * conversation, open "Move to" or "Labels", and choose the label. Gmail then
+ * shows its own confirmation and its own Undo. Which menu depends on the view
+ * and on the user's "When I drop an email on a tab" setting (1.12.0, see
+ * `modeForView`): moving from an inbox category tab is "Labels" and then
+ * Gmail's own Archive button.
  *
  * While this runs, Gmail's menu is drawn invisible (the `glt-dropping` class
  * on <html>, see toolbar.css): the user dropped on a tab and should see the
@@ -43,7 +44,13 @@
  * reason is recorded in the integration health row (constraint 18).
  */
 
-import { LABELS_BUTTON_SELECTORS, MOVE_TO_BUTTON_SELECTORS, TOOLBAR_SELECTORS } from '../utils/selectors';
+import {
+    ARCHIVE_BUTTON_SELECTORS,
+    LABELS_BUTTON_SELECTORS,
+    MOVE_TO_BUTTON_SELECTORS,
+    TOOLBAR_SELECTORS,
+} from '../utils/selectors';
+import type { DropAction } from '../utils/storage';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 import { openGmailMenus } from '../utils/gmailMenus';
 import { recordIntegrationHealth } from './health';
@@ -74,7 +81,11 @@ const SYSTEM_LABELS = new Set([
 
 const ROW_SELECTOR = '[role="main"] tr[role="row"]';
 
-type Mode = 'move' | 'label';
+/**
+ * How a drop is applied: Gmail's "Move to"; Gmail's "Labels"; or "Labels"
+ * followed by Gmail's Archive button.
+ */
+export type Mode = 'move' | 'label' | 'label-archive';
 
 /** After two animation frames, this long again before Gmail's menu counts as settled. */
 const MENU_SETTLE_MS = 150;
@@ -133,6 +144,8 @@ const MAX_QUEUED = 5;
 /** Drops made while another was still being applied, run in order when it finishes. */
 let queued: { subject: DropSubject; label: string; mode: Mode }[] = [];
 let litTab: HTMLElement | null = null;
+/** The user's setting, read at each drop. */
+let dropAction: () => DropAction = () => 'move';
 
 /** The user label a tab stands for, or null for a search, a system view or anything else. */
 export function labelForTab(tab: HTMLElement): string | null {
@@ -373,7 +386,8 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         return 'changed';
     }
 
-    const button = findButton(mode === 'move' ? MOVE_TO_BUTTON_SELECTORS : LABELS_BUTTON_SELECTORS);
+    const viaMoveTo = mode === 'move';
+    const button = findButton(viaMoveTo ? MOVE_TO_BUTTON_SELECTORS : LABELS_BUTTON_SELECTORS);
     if (!button) {
         restore();
         recordIntegrationHealth('dropToTab', 'unavailable', 'no-menu');
@@ -396,7 +410,7 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         return 'failed';
     }
 
-    const role = mode === 'move' ? 'menuitem' : 'menuitemcheckbox';
+    const role = viaMoveTo ? 'menuitem' : 'menuitemcheckbox';
     const wanted = label.toLowerCase();
     const all = Array.from(menu.querySelectorAll<HTMLElement>(`[role="${role}"]`));
     // Gmail names each label item in `title`. A menu whose items carry none is
@@ -428,7 +442,7 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         return 'duplicate-label';
     }
     const item = items[0];
-    const already = mode === 'label' && isChecked(item);
+    const already = !viaMoveTo && isChecked(item);
     let closed: boolean;
     if (already) {
         // Already carries the label: nothing to change, so the menu is only closed.
@@ -448,6 +462,7 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
         recordIntegrationHealth('dropToTab', 'unavailable', 'menu-stuck');
         return 'failed';
     }
+    if (mode === 'label-archive') return archiveAfterLabel(subject, box, button.fallback, already, restore);
     if (mode === 'label') restore();
     recordIntegrationHealth(
         'dropToTab',
@@ -458,16 +473,60 @@ async function driveGmail(subject: DropSubject, label: string, mode: Mode): Prom
 }
 
 /**
- * "Move to" from the inbox itself, which is what a drop on Gmail's own sidebar
- * does there; "Labels" everywhere else. Including the inbox's category tabs
- * (Updates, Promotions and the rest): there Gmail's "Move to" takes the
- * conversation out of the category rather than out of the inbox, so it turned
- * up in Primary (measured 2026-12-03), which nobody dropping it on a tab
- * means. Adding the label is the predictable result. Decided by the owner on
- * 2026-12-03.
+ * The second half of a move from an inbox category tab: the label is on, now
+ * Gmail's own Archive button takes the conversation out of the inbox
+ * (measured 2026-12-07: the label stays, INBOX goes). If the conversation is
+ * no longer the ticked one in the same view, or there is no Archive button,
+ * the label stays, nothing is archived, and the notice says it was added.
  */
-export function modeForView(hash: string): Mode {
-    return /^#inbox(\/|$)/.test(hash) ? 'move' : 'label';
+function archiveAfterLabel(
+    subject: DropSubject,
+    box: Element,
+    labelsFallback: boolean,
+    already: boolean,
+    restore: () => void
+): DropOutcome {
+    const archive = stillSame(subject) && isChecked(box) ? findButton(ARCHIVE_BUTTON_SELECTORS) : null;
+    if (!archive) {
+        restore();
+        recordIntegrationHealth('dropToTab', 'degraded', 'no-archive');
+        return already ? 'already' : 'labelled';
+    }
+    press(archive.el);
+    const fallback = labelsFallback || archive.fallback;
+    recordIntegrationHealth('dropToTab', fallback ? 'degraded' : 'active', fallback ? 'fallback-button' : undefined);
+    return 'moved';
+}
+
+/**
+ * How a drop is applied, from the view it was dragged from and the user's
+ * setting (1.12.0; "move" is the default for everyone, owner 2026-12-07).
+ *
+ * Set to "label", a drop only adds the label, everywhere.
+ *
+ * Set to "move", it does what a drop on Gmail's own sidebar does:
+ * - the inbox itself: "Move to" (the label goes on, the inbox comes off);
+ * - an inbox category tab (Updates, Promotions and the rest): "Labels", then
+ *   Archive. Gmail's "Move to" there takes the conversation out of the
+ *   category rather than out of the inbox, so it turned up in Primary
+ *   (measured 2026-12-03);
+ * - a label view: "Move to", which takes off the label being viewed and puts
+ *   on the new one, and nothing else (measured 2026-12-07);
+ * - anywhere else (a search, Starred, Sent): "Labels". There is no place the
+ *   conversation is "in" to take it out of.
+ */
+export function modeForView(hash: string, action: DropAction = 'move'): Mode {
+    if (action === 'label') return 'label';
+    if (/^#inbox(\/|$)/.test(hash)) return 'move';
+    if (/^#category\//.test(hash)) return 'label-archive';
+    if (/^#label\//.test(hash)) return 'move';
+    return 'label';
+}
+
+/** The label a `#label/` view shows, or null for any other view. */
+export function labelOfView(hash: string): string | null {
+    if (!hash.startsWith('#label/')) return null;
+    return decodeGmailHashSegment(hash.slice('#label/'.length).split('/')[0] ?? '') || null;
 }
 
 function onMouseDown(e: MouseEvent): void {
@@ -542,7 +601,13 @@ function onMouseUp(e: MouseEvent): void {
     const tab = droppableTabAt(e.clientX, e.clientY);
     const label = tab ? labelForTab(tab) : null;
     if (!label) return;
-    const mode = modeForView(subject.hash);
+    // Dropped on the tab of the label it is already being viewed in: it is
+    // already there, and "Move to" would offer no such label.
+    if (labelOfView(subject.hash)?.toLowerCase() === label.toLowerCase()) {
+        showDropToast('already', label);
+        return;
+    }
+    const mode = modeForView(subject.hash, dropAction());
     // After Gmail has finished its own drop, which lands on nothing here and
     // puts its selection back as it was; acting sooner raced it. A drop made
     // while an earlier one is still being applied waits its turn.
@@ -555,8 +620,9 @@ function onMouseUp(e: MouseEvent): void {
 }
 
 /** Start listening; returns the teardown. */
-export function installDropToTab(): () => void {
+export function installDropToTab(getDropAction: () => DropAction = () => 'move'): () => void {
     queued = [];
+    dropAction = getDropAction;
     document.addEventListener('mousedown', onMouseDown, true);
     window.addEventListener('mousemove', onMouseMove, true);
     window.addEventListener('mouseup', onMouseUp, true);

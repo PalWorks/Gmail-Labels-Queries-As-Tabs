@@ -88,6 +88,7 @@ export type HealthReason =
     | 'menu-stuck'
     | 'menu-closed'
     | 'no-items'
+    | 'no-archive'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -254,6 +255,8 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
                 return 'Working: another extension keeps moving the tab bar, so it stays put for a while';
             case 'fallback-button':
                 return 'Working, on a fallback: Gmail’s buttons were found only by their English names';
+            case 'no-archive':
+                return 'Partly working: labels are added, but Gmail’s Archive button was not found, so mail stays in the inbox';
             default:
                 return 'Working, on a fallback';
         }

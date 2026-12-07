@@ -114,8 +114,9 @@ list, for the labels layer and the rule pairing).
 
 ## 3. A drop moves the email, or only adds the label: a setting
 
-Added 2026-12-07T04:11:05+00:00, from two emails by one user (2026-12-05 and 2026-12-07). Nothing
-here is built yet.
+Added 2026-12-07T04:11:05+00:00, from two emails by one user (2026-12-05 and 2026-12-07). Built
+2026-12-07T04:47:59+00:00 on branch `feat/1.12.0` (ADR-044); measured and tested live in the 9226
+browser from Promotions and from a nested label tab.
 
 **What users report.** After a drop, the email keeps every label it had, so an email dragged
 from one label tab to another and then a third carried all three; the user asked for a choice
@@ -175,6 +176,6 @@ Answered by the owner on 2026-12-07T04:26:30+00:00.
 | # | Question | Answer |
 |---|---|---|
 | 1 | Shortcuts on by default, with a Settings toggle? | Yes, as Alt+Shift+1 to 9 (plain Alt+digit clashes with Chrome on Linux) |
-| 2 | Starter tabs as three layers: your own labels, then one of three packs (Focus, Work, Life admin), then tidy-up tabs paired with cleanup rules? | Open: preview of the screen shown to the owner for review |
+| 2 | Starter tabs as three layers: your own labels, then one of three packs (Focus, Work, Life admin), then tidy-up tabs paired with cleanup rules? | Yes, approved from the preview on 2026-12-07T04:38:33+00:00 |
 | 3 | Starter step in the first-run tour, nothing pre-ticked? | Yes |
 | 4 | Drop setting default: "Move it there" for everyone, or only for new installs? | Move for everyone, announced in the release notes |

@@ -66,3 +66,8 @@ export const SENDER_SUBJECT_FALLBACK = '.xT';
  */
 export const MOVE_TO_BUTTON_SELECTORS = ['[role="button"][jslog^="56752;"]', '[role="button"][aria-label="Move to"]'];
 export const LABELS_BUTTON_SELECTORS = ['[role="button"][jslog^="56747;"]', '[role="button"][aria-label="Labels"]'];
+/**
+ * Gmail's "Archive" toolbar button, pressed after the label when a drop from an
+ * inbox category tab moves the conversation (1.12.0). Measured 2026-12-07: jslog 46743.
+ */
+export const ARCHIVE_BUTTON_SELECTORS = ['[role="button"][jslog^="46743;"]', '[role="button"][aria-label="Archive"]'];

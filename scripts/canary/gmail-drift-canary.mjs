@@ -296,7 +296,9 @@ const BAR_PLACEMENT = () => {
  * D1: what dropping on a tab relies on (ADR-037). With one inbox row ticked,
  * Gmail's "Move to" and "Labels" buttons carry their visual-element ids
  * (jslog 56752 and 56747) and open menus that list labels as `menuitem` and
- * `menuitemcheckbox` with the label name in `title`. Read-only: the menus are
+ * `menuitemcheckbox` with the label name in `title`. Archive (jslog 46743) must
+ * be there too: a drop from an inbox category tab presses it after the label
+ * (ADR-044); it is only looked for, never pressed. Read-only: the menus are
  * opened and closed, no label is chosen, and the row is unticked again.
  */
 const DROP_PROBE = async () => {
@@ -320,7 +322,7 @@ const DROP_PROBE = async () => {
         );
         await wait(600);
     };
-    const r = { row: false, moveTo: null, labels: null, moveItems: 0, labelItems: 0, ok: false };
+    const r = { row: false, moveTo: null, labels: null, archive: null, moveItems: 0, labelItems: 0, ok: false };
     const box = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')].find(visible);
     if (!box) return r;
     r.row = true;
@@ -337,6 +339,7 @@ const DROP_PROBE = async () => {
     const labels = find('56747', 'Labels');
     r.moveTo = move?.via ?? null;
     r.labels = labels?.via ?? null;
+    r.archive = find('46743', 'Archive')?.via ?? null;
     if (move) {
         press(move.el);
         await wait(1200);
@@ -350,7 +353,12 @@ const DROP_PROBE = async () => {
         await close();
     }
     if (!wasTicked && box.getAttribute('aria-checked') === 'true') press(box);
-    r.ok = r.moveTo === 'jslog' && r.labels === 'jslog' && r.moveItems > 0 && r.labelItems > 0;
+    r.ok =
+        r.moveTo === 'jslog' &&
+        r.labels === 'jslog' &&
+        r.archive === 'jslog' &&
+        r.moveItems > 0 &&
+        r.labelItems > 0;
     return r;
 };
 
@@ -1369,9 +1377,9 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     }
     if (probe.drop) {
         const d = probe.drop;
-        const why = `with a row ticked, "Move to" found by ${d.moveTo ?? 'nothing'} and "Labels" by ${d.labels ?? 'nothing'}; their menus list ${d.moveItems} and ${d.labelItems} labels by title`;
+        const why = `with a row ticked, "Move to" found by ${d.moveTo ?? 'nothing'}, "Labels" by ${d.labels ?? 'nothing'} and "Archive" by ${d.archive ?? 'nothing'}; their menus list ${d.moveItems} and ${d.labelItems} labels by title`;
         if (d.ok) checks.push(['D1', true, why]);
-        else if (d.moveTo && d.labels && d.moveItems > 0 && d.labelItems > 0) {
+        else if (d.moveTo && d.labels && d.archive && d.moveItems > 0 && d.labelItems > 0) {
             // Only the English names held: drop on a tab still works here, and
             // for nobody whose Gmail is in another language.
             checks.push(['D1', false, why, 'weak']);

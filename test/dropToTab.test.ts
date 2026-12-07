@@ -34,6 +34,7 @@ import {
     isApplied,
     installDropToTab,
     labelForTab,
+    labelOfView,
     modeForView,
     DROP_TARGET_CLASS,
 } from '../src/modules/dropToTab';
@@ -72,6 +73,7 @@ function buildGmail(
         ignoresToggle?: boolean;
         neverCloses?: boolean;
         noTitles?: boolean;
+        noArchive?: boolean;
         onOpen?: (menu: HTMLElement) => void;
     } = {}
 ): Fixture {
@@ -191,6 +193,20 @@ function buildGmail(
     };
     button('56752', 'Move to', 'menuitem');
     button('56747', 'Labels', 'menuitemcheckbox');
+    if (!opts.noArchive) {
+        // Gmail's Archive button: takes the ticked conversations out of the inbox.
+        const archive = document.createElement('div');
+        archive.setAttribute('role', 'button');
+        archive.setAttribute('aria-label', 'Archive');
+        if (opts.jslog !== false) archive.setAttribute('jslog', '46743; u014N:xr6bB');
+        archive.getBoundingClientRect = () => (anyTicked() ? visibleRect(60) : visibleRect(0, 0, 0, 0));
+        archive.addEventListener('click', () => {
+            fx.boxes.forEach((b, i) => {
+                if (b.getAttribute('aria-checked') === 'true') fx.menuClicks.push(`archive:${i}`);
+            });
+        });
+        toolbar.appendChild(archive);
+    }
     return fx;
 }
 
@@ -244,14 +260,36 @@ describe('modeForView', () => {
     test.each([
         ['#inbox', 'move'],
         ['#inbox/FMfcgzQbgClcJBgG', 'move'],
-        ['#category/updates', 'label'],
-        ['#category/promotions', 'label'],
+        ['#category/updates', 'label-archive'],
+        ['#category/promotions', 'label-archive'],
         ['#search/is%3Aunread', 'label'],
-        ['#label/Work', 'label'],
+        ['#label/Work', 'move'],
+        ['#label/Bills%2FFinance', 'move'],
         ['#starred', 'label'],
         ['#inboxes', 'label'],
-    ])('%s uses %s', (hash, mode) => {
+    ])('moving: %s uses %s', (hash, mode) => {
         expect(modeForView(hash)).toBe(mode);
+        expect(modeForView(hash, 'move')).toBe(mode);
+    });
+
+    test.each(['#inbox', '#category/promotions', '#label/Work', '#search/x', '#starred'])(
+        'only labelling: %s just adds the label',
+        (hash) => {
+            expect(modeForView(hash, 'label')).toBe('label');
+        }
+    );
+});
+
+describe('labelOfView', () => {
+    test.each([
+        ['#label/Work', 'Work'],
+        ['#label/Bills%2FFinance', 'Bills/Finance'],
+        ['#label/UAE%2FUAE+Company+Establishment', 'UAE/UAE Company Establishment'],
+        ['#label/Work/FMfcgzQbgClcJBgG', 'Work'],
+        ['#inbox', null],
+        ['#search/label%3AWork', null],
+    ])('%s is %s', (hash, label) => {
+        expect(labelOfView(hash)).toBe(label);
     });
 });
 
@@ -269,6 +307,39 @@ describe('applyDrop', () => {
         const fx = buildGmail(['Work']);
         isApplied(await applyDrop(subjectOf(fx, 1, false, 0), 'Work', 'move'));
         expect(fx.menuClicks).toEqual(['menuitem:Work']);
+    });
+
+    test("from an inbox category: labels, then archives with Gmail's own button", async () => {
+        const fx = buildGmail(['Work']);
+        const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label-archive');
+        expect(outcome).toBe('moved');
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(fx.menuClicks).toEqual(['menuitemcheckbox:Work', 'archive:0']);
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active', undefined);
+    });
+
+    test('from an inbox category with the label already on: still archived', async () => {
+        const fx = buildGmail(['Work']);
+        fx.labelsOnRow.get(fx.rows[0])!.push('Work');
+        const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label-archive');
+        expect(outcome).toBe('moved');
+        expect(fx.menuClicks).toEqual(['archive:0']);
+    });
+
+    test('no Archive button: the label stays, nothing is archived, and it is recorded', async () => {
+        const fx = buildGmail(['Work'], { noArchive: true });
+        const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label-archive');
+        expect(outcome).toBe('labelled');
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'degraded', 'no-archive');
+    });
+
+    test('Archive found only by its English name is recorded as degraded', async () => {
+        const fx = buildGmail(['Work'], { jslog: false });
+        const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label-archive');
+        expect(outcome).toBe('moved');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'degraded', 'fallback-button');
     });
 
     test('a selected conversation keeps its selection', async () => {
@@ -490,6 +561,51 @@ describe('the drag itself', () => {
         await new Promise((r) => setTimeout(r, 800));
         expect(fx.menuClicks).toEqual([]);
         expect(mockRecordSuccess).not.toHaveBeenCalled();
+    });
+
+    const dragRowToTab = async (fx: ReturnType<typeof buildGmail>): Promise<void> => {
+        setGmailCursor(true);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mousemove', 50, 60);
+        mouse('mouseup', 50, 60, window, 0);
+        await new Promise((r) => setTimeout(r, 800));
+    };
+
+    test('moving (the default) from the inbox uses "Move to"', async () => {
+        window.location.hash = '#inbox';
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab();
+        await dragRowToTab(fx);
+        expect(fx.menuClicks).toEqual(['menuitem:Work']);
+    });
+
+    test('set to only add the label, a drop from the inbox uses "Labels" and archives nothing', async () => {
+        window.location.hash = '#inbox';
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab(() => 'label');
+        await dragRowToTab(fx);
+        expect(fx.menuClicks).toEqual(['menuitemcheckbox:Work']);
+    });
+
+    test('moving from a category tab labels, then archives', async () => {
+        window.location.hash = '#category/promotions';
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab(() => 'move');
+        await dragRowToTab(fx);
+        expect(fx.menuClicks).toEqual(['menuitemcheckbox:Work', 'archive:0']);
+    });
+
+    test('a drop on the tab of the label being viewed changes nothing and says it is already there', async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail(['Work']);
+        addTab('work');
+        stop = installDropToTab();
+        await dragRowToTab(fx);
+        expect(fx.menuClicks).toEqual([]);
+        expect(document.querySelector('.glt-drop-toast.glt-drop-toast-ok')).not.toBeNull();
     });
 
     test('a drop on a search tab labels nothing', async () => {

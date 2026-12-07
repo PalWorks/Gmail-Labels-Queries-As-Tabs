@@ -176,6 +176,16 @@
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
+                    <div class="pref-row">
+                        <span class="pref-text">
+                            <label for="pref-drop-action">When you drop an email on a tab</label>
+                            <span class="muted" id="pref-drop-action-hint">Moving takes it out of the inbox, or off the label you dragged it from</span>
+                        </span>
+                        <select id="pref-drop-action" class="input-select" aria-describedby="pref-drop-action-hint">
+                            <option value="move">Move it there</option>
+                            <option value="label">Add the label, keep it where it is</option>
+                        </select>
+                    </div>
                 </div>
 
                 <!-- Sender icons (ADR-027) -->

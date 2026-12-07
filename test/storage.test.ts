@@ -104,6 +104,16 @@ describe('getSettings', () => {
         expect(settings.theme).toBe('light');
         expect(settings.showUnreadCount).toBe(true);
         expect(settings.keyboardShortcuts).toBe(true);
+        expect(settings.dropAction).toBe('move');
+    });
+
+    test('drop action: "move" for everyone unless stored as "label"', async () => {
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [] };
+        expect((await getSettings('user@gmail.com')).dropAction).toBe('move');
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], dropAction: 'archive' };
+        expect((await getSettings('user@gmail.com')).dropAction).toBe('move');
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], dropAction: 'label' };
+        expect((await getSettings('user@gmail.com')).dropAction).toBe('label');
     });
 
     test('keyboard shortcuts: on when missing or malformed, off only when stored false', async () => {

@@ -203,6 +203,7 @@ function buildOptionsDOM(): void {
             <label for="pref-unread">Show Unread Count</label>
             <kbd id="pref-shortcuts-alt">Alt</kbd>
             <input type="checkbox" id="pref-shortcuts">
+            <select id="pref-drop-action"><option value="move">Move</option><option value="label">Label</option></select>
 
             <span id="health-label-menu-name">Label menu item</span>
             <span class="health-pill" id="health-label-menu">-</span>
@@ -809,6 +810,18 @@ describe('preferences', () => {
         buildOptionsDOM();
         await loadOptionsPage();
         expect((document.getElementById('pref-shortcuts') as HTMLInputElement).checked).toBe(false);
+    });
+
+    test('drop setting shows "Move it there" by default and saves a change', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const select = document.getElementById('pref-drop-action') as HTMLSelectElement;
+        expect(select.value).toBe('move');
+
+        select.value = 'label';
+        select.dispatchEvent(new Event('change'));
+        await flush(30);
+        expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { dropAction: 'label' });
     });
 
     test('saves the keyboard shortcuts toggle', async () => {

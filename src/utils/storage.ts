@@ -52,6 +52,9 @@ export type Theme = 'system' | 'light' | 'dark';
 
 type SenderIconsMailbox = 'initial' | 'provider';
 
+/** What a drop on a label tab does (1.12.0): move the conversation there, or only add the label. */
+export type DropAction = 'move' | 'label';
+
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
     | 'theme'
@@ -60,7 +63,8 @@ export type PrefKey =
     | 'senderIconsFavicons'
     | 'senderIconsDomain'
     | 'senderIconsMailbox'
-    | 'keyboardShortcuts';
+    | 'keyboardShortcuts'
+    | 'dropAction';
 
 export type RuleAction = 'trash' | 'archive' | 'markRead' | 'moveToLabel';
 
@@ -113,6 +117,11 @@ export interface Settings {
      */
     keyboardShortcuts?: boolean;
     /**
+     * What a drop on a label tab does (1.12.0). "move" unless set to "label";
+     * optional for the same reason as `keyboardShortcuts`.
+     */
+    dropAction?: DropAction;
+    /**
      * Optimistic-concurrency token, bumped on every successful write. Absent in
      * anything written before v1.5, which reads as 0. Never set by callers:
      * `mutateSettings` owns it, and `applyOp` strips it from merge patches.
@@ -149,6 +158,7 @@ const DEFAULT_SETTINGS: Settings = {
     senderIconsDomain: true,
     senderIconsMailbox: 'initial',
     keyboardShortcuts: true,
+    dropAction: 'move',
     rev: 0,
 };
 
@@ -171,6 +181,13 @@ function sanitizeSenderIconPrefs(settings: Settings): void {
 function sanitizeShortcutPref(settings: Settings): void {
     if (typeof settings.keyboardShortcuts !== 'boolean')
         settings.keyboardShortcuts = DEFAULT_SETTINGS.keyboardShortcuts;
+}
+
+/** Anything but "label" reads as "move", the default for everyone from 1.12.0 (owner, 2026-12-07). */
+function sanitizeDropAction(settings: Settings): void {
+    if (settings.dropAction !== 'move' && settings.dropAction !== 'label') {
+        settings.dropAction = DEFAULT_SETTINGS.dropAction;
+    }
 }
 
 /**
@@ -282,6 +299,7 @@ export async function getSettings(accountId: string): Promise<Settings> {
                         .map(sanitizeTabColor);
                     sanitizeSenderIconPrefs(settings);
                     sanitizeShortcutPref(settings);
+                    sanitizeDropAction(settings);
                     resolve(settings);
                 } catch (e) {
                     reject(e);

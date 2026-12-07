@@ -1513,3 +1513,38 @@ there is none without an API or a new host (AGENTS.md constraint 1).
 and still has focus while it is driven; a key pressed in that half second goes to Gmail's menu
 search box. The toast colours are tokens in toolbar.css, held at 4.5:1 by contrast.test.ts.
 
+
+## ADR-044: A drop moves the conversation by default, with a setting to only add the label
+
+Decided 2026-12-07 by the owner, from two emails by one user (2026-12-05: an email dragged from
+label to label kept every old label; 2026-12-07: "the emails stay in the inbox"). Recorded
+2026-12-07T04:47:59+00:00. Plan: `.planning/PLAN-1.12-shortcuts-and-starter-tabs.md` section 3.
+
+**Context.** ADR-037 moved a conversation only when it was dropped from the inbox itself;
+from an inbox category tab, a label view or a search it only added the label. Measured live on
+2026-12-07 in the 9226 browser, with throwaway mail: Gmail's "Move to" used from a label view
+takes off the label being viewed and puts on the new one, and nothing else; in a category tab,
+"Labels" then Gmail's Archive button (`jslog` 46743) leaves the label on and takes INBOX off.
+
+**Decision.** A per-account preference, `dropAction`, `'move'` (default, for existing users
+too) or `'label'`, shown on the options page as "When you drop an email on a tab". `modeForView`
+in `src/modules/dropToTab.ts` maps view and setting to a mode:
+
+| View | Move it there | Add the label |
+|---|---|---|
+| The inbox (`#inbox`) | "Move to" | "Labels" |
+| An inbox category tab (`#category/…`) | "Labels", then Archive | "Labels" |
+| A label view (`#label/…`) | "Move to" | "Labels" |
+| A search, Starred, Sent and the rest | "Labels" | "Labels" |
+
+A drop on the tab of the label being viewed changes nothing and says "Already in". If Archive
+cannot be found after the label is on, the label stays, nothing is archived, the notice says
+"Added to", and the `dropToTab` health row reads degraded with reason `no-archive`.
+
+**Rejected.** Changing the default only for new installs: the owner chose one behaviour for
+everyone, announced in the release notes. Removing the old label by unticking it in the
+"Labels" menu: two menu passes where Gmail's own "Move to" does it in one.
+
+**Consequences.** People who relied on a drop only adding the label get a move until they
+change the setting. A drop from a category tab presses one more Gmail button, so it depends on
+one more measured id; the canary's D1 now also looks for `46743` beside 56752 and 56747.

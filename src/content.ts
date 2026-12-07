@@ -402,7 +402,7 @@ async function finalizeInit(email: string): Promise<void> {
         // Conversations dropped on a label tab get that label (ADR-037).
         // Listening is all it does until a drop, and a copy that stands down
         // takes the listeners with it.
-        disposers.push(installDropToTab());
+        disposers.push(installDropToTab(() => (getAppSettings()?.dropAction === 'label' ? 'label' : 'move')));
 
         // Alt+Shift+1 to 9 open the first nine tabs (1.12.0). Read on every
         // key press, so turning them off in Settings applies at once.

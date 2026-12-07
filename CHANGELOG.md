@@ -6,9 +6,16 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-07T04:45:00+00:00._
+_Updated 2026-12-07T04:47:59+00:00._
 
 ### Added
+
+- **A drop on a tab now moves the email there, wherever you drag it from** (ADR-044). From an
+  inbox tab such as Promotions or Updates it gets the label and leaves the inbox; from a label
+  tab it leaves that label for the new one, so it no longer collects every label it passed
+  through. A new setting, "When you drop an email on a tab", switches back to only adding the
+  label. Dropping an email on the tab you are already viewing says "Already in" and changes
+  nothing.
 
 - **Keyboard shortcuts: Alt+Shift+1 to Alt+Shift+9 open the first nine tabs** (Option+Shift on
   a Mac). Shift is part of it because plain Alt+digit is Chrome's own tab switching on Linux.
