@@ -55,7 +55,7 @@ Revisit C or D only when teams or several users ask for automation.
    { "title": "Clients", "label": "Clients" }, { "title": "Starred", "view": "starred" }] }`.
    No account address, no ids, no rules (rules stay a separate, deliberate step). Documented on
    the website (a "For AI assistants" section on the guide page) and in its llms.txt, which
-   `scripts/prerender.mjs` in the website repository writes.
+   the website repository's prerender script writes.
 2. **Add, not replace.** Today's import replaces every tab and asks for the right account. A tab
    set instead adds its tabs, skips any already on the bar, and keeps everything else: the
    starter tabs path (`addTabs` op) already does exactly this.
