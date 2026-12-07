@@ -714,6 +714,7 @@ competitors, notifications and the rating ask.
 ### v1.12.1: In progress on `fix/1.12.1-active-tab-refresh`
 
 - Clicking the tab already showing reloads Gmail's list instead of doing nothing (from a store review); the canary watches Gmail's Refresh button (R1)
+- Planned: a tab set an AI agent can write, added from Settings by pasting it, instead of a CLI (ADR-050, [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md))
 
 ### v1.12.0: Submitted to the Chrome Web Store on 2026-12-07
 

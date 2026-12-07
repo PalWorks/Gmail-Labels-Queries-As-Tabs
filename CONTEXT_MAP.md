@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-07T16:11:36+00:00 (v1.12.0)
+Last updated: 2026-12-07T17:23:18+00:00 (v1.12.0)
 
 ## Documentation index
 
@@ -128,6 +128,7 @@ Last updated: 2026-12-07T16:11:36+00:00 (v1.12.0)
 | Rendered-pixel contrast audit (manual) | [scripts/contrast-audit.mjs](scripts/contrast-audit.mjs) |
 | Every surface at twelve screen sizes, 360px to 3840px (manual, after any visual change, ADR-047) | [scripts/responsive-audit.mjs](scripts/responsive-audit.mjs), drawing Gmail's surfaces with [scripts/responsive/harness.ts](scripts/responsive/harness.ts) |
 | The plan for no silent dead ends (1.12.0) | [.planning/PLAN-1.12-no-silent-failures.md](.planning/PLAN-1.12-no-silent-failures.md) |
+| Should agents get a CLI? The analysis, and the tab-set plan chosen instead (ADR-050) | [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md) |
 | Store screenshots and tiles, from the real extension | [scripts/store-assets/build.mjs](scripts/store-assets/build.mjs) |
 | Product video recorder, and its title and end cards | [scripts/store-assets/record-video.mjs](scripts/store-assets/record-video.mjs), [scripts/store-assets/cards.html](scripts/store-assets/cards.html) |
 | YouTube uploader for the product video: Studio in a signed-in Chrome (Unlisted), or the API | [scripts/store-assets/studio-upload.mjs](scripts/store-assets/studio-upload.mjs), [scripts/store-assets/youtube-upload.mjs](scripts/store-assets/youtube-upload.mjs) |

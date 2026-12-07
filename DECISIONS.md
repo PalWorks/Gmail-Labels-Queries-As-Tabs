@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-07T16:11:36+00:00 (v1.12.0)
+Last updated: 2026-12-07T17:23:18+00:00 (v1.12.0)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1688,3 +1688,23 @@ shows a missing label exactly as an empty one, and its Atom feed answers the sam
 The layout audit renders the red notice at all twelve sizes, on Gmail and on the options page.
 Copy diagnostics writes to the clipboard from Gmail only when pressed; nothing leaves the
 browser.
+
+## ADR-050: No CLI for agents; a tab set an agent can write instead
+
+Decided 2026-12-07 by the owner (Table C3, "Option B"). Recorded 2026-12-07T17:23:18+00:00.
+Analysis and plan: `.planning/PLAN-1.12.1-agent-friendly-import.md`.
+
+**Context.** Would a command-line tool let AI agents such as Claude or Codex use the
+extension? Everything the extension knows lives inside Chrome, so a CLI needs Chrome's native
+messaging: a helper installed outside the store, a new `nativeMessaging` permission, access
+control against other local programs, and two more things to ship. Of the use cases, the one
+with real value (an agent setting up someone's tabs, or a team's) does not need any of that,
+and reading mail is better done by agents through Gmail itself.
+
+**Decision.** No CLI and no MCP server for now. Instead, a published tab-set format an agent
+can write, which Settings and Configure tabs add (never replace) after showing what they will
+add; optionally a website link that does the same. No new permission or host.
+
+**Consequences.** Agents can set up tabs today with nothing installed. The format becomes a
+public contract to keep stable (`gmailTabsSet: 1`). Revisit a CLI or MCP server only when teams
+or several users ask for automation.
