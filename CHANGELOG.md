@@ -50,7 +50,8 @@ _Updated 2026-12-07T13:22:35+00:00._
   that steps Auto, Light and Dark (it turns as it changes). Full settings opens from a wrench.
   "Add" sits beside the input, "Add starter tabs" is one row with a plus, the tab list scrolls
   on its own, and Export, Import and Uninstall share one row with icons and tooltips. Every
-  dialog now fits inside the window: the body scrolls and the header and footer stay put.
+  dialog now fits inside the window: the body scrolls and the header and footer stay put. The
+  tour's theme choice now lists Auto first, as everywhere else.
 
 - **Auto is the default theme** (ADR-046). With no theme chosen, the tab bar and pages follow
   Gmail's own theme. Anyone who already picked one keeps it.
