@@ -2,7 +2,7 @@
 /**
  * senderIconsChip.ts
  *
- * "Sender icons are on", with Keep and Turn off, at the end of the tab bar
+ * "Sender icons are on", with Got it, Turn off and a close cross, at the end of the tab bar
  * (1.12.0, owner's decision 2026-12-07, ADR-045). Sender icons became on by
  * default; this is where someone who would rather not have them says so in
  * one click, without hunting through Settings.
@@ -27,7 +27,7 @@ export const SENDER_CHIP_MAX_VISITS = 2;
 export interface SenderChipState {
     /** Page loads it has been shown on. */
     visits: number;
-    /** Answered: Keep or Turn off. */
+    /** Answered (Got it or Turn off) or closed with the cross. */
     done: boolean;
 }
 
@@ -147,27 +147,34 @@ export interface SenderChipActions {
     notify(message: string, ok: boolean): void;
 }
 
-async function answer(prefs: { senderIcons: boolean }, actions: SenderChipActions): Promise<void> {
+/**
+ * End the chip. With `prefs`, the answer is saved first (Got it, Turn off);
+ * without, the cross only puts the chip away and changes no setting.
+ * Only Turn off says anything: the other two change nothing on screen.
+ */
+async function answer(prefs: { senderIcons: boolean } | null, actions: SenderChipActions): Promise<void> {
     if (!isExtensionContextAlive()) {
         reportSettingsWriteFailure(new Error('Extension context invalidated.'));
         return;
     }
     const hadFocus = document.activeElement?.closest('.sender-chip') != null;
-    try {
-        await actions.save(prefs);
-    } catch (e) {
-        reportSettingsWriteFailure(e);
-        return;
+    if (prefs) {
+        try {
+            await actions.save(prefs);
+        } catch (e) {
+            reportSettingsWriteFailure(e);
+            return;
+        }
     }
     await update((s) => ({ ...s, done: true }));
-    actions.notify(prefs.senderIcons ? 'Sender icons kept on' : 'Sender icons off. Turn them on in Settings.', true);
+    if (prefs && !prefs.senderIcons) actions.notify('Sender icons off. Turn them on in Settings.', true);
     onChange?.();
     if (hadFocus && (!document.activeElement || document.activeElement === document.body)) {
         document.querySelector<HTMLElement>('#gmail-labels-as-tabs-bar .tab-name')?.focus();
     }
 }
 
-/** The chip, as it sits at the end of the bar. Two plain-text buttons. */
+/** The chip, as it sits at the end of the bar: two plain-text buttons and a close cross. */
 export function createSenderIconsChip(actions: SenderChipActions): HTMLElement {
     const box = document.createElement('div');
     box.className = 'sender-chip';
@@ -181,7 +188,7 @@ export function createSenderIconsChip(actions: SenderChipActions): HTMLElement {
     const keep = document.createElement('button');
     keep.type = 'button';
     keep.className = 'sender-chip-keep';
-    keep.textContent = 'Keep';
+    keep.textContent = 'Got it';
     keep.addEventListener('click', (e) => {
         e.stopPropagation();
         void answer({ senderIcons: true }, actions);
@@ -196,6 +203,17 @@ export function createSenderIconsChip(actions: SenderChipActions): HTMLElement {
         void answer({ senderIcons: false }, actions);
     });
 
-    box.append(text, keep, off);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'sender-chip-close';
+    close.textContent = '×';
+    close.title = 'Close';
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', (e) => {
+        e.stopPropagation();
+        void answer(null, actions);
+    });
+
+    box.append(text, keep, off, close);
     return box;
 }

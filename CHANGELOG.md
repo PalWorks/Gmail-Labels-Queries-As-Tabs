@@ -42,7 +42,7 @@ _Updated 2026-12-07T13:22:35+00:00._
 - **Sender icons are on for everyone** (ADR-045). New installs get sender icons with website
   icons. Existing users get them too, unless they had explored the setting and kept it off. On
   the first two Gmail visits a chip at the end of the tab bar says "Sender icons are on" with
-  Keep and Turn off; either answer ends it. The tour has a new slide, "See who each email is
+  Got it, Turn off and a close cross; any of them ends it. The tour has a new slide, "See who each email is
   from", where icons pop onto the miniature's rows, with an on/off switch when it runs in
   Gmail. Privacy, the store listing and the privacy policy say so, briefly.
 

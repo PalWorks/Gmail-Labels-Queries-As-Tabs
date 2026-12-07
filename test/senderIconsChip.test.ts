@@ -113,13 +113,14 @@ describe('the chip on the bar', () => {
     test('two buttons, each saying what it does', () => {
         const chip = createSenderIconsChip({ save: jest.fn(), notify: jest.fn() });
         expect(chip.textContent).toContain('Sender icons are on');
-        expect([...chip.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Keep', 'Turn off']);
+        expect([...chip.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Got it', 'Turn off', '×']);
+        expect(chip.querySelector('.sender-chip-close')!.getAttribute('aria-label')).toBe('Close');
     });
 
     test.each([
-        ['Keep', { senderIcons: true }, 'Sender icons kept on'],
+        ['Got it', { senderIcons: true }, null],
         ['Turn off', { senderIcons: false }, 'Sender icons off. Turn them on in Settings.'],
-    ])('"%s" saves the choice, ends the chip and says so', async (label, prefs, message) => {
+    ])('"%s" saves the choice and ends the chip', async (label, prefs, message) => {
         const redraw = jest.fn();
         await initSenderIconsChip(redraw);
         const save = jest.fn().mockResolvedValue(undefined);
@@ -130,7 +131,23 @@ describe('the chip on the bar', () => {
         await settle();
         expect(save).toHaveBeenCalledWith(prefs);
         expect(store[SENDER_CHIP_STORAGE_KEY]).toEqual(expect.objectContaining({ done: true }));
-        expect(notify).toHaveBeenCalledWith(message, true);
+        if (message) expect(notify).toHaveBeenCalledWith(message, true);
+        else expect(notify).not.toHaveBeenCalled();
+        expect(redraw).toHaveBeenCalled();
+    });
+
+    test('the cross puts the chip away for good and changes no setting', async () => {
+        const redraw = jest.fn();
+        await initSenderIconsChip(redraw);
+        const save = jest.fn();
+        const notify = jest.fn();
+        const chip = createSenderIconsChip({ save, notify });
+        document.body.appendChild(chip);
+        chip.querySelector<HTMLButtonElement>('.sender-chip-close')!.click();
+        await settle();
+        expect(save).not.toHaveBeenCalled();
+        expect(notify).not.toHaveBeenCalled();
+        expect(store[SENDER_CHIP_STORAGE_KEY]).toEqual(expect.objectContaining({ done: true }));
         expect(redraw).toHaveBeenCalled();
     });
 

@@ -1568,8 +1568,8 @@ in `applyOp`, and from then the stored values are final. Someone who turned icon
 website icons off keeps website icons off.
 
 To make "off" one click away, a chip at the end of the tab bar says "Sender icons are on" with
-Keep and Turn off (`src/modules/senderIconsChip.ts`), on the first two Gmail page loads after
-the change and only while no choice has been made; either button ends it. The tour gains a
+Got it, Turn off and a close cross (`src/modules/senderIconsChip.ts`), on the first two Gmail page loads after
+the change and only while no choice has been made; any of them ends it; the cross changes no setting. The tour gains a
 sender icons slide, with a switch when it runs over Gmail.
 
 **Rejected.** Letters on, website icons still opt-in (the earlier recommendation): plainer

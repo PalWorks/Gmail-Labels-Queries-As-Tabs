@@ -70,7 +70,7 @@ Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
 | Tab bar rendering, dropdowns, keyboard/aria | [src/modules/tabs.ts](src/modules/tabs.ts) |
 | Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides | [src/modules/unread.ts](src/modules/unread.ts) |
 | The rating ask at the end of the tab bar, after a week and 30 tab clicks, and once at the third successful moment (ADR-042) | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
-| "Sender icons are on" with Keep and Turn off at the end of the tab bar, on the first two Gmail visits (ADR-045) | [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
+| "Sender icons are on" with Got it, Turn off and a close cross at the end of the tab bar, on the first two Gmail visits (ADR-045) | [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
 | Decoding a Gmail hash segment (`+` before escapes, never throws), and opening an advanced search link as the search it ran (ADR-035) | [src/utils/gmailHash.ts](src/utils/gmailHash.ts) |
 | Which `[role="menu"]` elements are open menus, leaving out Gmail's Quick settings panel (which calls itself a menu but holds no menu item) | [src/utils/gmailMenus.ts](src/utils/gmailMenus.ts) |
 | The uninstall page's reply address: checking it is an address and putting it after `#` (ADR-039) | [src/utils/uninstallUrl.ts](src/utils/uninstallUrl.ts) |
