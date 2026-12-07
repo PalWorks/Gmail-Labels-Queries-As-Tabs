@@ -8,7 +8,7 @@
  * shows there.
  */
 
-import { Tab, getSettings } from '../../utils/storage';
+import { Tab } from '../../utils/storage';
 import { LABEL_LINK_SELECTOR } from '../../utils/selectors';
 import { decodeGmailHashSegment } from '../../utils/gmailHash';
 import { getAppSettings, getUserEmail, setAppSettings } from '../state';
@@ -18,6 +18,7 @@ import { makeDialog } from './dialogA11y';
 import { SidebarLabel, addStarterTabs, isOnBar, sortLabels } from '../starterTabs';
 import { createStarterPicker } from '../starterPicker';
 import { recordSuccess } from '../ratingNudge';
+import { showNotice } from '../notice';
 
 export const STARTER_MODAL_ID = 'gmail-labels-starter-tabs';
 
@@ -74,7 +75,11 @@ export function showStarterModal(): void {
     const body = document.createElement('div');
     body.className = 'modal-body';
 
+    // Escape reaches both the page listener and the dialog's own: close once.
+    let closed = false;
     const close = (): void => {
+        if (closed) return;
+        closed = true;
         document.removeEventListener('keydown', onKeyDown);
         releaseDialog();
         modal.remove();
@@ -93,11 +98,20 @@ export function showStarterModal(): void {
         currentTabs: () => getAppSettings()?.tabs ?? [],
         onSkip: close,
         onAdd: async (choice) => {
-            const { added } = await addStarterTabs(email, choice, getAppSettings()?.tabs ?? []);
+            // A failed write rejects here, and the picker shows it with the choice kept.
+            const { added, settings: saved } = await addStarterTabs(email, choice, getAppSettings()?.tabs ?? []);
             close();
-            setAppSettings(await getSettings(email));
+            // The write returns what it stored, so the bar redraws without a second read
+            // that could fail after the tabs were already added.
+            setAppSettings(saved);
             getRenderCallback()();
-            if (added > 0) void recordSuccess();
+            if (added > 0) {
+                showNotice(added === 1 ? 'Added 1 tab' : `Added ${added} tabs`, 'ok');
+                void recordSuccess();
+            } else {
+                // Another Gmail tab added the same ones a moment before.
+                showNotice('Already on your bar.', 'info');
+            }
         },
     });
     body.appendChild(picker.element);

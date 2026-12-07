@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## The problem it solves
 
@@ -24,7 +24,8 @@ away, and it can automate routine cleanup of those labels.
   browser profile keeps its own tab set, rules, and unread preference. Settings are keyed
   as `account_<email>` in `chrome.storage.sync`.
 - **Global theme.** A single browser-wide appearance preference (`system`, `light`, or
-  `dark`) shared by every account in the profile. Default is `light`. Stored in
+  `dark`) shared by every account in the profile. Default is `system`, shown as "Auto" (from
+  1.12.0, ADR-046; `light` before). Stored in
   `chrome.storage.local` under `globalTheme`. It is intentionally not device-synced.
 - **Resolved theme.** What `system` actually means right now: `light` or `dark`, read from
   **Gmail's own rendered background**, because Gmail's theme is an account setting and a
@@ -37,20 +38,33 @@ away, and it can automate routine cleanup of those labels.
   extension computes: for the inbox with categories on, that is Primary only.
 - **Tab colour.** An optional palette token on a tab, one of twelve. Decorative only, never
   the sole way to tell tabs apart.
+- **Sender icons chip.** "Sender icons are on" with Got it, Turn off and a close cross at the
+  end of the bar, on the first two Gmail visits after sender icons became on by default
+  (ADR-045).
+- **Starter tabs.** Ready-made tabs offered in one chooser: the user's busiest labels, one
+  pack (Focus, Work, Life admin, Catch up) and tidy-up tabs. Each becomes an ordinary tab.
 - **Rating ask.** One line at the end of the tab bar, after a week and 30 tab clicks on a
   device, asking for a rating on the Chrome Web Store. "Not now" waits 30 days, at most three
   times; "Rate it" and "Don't ask again" end it. See ADR-032. Separately, once: at the third
   **successful moment** (a drop that labelled or moved mail, or a tab added from inside Gmail),
   outside those three showings (ADR-042).
-- **Drop notice.** The short notice at the bottom right after a drop on a tab: green "Added
-  to", "Moved to" or "Already in", or grey with the reason nothing changed. Gmail's own
-  confirmation, with its Undo, appears as well (ADR-043).
-- **Drop on a tab.** Dragging conversations from Gmail's list onto a label tab gives them
-  that label, through Gmail's own "Move to" menu from the inbox itself and its "Labels" menu
-  everywhere else. Only tabs for user labels take a drop. See ADR-037.
+- **Notice.** The one short message every surface shows, bottom right: green when done, grey
+  when nothing changed for a reason that is not a fault, red when something failed or cannot
+  be done (with a close cross, and sometimes one action). It replaced every browser pop-up.
+  See ADR-049.
+- **Drop notice.** The notice after a drop on a tab: green "Added to", "Moved to", "Starred"
+  or "Already in", grey or red with the reason nothing changed. Gmail's own confirmation, with
+  its Undo, appears as well (ADR-043).
+- **Drop on a tab.** Dragging conversations from Gmail's list onto a tab. A label tab moves
+  them there (or only adds the label, by the drop setting); the Inbox tab puts them back in the
+  inbox; the Starred tab stars them. Any other tab is a **refused tab**: it looks "not allowed"
+  under the drag and the drop says why. See ADR-037, ADR-044 and ADR-048.
+- **Missing label.** A label tab whose label a drop found absent from Gmail's own menu
+  (renamed or deleted). Marked with a warning dot until the page reloads (ADR-049).
 - **Integration health.** One verdict per Gmail-facing part (tab bar, label menu item, drop
   on a tab, sender icons), stored on the device and shown on the options page, so a user on
-  a Gmail build the canary never sees can tell us what broke. See ADR-023 and ADR-038.
+  a Gmail build the canary never sees can tell us what broke. A definite break is also told
+  once in Gmail itself, with Copy diagnostics. See ADR-023, ADR-038 and ADR-049.
 - **Rule.** A per-tab automation instruction that becomes Google Apps Script. It targets
   a tab's label (or one of Gmail's inbox categories) and applies an action to messages older
   than a threshold. A move with no target label, or onto the tab's own label, does not run,

@@ -471,12 +471,23 @@ function createSettingsModal(): void {
         e.stopPropagation();
         e.preventDefault();
         themeTouched = true;
-        const theme = nextTheme((themeBtn.dataset.theme as ThemeMode) || 'system');
+        const before = (themeBtn.dataset.theme as ThemeMode) || 'system';
+        const theme = nextTheme(before);
         updateThemeUI(theme);
         themeBtn.classList.remove('is-turning');
         void themeBtn.offsetWidth; // restart the turn
         themeBtn.classList.add('is-turning');
-        guardedAction(setGlobalTheme(theme).then(() => applyTheme(theme)));
+        guardedAction(
+            setGlobalTheme(theme).then(
+                () => applyTheme(theme),
+                (e: unknown) => {
+                    // Not saved: the button goes back to what is in force, so the
+                    // next press steps on from the truth.
+                    if (themeBtn.dataset.theme === theme) updateThemeUI(before);
+                    throw e;
+                }
+            )
+        );
     });
 
     // Unread Count Toggle

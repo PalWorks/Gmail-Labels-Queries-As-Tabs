@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## 1. High-Level Overview
 
@@ -57,8 +57,12 @@ Gmail-Labels-As-Tabs/
 │   │   ├── extensionContext.ts # ★ Is this content script still attached to the extension?
 │   │   ├── messages.ts        # Message names, in a leaf so they drag no code
 │   │   ├── labelMenu.ts       # "Show as Tabs" in Gmail's own label menu
-│   │   ├── dropToTab.ts       # Conversations dropped on a label tab get the label (ADR-037)
-│   │   ├── dropToast.ts       # The notice after a drop: green, or why nothing changed (ADR-043)
+│   │   ├── dropToTab.ts       # Conversations dropped on a tab: label, Inbox, Starred or refused (ADR-037, ADR-048)
+│   │   ├── dropToast.ts       # What a drop says: green done, grey or red why not (ADR-043)
+│   │   ├── notice.ts          # The one notice every surface uses; no browser pop-ups (ADR-049)
+│   │   ├── healthNotice.ts    # A definite break told once in Gmail, with Copy diagnostics (ADR-049)
+│   │   ├── missingLabels.ts   # Label tabs a drop found missing, marked until reload (ADR-049)
+│   │   ├── senderIconsChip.ts # "Sender icons are on" on the bar, first two visits (ADR-045)
 │   │   ├── shortcuts.ts       # Alt+Shift+1 to 9 open the first nine tabs (1.12.0)
 │   │   ├── starterTabs.ts     # Starter tabs: packs, tidy-up tabs, what a choice adds (1.12.0)
 │   │   ├── starterPicker.ts   # The starter tabs chooser, shared by Gmail and the options page (1.12.0)
@@ -326,7 +330,9 @@ promise-form `sendMessage` never settles, which is how a stale worker can hang a
 ```
 content.ts ──imports──▶ storage.ts
 content.ts ──imports──▶ modules/labelMenu.ts ──imports──▶ modules/health.ts
-content.ts ──imports──▶ modules/dropToTab.ts ──imports──▶ modules/health.ts, modules/dropToast.ts, utils/selectors.ts, utils/gmailHash.ts
+content.ts ──imports──▶ modules/dropToTab.ts ──imports──▶ modules/health.ts, modules/dropToast.ts, modules/missingLabels.ts, utils/selectors.ts, utils/gmailHash.ts
+content.ts ──imports──▶ modules/healthNotice.ts ──imports──▶ modules/health.ts, modules/notice.ts
+modules/dropToast.ts, modals/contextNotice.ts, options.ts ──import──▶ modules/notice.ts
 content.ts ──imports──▶ modules/senderIcons.ts ──imports──▶ modules/health.ts, utils/domain.ts, utils/selectors.ts
 xhrInterceptor.ts ──(standalone, no imports)──
 welcome.ts ──(standalone, uses chrome.* APIs)──
@@ -360,12 +366,13 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 52 suites, 1330 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 58 suites, 1540 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |
 | Palette guard | [test/contrast.test.ts](test/contrast.test.ts) | Reads the CSS tokens and fails if any text color drops below WCAG AA, if a retired low-contrast value returns, if helper text fades with opacity, or if any colour literal appears in a `.ts` or `.html` file |
-| Repo consistency | [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | Documentation claims, path references, CONTEXT_MAP coverage, dead CSS, outbound host disclosure, one test count across documents, Gmail class names only in the selector registry |
+| Repo consistency | [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | Documentation claims, path references, CONTEXT_MAP coverage, dead CSS, outbound host disclosure, one test count across documents, Gmail class names only in the selector registry, no `alert()` in `src/` |
+| Every screen size | [scripts/responsive-audit.mjs](scripts/responsive-audit.mjs) | Manual, after any visual change: every surface at twelve sizes from 360px to 3840px (ADR-047) |
 | Rendered pixels | [scripts/contrast-audit.mjs](scripts/contrast-audit.mjs) | Manual: measures real composited output in Chrome, which token math cannot see |
 
 ### Framework
@@ -451,10 +458,10 @@ The marketing site is not in this repository. It lives in [PalWorks/Gmail-Labels
 | **Sender icons depend on structure Gmail owns** | `tr[role="row"]` rows, an `email` attribute on the sender, and a `[role="link"]` around the subject. Each has a fallback (a class learned at runtime, the two registry fallbacks, `data-hovercard-id`, the sender's own cell), a fallback that held is recorded as `degraded`, and the canary checks the chain daily and proposes a new fallback value when one rots. Website icons come from an undocumented Google endpoint, so a second provider stands behind it and the badge is always drawn first. See ADR-027 and ADR-028 | `src/modules/senderIcons.ts` |
 | **The tab bar has one anchor** | Since ADR-034 the bar goes only under Gmail's visible `.G-atb` toolbar. If Gmail renames it, the bar does not appear (rather than drifting below the list), the options page's "Tab bar" row says `no-toolbar`, and the canary's B1 fails the next morning. Another extension that keeps moving its own element into the same spot makes the bar back off for 30 s and say `contended` (ADR-038) | `src/content.ts` |
 | **Page events can be sent by any script in the Gmail page** | `gmailTabs:standDown` and the other page events carry no secret, so a page script could hide the bar until reload. Accepted and documented in SECURITY.md (ADR-038) | `src/modules/handover.ts`, `src/content.ts` |
-| **Drop on a tab depends on Gmail's menus** | Gmail's "Move to" and "Labels" buttons, found by the `jslog` ids Gmail logs for them, and menus that list labels by `title`. Driven with dispatched events, which Gmail answers today. If any of it goes, nothing changes and the options page row says why. Watched daily by the canary's D1. See ADR-037 | `src/modules/dropToTab.ts` |
+| **Drop on a tab depends on Gmail's menus** | Gmail's "Move to" and "Labels" buttons, found by the `jslog` ids Gmail logs for them, and menus that list labels by `title`; for Inbox, the untitled "Move to" item matching the sidebar's word for the inbox, or the toolbar's "Move to Inbox"; for Starred, the row's star (`aXw` while off). Driven with dispatched events, which Gmail answers today. If any of it goes, nothing changes, the drop says so in red and the options page row says why. Watched daily by the canary's D1 and D3. See ADR-037 and ADR-048 | `src/modules/dropToTab.ts` |
 | **The item's highlight depends on Gmail's own handler** | Gmail lights up a hovered item by adding a class from `jsaction`, not by a `:hover` rule, so the class is learned at runtime and applied to our item. If it cannot be learned, the item paints a translucent wash read from the menu's own background instead, so it always reacts. See ADR-024 | `src/modules/labelMenu.ts` |
 | **An orphaned copy of the content script keeps running after an update** | Chrome leaves it in the page with its `chrome.*` calls dead. The new copy announces itself on a DOM event and the old one stands down, but a copy from before 1.7.3 cannot hear that announcement. Measured on the real 1.7.2 upgrade: one tab bar, populated, and one menu item, not two. It is gone the moment that tab is reloaded. See ADR-025 | `src/modules/handover.ts` |
-| **No error boundary** | If init throws, the bar silently does not appear; failures are logged, not surfaced | `src/content.ts` |
+| **No error boundary** | If init throws, the bar does not appear. Since 1.12.0 it says so in a red notice, and settings that cannot be read are told once through healthNotice.ts (ADR-049) | `src/content.ts` |
 
 ### 🟢 Low
 

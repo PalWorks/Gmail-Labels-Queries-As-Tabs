@@ -135,9 +135,27 @@ describe('told once per problem', () => {
 
     test('the health record is still written when the notice cannot be shown', async () => {
         installHealthNotices(() => '#inbox');
+        const append = jest.spyOn(document.body, 'appendChild').mockImplementation(() => {
+            throw new Error('no page to draw on');
+        });
         recordIntegrationHealth('tabBar', 'unavailable', 'no-settings');
         await settle();
+        append.mockRestore();
         expect(store[healthKeyFor('tabBar')]).toEqual(expect.objectContaining({ status: 'unavailable' }));
+        // Not recorded as told, so the next verdict can still say it.
+        expect(store[HEALTH_NOTIFIED_KEY]).toBeUndefined();
+    });
+
+    test('a break first seen outside the inbox is told once the inbox shows it again', async () => {
+        let hash = '#label/Work';
+        installHealthNotices(() => hash);
+        recordIntegrationHealth('senderIcons', 'unavailable', 'no-sender');
+        await settle();
+        expect(shown()).toBeNull();
+        hash = '#inbox';
+        recordIntegrationHealth('senderIcons', 'unavailable', 'no-sender');
+        await settle();
+        expect(shown()).toBe('Sender icons can’t find who your emails are from.');
     });
 
     test('after the teardown nothing is told', async () => {

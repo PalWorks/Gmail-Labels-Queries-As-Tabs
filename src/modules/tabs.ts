@@ -191,9 +191,13 @@ export function renderTabs(): void {
         // A label a drop found missing in Gmail (missingLabels.ts): a warning
         // dot, and the tooltip says what to do.
         const tabLabel = labelForTab(tabEl);
+        let missingNote: string | null = null;
         if (tabLabel && isLabelMissing(tabLabel)) {
             tabEl.classList.add('is-missing');
-            nameSpan.title = `Gmail has no label called ${tabLabel}. Edit this tab.`;
+            const warning = `Gmail has no label called ${tabLabel}. Edit this tab.`;
+            nameSpan.title = label ? `${warning} ${label}` : warning;
+            // Said to screen readers too, not only by the dot.
+            missingNote = warning;
             const dot = document.createElement('span');
             dot.className = 'tab-missing-dot';
             dot.setAttribute('aria-hidden', 'true');
@@ -202,7 +206,7 @@ export function renderTabs(): void {
         // Make the tab name the keyboard-focusable activation target.
         nameSpan.setAttribute('role', 'button');
         nameSpan.setAttribute('tabindex', '0');
-        nameSpan.setAttribute('aria-label', tab.title);
+        nameSpan.setAttribute('aria-label', missingNote ? `${tab.title}. ${missingNote}` : tab.title);
         nameSpan.addEventListener('keydown', (e) => {
             if (isMoveMode) return;
             if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {

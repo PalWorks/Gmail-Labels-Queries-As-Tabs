@@ -10,7 +10,7 @@
  *
  * Green when the conversation was labelled, moved or starred. Grey when
  * nothing changed for a reason that is not a fault (other conversations
- * ticked, the list redrawn, the drop setting). Red when something failed or
+ * ticked, the list redrawn). Red when something failed or
  * cannot be done, saying why in words a user can act on. Gmail's own
  * confirmation, with its Undo, still appears at the bottom left; this never
  * offers an Undo of its own.
@@ -44,8 +44,6 @@ export function toastText(outcome: DropOutcome, name: string): string {
             return 'Nothing changed: other conversations are ticked. Tick this one too, or untick the others, then drop again.';
         case 'changed':
             return 'Nothing changed: the list updated as you dropped. Please drop again.';
-        case 'kept-in-place':
-            return 'Nothing changed: drops are set to only add labels. Change it in Settings to move emails.';
         case 'not-a-label':
             return `Nothing changed: emails can't be dropped on ${name}. Drop on a label tab.`;
         case 'no-drag':
@@ -70,7 +68,6 @@ export function toastKind(outcome: DropOutcome): NoticeKind {
             return 'ok';
         case 'ambiguous-selection':
         case 'changed':
-        case 'kept-in-place':
             return 'info';
         default:
             return 'error';

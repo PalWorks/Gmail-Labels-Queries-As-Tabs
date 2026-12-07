@@ -2,7 +2,7 @@
 
 Security and privacy policy for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## Privacy promise
 
@@ -61,9 +61,10 @@ v1.7.1 added a record of whether the "Show as Tabs" item is working, in
 `chrome.storage.local`, since 1.8.0 one key per component (`integrationHealth.labelMenu`,
 `integrationHealth.senderIcons`, and since 1.10.0 `integrationHealth.tabBar` and
 `integrationHealth.dropToTab`). It is worth being explicit about what it
-is not: it is written only when the verdict changes, it is read only by the options page,
-it holds a status, a reason and a timestamp, and **it is never transmitted**. The options
-page can copy a short diagnostic to the clipboard if you want to send one; where it goes
+is not: it is written only when the verdict changes, it is read by the options page and,
+from 1.12.0, by a Gmail tab that tells a definite break once (ADR-049), it holds a status, a
+reason and a timestamp, and **it is never transmitted**. The options page, and that notice in
+Gmail, can copy a short diagnostic to the clipboard when you press the button; where it goes
 after that is entirely your decision, and the string carries no address, label name or tab
 title. See ADR-023.
 
@@ -81,7 +82,7 @@ amended by ADR-012, ADR-014 and ADR-027.
 
 | Permission | Purpose |
 |------------|---------|
-| `storage` | Persist per-account tabs, rules and preferences (including the sender icon settings), the global theme, whether the Gmail integrations are currently working, the Gmail class names sender icons last saw working, and the progress of the rating ask and the sender icons chip |
+| `storage` | Persist per-account tabs, rules and preferences (including the sender icon settings), the global theme, whether the Gmail integrations are currently working, the Gmail class names sender icons last saw working, the progress of the rating ask and the sender icons chip, and which breaks have been told in Gmail |
 | _(no permission)_ | The extension's own pages also write one value to `localStorage`: the theme they last painted, so the next page opens in it rather than flashing. It holds the string `light` or `dark` and nothing else, never leaves the browser, and needs no permission because a page may always write its own origin's storage |
 | `downloads` | Let the user export their configuration as a JSON file |
 | `scripting` | Start this extension's own content script in a Gmail tab that was already open when the extension was installed or updated, or re-enabled. Its own script and its two stylesheets, into `mail.google.com` only. See ADR-025 |

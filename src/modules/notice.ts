@@ -52,6 +52,8 @@ export interface NoticeOptions {
 
 let hideTimer: ReturnType<typeof setTimeout> | null = null;
 let removeTimer: ReturnType<typeof setTimeout> | null = null;
+/** Where focus was before it went into a notice, to go back to when that notice goes. */
+let returnFocus: HTMLElement | null = null;
 
 function defaultMs(kind: NoticeKind): number {
     return kind === 'ok' ? SUCCESS_MS : kind === 'info' ? INFO_MS : ERROR_MS;
@@ -64,22 +66,43 @@ function clearTimers(): void {
     removeTimer = null;
 }
 
+/** True while keyboard focus is inside this notice. */
+function holdsFocus(el: Element | null): boolean {
+    return !!el && !!document.activeElement && el.contains(document.activeElement);
+}
+
+/** Focus leaves a notice that is going: to the next one's first button, or back where it came from. */
+function handFocusOn(next: HTMLElement | null): void {
+    const target = next?.querySelector<HTMLElement>('button') ?? (returnFocus?.isConnected ? returnFocus : null);
+    if (target) target.focus();
+    else (document.activeElement as HTMLElement | null)?.blur?.();
+}
+
 /** Remove any notice at once, with its timers. */
 export function hideNotice(): void {
     clearTimers();
-    document.getElementById(NOTICE_ID)?.remove();
+    const old = document.getElementById(NOTICE_ID);
+    const hadFocus = holdsFocus(old);
+    old?.remove();
+    if (hadFocus) handFocusOn(null);
 }
 
 /** Fade the notice out, then remove it. */
 function dismiss(el: HTMLElement): void {
     clearTimers();
+    // A notice fading under the keyboard would leave focus on nothing.
+    if (holdsFocus(el)) handFocusOn(null);
     el.classList.remove('glt-drop-toast-in');
     removeTimer = setTimeout(() => el.remove(), FADE_MS);
 }
 
 /** Show a notice. Returns its element, for tests and for callers that want to know. */
 export function showNotice(message: string, kind: NoticeKind, opts: NoticeOptions = {}): HTMLElement {
-    hideNotice();
+    // Replacing a notice the keyboard is in (Copy diagnostics answering with
+    // "Diagnostics copied") hands focus on rather than dropping it on <body>.
+    const tookFocus = holdsFocus(document.getElementById(NOTICE_ID));
+    clearTimers();
+    document.getElementById(NOTICE_ID)?.remove();
     const toast = document.createElement('div');
     toast.id = NOTICE_ID;
     toast.className = `glt-drop-toast glt-drop-toast-${kind}`;
@@ -150,7 +173,11 @@ export function showNotice(message: string, kind: NoticeKind, opts: NoticeOption
         }
     };
     toast.addEventListener('mouseenter', hold);
-    toast.addEventListener('focusin', hold);
+    toast.addEventListener('focusin', (e) => {
+        const from = e.relatedTarget;
+        if (from instanceof HTMLElement && !toast.contains(from)) returnFocus = from;
+        hold();
+    });
     toast.addEventListener('mouseleave', release);
     toast.addEventListener('focusout', () => setTimeout(release, 0));
 
@@ -165,5 +192,6 @@ export function showNotice(message: string, kind: NoticeKind, opts: NoticeOption
         toast.classList.add('glt-drop-toast-in');
     });
     schedule(ms);
+    if (tookFocus) handFocusOn(buttons.length ? toast : null);
     return toast;
 }

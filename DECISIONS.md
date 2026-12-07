@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T16:11:36+00:00 (1.12.0 in progress)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1617,3 +1617,74 @@ change, not breakage, and would fail on every intended redesign.
 **Consequences.** Needs a global Playwright and a Chromium that loads extensions headless
 (`CHROMIUM_PATH`), like the other audits. Its first run found and fixed small controls across
 the options page, the tour and the dialogs, and a tab row that pushed a 360px page sideways.
+
+## ADR-048: The Inbox and Starred tabs take drops; every other tab refuses them out loud
+
+Decided 2026-12-07 by the owner (Table R1, "Option B"), after a drop on a starter tab (a saved
+search) did nothing and said nothing. Recorded 2026-12-07T15:34:09+00:00. Extends ADR-037.
+
+**Measured first, live, 2026-12-07.** Gmail's "Move to" menu lists the inbox in the inbox, a
+category tab and a label view: an item with no `title` (labels carry one) whose words are the
+inbox's name, beside a hidden twin. A search and Sent have no "Move to" but a toolbar button
+"Move to Inbox" with no `jslog`. From a label view, "Move to" then the inbox adds the inbox and
+keeps the label. A row's star is `span.T-KT[role=button]`, which carries `aXw` while not
+starred and takes a dispatched press.
+
+**Decision.** `dropTargetFor` in `src/modules/dropToTab.ts` gives each tab one of four answers:
+a label tab labels or moves (unchanged); the Inbox tab puts the conversation back in the inbox
+through "Move to" (the visible untitled item matching the sidebar's own word for the inbox, so a
+Gmail in another language works) or, where there is none, the toolbar's "Move to Inbox"; the
+Starred tab presses the row's star, every ticked row's when a selection was dragged; any other
+tab is refused. A refused tab is lit dashed and greyed while dragged over, and the drop says
+why in red. Dropping on Inbox from the inbox or a category says "Already in Inbox"; on Starred,
+an already starred row says so. The drop setting does not apply to Inbox, since Gmail keeps the
+labels anyway.
+
+**Rejected.** Option A, refusing Inbox and Starred too: honest but less useful. Moving into
+categories, Sent or Important: no single Gmail control does what a user would expect, and each
+would be one more measured id to keep.
+
+**Consequences.** Two more Gmail details to watch, so the drift canary gains D3 (the row's star
+button, and the inbox listed once in "Move to"); new health reasons `no-star` and `no-inbox`.
+The inbox's word is read from Gmail's sidebar; if Gmail stops showing it there, the English
+word is tried and a drop on Inbox fails closed, in red.
+
+## ADR-049: No silent dead ends, and no browser pop-ups
+
+Decided 2026-12-07 by the owner (Table R2, all six steps). Recorded 2026-12-07T15:34:09+00:00.
+Plan: `.planning/PLAN-1.12-no-silent-failures.md`.
+
+**Context.** Several actions ended in nothing: a drop on a tab that takes none, a carry Gmail
+did not turn into a drag, a shortcut number with no tab, a starter pick already on the bar, a
+part of the extension breaking in Gmail (visible only on the options page). Elsewhere failures
+spoke through about 25 browser `alert()` pop-ups, and the drop notice, the write-failure
+notice and the feedback form each had their own style. Nothing was red.
+
+**Decision.**
+1. One notice, `src/modules/notice.ts`, for every surface: green with a tick when done, grey
+   when nothing changed for a reason that is not a fault, red when something failed or cannot
+   be done. Red is an alert, stays longest, has a close cross, and can carry one action. A
+   pointer or focus on it holds it. One at a time. The same element and classes on the options
+   page; the bottom-centre write-failure notice is gone.
+2. Drops: ADR-048, and a carry with none of Gmail's drag signs now says so as well.
+3. Shortcuts: a number with no tab says "No tab 8. You have 6 tabs."; with shortcuts off, the
+   first press on a page says they are off. The key is still left alone.
+4. Starter tabs: a pick whose tabs are all on the bar says "Already on your bar." beside the
+   greyed Add.
+5. Health in Gmail (`src/modules/healthNotice.ts`): the first time a definite break is recorded
+   (tab settings unreadable; Show as Tabs cannot be built; sender icons find no senders or no
+   place in inbox rows), one red notice with "Copy diagnostics", once per problem until the part
+   works again, remembered per device under `healthNotified`. Left out on purpose: a menu slow to
+   open, a page with no toolbar, drops (they speak for themselves) and failed writes (they have
+   their own notice).
+6. No `alert()` anywhere in `src/`; `test/repoConsistency.test.ts` fails the build on one.
+   `confirm()` stays where it asks before something that cannot be undone.
+
+A label a drop finds missing in Gmail marks its tab with a warning dot and a tooltip until
+reload (`src/modules/missingLabels.ts`). It cannot be found earlier: measured 2026-12-07, Gmail
+shows a missing label exactly as an empty one, and its Atom feed answers the same for both.
+
+**Consequences.** Every message stays one short line (the owner's rule against over-explaining).
+The layout audit renders the red notice at all twelve sizes, on Gmail and on the options page.
+Copy diagnostics writes to the clipboard from Gmail only when pressed; nothing leaves the
+browser.

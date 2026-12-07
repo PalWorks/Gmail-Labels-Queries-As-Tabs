@@ -1182,15 +1182,42 @@ describe('every tab answers a drop (1.12.0, ADR-048 and ADR-049)', () => {
         }
     );
 
-    test('Inbox from a label view while drops only add labels: kept in place, and says why', async () => {
+    test('Inbox ignores the "only add labels" setting: it goes through "Move to", and says so in green', async () => {
         window.location.hash = '#label/Work';
         const fx = buildGmail(['Work']);
         addTab('#inbox', 'hash', 'Inbox');
         stop = installDropToTab(() => 'label');
         setDragging(true);
         await drop(fx, 50);
-        expect(fx.menuClicks).toEqual([]);
-        expect(notice()?.kind).toBe('info');
+        expect(fx.menuClicks).toEqual(['menuitem:INBOX']);
+        await new Promise((r) => setTimeout(r, 50));
+        expect(notice()).toEqual({ text: 'Moved to Inbox', kind: 'ok' });
+    });
+
+    test('Inbox for someone with no labels of their own: the untitled inbox item is still found', async () => {
+        window.location.hash = '#label/Work';
+        const fx = buildGmail([]);
+        expect(await applyDropTo(subjectOf(fx, 0), { kind: 'inbox' }, 'move')).toBe('moved');
+        expect(fx.menuClicks).toEqual(['menuitem:INBOX']);
+    });
+
+    test('Inbox with neither "Move to" nor "Move to Inbox" fails closed and blames the inbox control', async () => {
+        window.location.hash = '#search/receipt';
+        const fx = buildGmail(['Work'], { inboxButton: true });
+        document.querySelector('[aria-label="Move to Inbox"]')!.remove();
+        expect(await applyDropTo(subjectOf(fx, 0), { kind: 'inbox' }, 'move')).toBe('failed');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-inbox');
+    });
+
+    test('a quick flick released before any mousemove saw the drag still counts as a drop', async () => {
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab();
+        setDragging(true);
+        mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+        mouse('mouseup', 50, 60, window, 0);
+        await new Promise((r) => setTimeout(r, 900));
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
     });
 
     test('Inbox with no inbox in "Move to" fails closed, in red, and records why', async () => {

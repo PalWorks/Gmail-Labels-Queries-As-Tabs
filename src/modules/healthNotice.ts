@@ -120,21 +120,24 @@ export function installHealthNotices(getHash: () => string = () => window.locati
     setHealthNotifier((component, status, reason) => {
         if (status === 'active' || status === 'degraded') {
             shown.delete(component);
-            void update((told) => {
+            update((told) => {
                 if (!(component in told)) return null;
                 const next = { ...told };
                 delete next[component];
                 return next;
-            });
+            }).catch(() => undefined);
             return;
         }
         const text = healthNoticeText(component, status, reason, getHash());
         if (!text || !reason || shown.has(component)) return;
         shown.add(component);
-        void update((told) => {
+        update((told) => {
             if (told[component] === reason) return null;
             showNotice(text, 'error', { action: { label: 'Copy diagnostics', run: () => void copyDiagnostics() } });
             return { ...told, [component]: reason };
+        }).catch(() => {
+            // Not shown after all: let a later verdict try again.
+            shown.delete(component);
         });
     });
     return () => setHealthNotifier(null);

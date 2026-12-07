@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## What this project is
 
@@ -154,6 +154,14 @@ Orientation reading order for a new agent:
     transmitted. A fallback that held is recorded as `degraded`, not `active`: it is the
     warning that arrives while there is still time. Each component writes its own key
     (`healthKeyFor`), never a shared object. See ADR-023 and ADR-027.
+19. **Nothing a user does ends in silence, and nothing speaks through a pop-up.** Every
+    action that does nothing says why; every failure says so, in the user's terms, through
+    [src/modules/notice.ts](src/modules/notice.ts): green done, grey nothing changed for a
+    reason, red failed or refused. No `alert()` in `src/` (a guard in
+    [test/repoConsistency.test.ts](test/repoConsistency.test.ts) fails the build on one);
+    `confirm()` only before something that cannot be undone. Messages are one short line
+    (no explaining internals). A definite break in Gmail is told in Gmail once, through
+    [src/modules/healthNotice.ts](src/modules/healthNotice.ts). See ADR-048 and ADR-049.
 
 ## Coding conventions
 
@@ -220,7 +228,7 @@ statement about the repository, not about a function:
 |---|---|
 | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | An unescaped value reaches `innerHTML` |
 | [test/contrast.test.ts](test/contrast.test.ts) | A palette value drops below AA, or a colour appears outside a stylesheet |
-| [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | An extension page or stylesheet loads anything from another origin (a web font did, until 1.10.0); a document contradicts the code, names a path that does not exist, omits a module, or a CSS rule outlives its component; an outbound host goes undisclosed; live documents disagree on the test count; anything links to the retired Pages site; a `website/` folder reappears; a workflow gains an automatic trigger; a module outside the selector registry hardcodes a Gmail class; the content script asks for a resource that is not web-accessible |
+| [test/repoConsistency.test.ts](test/repoConsistency.test.ts) | An extension page or stylesheet loads anything from another origin (a web font did, until 1.10.0); a document contradicts the code, names a path that does not exist, omits a module, or a CSS rule outlives its component; an outbound host goes undisclosed; live documents disagree on the test count; anything links to the retired Pages site; a `website/` folder reappears; a workflow gains an automatic trigger; a module outside the selector registry hardcodes a Gmail class; the content script asks for a resource that is not web-accessible; an `alert()` appears in `src/` |
 | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | Generated Apps Script mis-escapes any of 1,000 hostile inputs |
 
 Four more exercise the drift canary's tooling as real processes, with stubs where a real

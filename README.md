@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## Table of Contents
 
@@ -75,19 +75,22 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
-| **Drop on a tab** | Drag conversations from the list onto a label tab and they get that label, through Gmail's own "Move to" (from the inbox itself) or "Labels" menu (everywhere else, category tabs included), so Gmail shows its own confirmation and Undo. Gmail's menu stays out of sight while this happens, and a green notice ("Added to Clients", "Moved to", "Already in") confirms it, or a grey one says why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037 and ADR-043 |
+| **Drop on a tab** | Drag conversations from the list onto a tab. A label tab moves them there by default (Gmail's own "Move to", or "Labels" then Archive from a category tab), or only adds the label if you choose that in Settings. The Inbox tab puts them back in the inbox and the Starred tab stars them (1.12.0). Any other tab, such as a search, shows a "not allowed" look under the drag and says why. Gmail's menu stays out of sight, Gmail shows its own confirmation and Undo, and a notice confirms in green, or says in grey or red why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037, ADR-043, ADR-044 and ADR-048 |
+| **Starter tabs** | One click to a useful bar: your busiest labels, one of four packs (Focus, Work, Life admin, Catch up) and tidy-up tabs, offered after the tour and from Settings, where it opens as a section with a large plus and minus and a tooltip on every choice |
+| **Keyboard shortcuts** | <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd> (<kbd>Option+Shift</kbd> on a Mac) open the first nine tabs; a number with no tab says so. Off in Settings if they clash with something |
+| **Messages, never silence** | One notice everywhere: green when done, grey when nothing changed for a reason, red when something failed, with a close cross. No browser pop-ups. See ADR-049 |
 | **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed. See ADR-030 |
-| **Theme Support** | Light (default), Dark, and a System theme that follows **Gmail's own theme**, not the desktop's; browser-wide across all accounts. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
+| **Theme Support** | Auto (the default from 1.12.0, ADR-046) follows **Gmail's own theme**, not the desktop's; Light and Dark are fixed. Browser-wide across all accounts; in Configure tabs one button steps through the three. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
 | **Multi-Account** | Per-account tab configurations namespaced by email address. Settings opened from Gmail open on that Gmail account |
 | **Automation Rules** | Generate Google Apps Script code for automated email cleanup (trash, archive, mark read, move). From 1.11.0 the script schedules itself: paste it into a new Apps Script project and press Run once; `removeDailyCleanup` stops it (ADR-041) |
 | **Export / Import** | Backup and restore configuration as schema-validated JSON |
 | **Cross-Device Sync** | Settings sync across Chrome instances via `chrome.storage.sync` |
-| **Options Dashboard** | Full-featured settings page with theme control, tab management, automation rules, user guide, privacy info, and logging |
-| **Guided tour** | Six steps that demonstrate the tab bar in a working miniature inside the panel, not screenshots of it. Opens over Gmail so the theme step retints your real bar; falls back to a standalone page when no Gmail tab is open |
+| **Options Dashboard** | Full-featured settings page with tab management, preferences, automation rules, user guide, privacy info, and logging. Cards are numbered in reading order, and Settings sits in two columns on wide screens; every page is checked at twelve screen sizes (ADR-047) |
+| **Guided tour** | Eight steps that demonstrate the tab bar in a working miniature inside the panel, not screenshots of it, including a drop on a tab and sender icons (with their switch, over Gmail). Opens over Gmail so the theme step retints your real bar; falls back to a standalone page when no Gmail tab is open |
 | **Toolbar menu** | Configure tabs, Show me around, All settings, Help & support, behind the extension icon |
-| **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode |
+| **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode; tab shortcuts above |
 | **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again"; and once, at the third successful moment (a drop that labelled mail, or a tab added from inside Gmail), outside those three asks. Its state stays on the device. See ADR-032 and ADR-042 |
-| **Integration health** | Rows on the options page saying whether the tab bar, the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
+| **Integration health** | Rows on the options page saying whether the tab bar, the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. From 1.12.0 a definite break is also told once in Gmail, in red, with the same Copy diagnostics. Nothing is transmitted; the copying is yours to do |
 | **Privacy First** | No background network requests, no telemetry; everything stays local. The one automatic request is website icons for sender icons (the sender's domain only), which you can turn off |
 | **Chromium browsers** | Tested in Chrome, Microsoft Edge, Opera and Chromium |
 
@@ -376,8 +379,14 @@ Gmail-Labels-As-Tabs/
 │   │   ├── theme.ts                  # Theme management & Gmail dark detection
 │   │   ├── themeMirror.ts            # The last painted theme, readable without yielding
 │   │   ├── labelMenu.ts              # "Show as Tabs" inside Gmail's own label menu
-│   │   ├── dropToTab.ts              # Conversations dropped on a label tab get the label
-│   │   ├── dropToast.ts              # The notice after a drop: green, or why nothing changed
+│   │   ├── dropToTab.ts              # Conversations dropped on a tab: label, Inbox, Starred, or refused
+│   │   ├── dropToast.ts              # What a drop says: green done, grey or red why not
+│   │   ├── notice.ts                 # The one notice every surface uses, never a pop-up
+│   │   ├── healthNotice.ts           # A definite break told once in Gmail, with Copy diagnostics
+│   │   ├── missingLabels.ts          # Label tabs a drop found missing in Gmail, marked until reload
+│   │   ├── senderIconsChip.ts        # "Sender icons are on" on the bar, first two visits
+│   │   ├── shortcuts.ts              # Alt+Shift+1 to 9
+│   │   ├── starterTabs.ts, starterPicker.ts  # Starter tabs: the data and the chooser
 │   │   ├── senderIcons.ts            # Sender chips in the inbox list (on by default)
 │   │   ├── health.ts                 # Whether the Gmail integrations are working, locally
 │   │   ├── unread.ts                 # Unread count (Gmail's sidebar, then the Atom feed)
@@ -487,8 +496,12 @@ npx jest test/modals/
 | Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation |
 | Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
-| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop, Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, every way it refuses (ambiguous selection, duplicate or missing label, no button), the menu hidden and closed without Escape, a menu that closes while it settles, queued drops, standing down mid-drop |
-| Drop notice | `dropToast.test.ts` | The words for each outcome, green or grey, filled after it is on the page, replaced by the next, removed on time, label kept as text |
+| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop and how (label, Inbox in any language, Starred, refused), Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, every way it refuses (ambiguous selection, duplicate or missing label, no button, no star, no inbox), a missing label marked on its tab, the menu hidden and closed without Escape, a menu that closes while it settles, queued drops, standing down mid-drop |
+| Drop notice | `dropToast.test.ts` | The words for each outcome, green, grey or red, filled after it is on the page, replaced by the next, removed on time, label kept as text |
+| The notice | `notice.test.ts` | The three kinds, the cross and the action, one at a time, held while pointed at or focused, never markup |
+| Health in Gmail | `healthNotice.test.ts` | Which breaks are told, once per problem, again only after it worked, two at once, Copy diagnostics |
+| Sender icons chip | `senderIconsChip.test.ts` | The first two visits, a choice made elsewhere, Got it, Turn off and the cross |
+| Shortcuts | `shortcuts.test.ts` | The keys, never while typing, a number with no tab and shortcuts off said once |
 | Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, Quick settings open beside it, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
 | Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only while switched on, slow and blocked networks, the observer not looping |
@@ -507,7 +520,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 52 test files, 1330 test cases.**
+**Total: 58 test files, 1540 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -540,7 +553,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1330 tests across 52 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1540 tests across 58 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -698,9 +711,15 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
+### v1.12.0: In progress on `feat/1.12.0`
+
+- Keyboard shortcuts <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd>, one-click starter tabs, and a setting for whether a drop moves or only labels ([.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md))
+- Sender icons on by default, with a chip to turn them off (ADR-045); Auto as the default theme (ADR-046)
+- Settings numbered in reading order, two columns wide, and every surface checked at twelve screen sizes (ADR-047)
+- Drops on Inbox and Starred, refused tabs that say why, and no silent dead ends or browser pop-ups anywhere (ADR-048, ADR-049; [.planning/PLAN-1.12-no-silent-failures.md](.planning/PLAN-1.12-no-silent-failures.md))
+
 ### Planned
 
-- [ ] Keyboard shortcuts for tab switching (<kbd>Alt+Shift+1</kbd> to <kbd>Alt+Shift+9</kbd>), one-click starter tabs, and a setting for whether a drop on a tab moves the email or only adds the label, planned for 1.12.0 in [.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
 - [ ] Parent and child tabs that mirror nested labels (a sublabel can already be a tab of its own)
@@ -762,7 +781,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1330 tests across 52 suites)
+npm test          # Jest (1540 tests across 58 suites)
 npm run build     # Verify production build
 ```
 

@@ -721,9 +721,10 @@ describe('a label a drop found missing (1.12.0, ADR-049)', () => {
         const work = tabs.find((t) => t.dataset.value === 'Work')!;
         expect(work.classList.contains('is-missing')).toBe(true);
         expect(work.querySelector('.tab-missing-dot')!.getAttribute('aria-hidden')).toBe('true');
-        expect((work.querySelector('.tab-name') as HTMLElement).title).toBe(
-            'Gmail has no label called Work. Edit this tab.'
-        );
+        const name = work.querySelector('.tab-name') as HTMLElement;
+        // The warning first, and the shortcut still there.
+        expect(name.title).toMatch(/^Gmail has no label called Work\. Edit this tab\. (Alt|Option)\+Shift\+2$/);
+        expect(name.getAttribute('aria-label')).toBe('Work. Gmail has no label called Work. Edit this tab.');
         expect(tabs.filter((t) => t.classList.contains('is-missing'))).toHaveLength(1);
     });
 });

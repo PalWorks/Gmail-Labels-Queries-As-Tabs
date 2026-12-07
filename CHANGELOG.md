@@ -6,9 +6,24 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-07T13:22:35+00:00._
+_Updated 2026-12-07T15:34:09+00:00._
 
 ### Added
+
+- **Nothing you do ends in silence** (ADR-049). One notice, bottom right, everywhere: green
+  when done, grey when nothing changed for a reason, red when something failed or can't be done.
+  Red ones have a close cross and stay while you point at them. Every browser pop-up the
+  extension used (about 25, in Gmail and in Settings) is now this notice, and a test keeps
+  pop-ups out. A shortcut number with no tab says so, and so does the first shortcut pressed
+  while shortcuts are off. Starter tabs say when everything picked is already on your bar. If
+  part of the extension stops working in your Gmail, a red notice says so once, with "Copy
+  diagnostics", instead of only the Gmail integration card knowing.
+
+- **Drop an email on Inbox or Starred** (ADR-048). Inbox puts it back in your inbox (from a
+  label, it keeps the label); Starred stars it, or every ticked email when you drag a
+  selection. A tab that can't take a drop (a search such as Meetings, Sent, a category) shows a
+  "not allowed" look while you drag over it and says why when you drop. A drop Gmail didn't
+  start says so too. A label tab whose label no longer exists in Gmail gets a warning dot.
 
 - **Starter tabs: a useful bar in one click.** After the first-run tour, and from "Add starter
   tabs" in Manage tabs and in Settings, a chooser offers three layers: your own Gmail labels,

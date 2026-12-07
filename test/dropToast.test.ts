@@ -36,7 +36,6 @@ describe('toastText', () => {
     const notDone: DropOutcome[] = [
         'ambiguous-selection',
         'changed',
-        'kept-in-place',
         'not-a-label',
         'no-drag',
         'missing-label',
@@ -54,7 +53,7 @@ describe('toastText', () => {
 
     test('green when done, grey when nothing changed for a reason, red when it failed (1.12.0)', () => {
         for (const outcome of done) expect(toastKind(outcome)).toBe('ok');
-        for (const outcome of ['ambiguous-selection', 'changed', 'kept-in-place'] as DropOutcome[]) {
+        for (const outcome of ['ambiguous-selection', 'changed'] as DropOutcome[]) {
             expect(toastKind(outcome)).toBe('info');
         }
         for (const outcome of [

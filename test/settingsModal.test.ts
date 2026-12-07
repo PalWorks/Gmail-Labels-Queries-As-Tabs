@@ -254,6 +254,21 @@ describe('settings modal behavior', () => {
         expect(mockAddTab).toHaveBeenCalledWith('user@gmail.com', 'Work', 'Work', 'label');
     });
 
+    test('a view with no title to derive asks for one beside the field, not in a pop-up (1.12.0)', async () => {
+        toggleSettingsModal();
+        const input = document.querySelector('#modal-new-label') as HTMLInputElement;
+        input.value = '#starred';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        (document.querySelector('#modal-add-btn') as HTMLButtonElement).click();
+        await new Promise((r) => setTimeout(r, 0));
+
+        const msg = document.querySelector('#modal-error-msg') as HTMLElement;
+        expect(msg.textContent).toBe('Give this tab a title.');
+        expect(msg.style.display).toBe('block');
+        expect(document.activeElement).toBe(document.querySelector('#modal-new-title'));
+        expect(mockAddTab).not.toHaveBeenCalled();
+    });
+
     test('toggling unread checkbox persists showUnreadCount', async () => {
         toggleSettingsModal();
 
@@ -315,6 +330,10 @@ describe('settings modal behavior', () => {
         // Visible, because production builds drop console output: a quota
         // failure that was only logged was a failure nobody ever saw.
         expect(document.getElementById('glt-drop-toast')?.textContent).toContain('Settings are full');
+        // And the button shows the theme still in force, not the one that failed to save.
+        expect(document.querySelector('#modal-theme-cycle')!.getAttribute('aria-label')).toBe(
+            'Theme: Auto (matches Gmail). Click to change.'
+        );
     });
 
     test('the notice is still dismissible', () => {

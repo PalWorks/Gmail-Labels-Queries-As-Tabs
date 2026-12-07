@@ -149,7 +149,7 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 🔢 Live unread counts on every tab, the same numbers Gmail shows in its sidebar
 🎨 Twelve tab colors, so the views that matter stand out
 ↕️ Drag to reorder, across as many rows as you need
-📥 Drag emails onto a label tab to label them, with Gmail's own Undo
+📥 Drag emails onto a tab: a label tab moves them there, Inbox brings them back, Starred stars them
 🔄 Your tabs sync to every Chrome you sign into
 👤 Multi-account: each Gmail account keeps its own tabs, colors, order and rules
 🌓 Light, Dark and System themes, where System follows Gmail's own theme and not your desktop
@@ -898,7 +898,7 @@ something, a single reading is worth nothing.
 ### For 1.11.0
 
 - [x] `manifest.json` and `package.json` both read 1.11.0; the full suite passes, serially too
-      (1330 tests); the worker's tests pass (35) (2026-12-04, after the pre-release audit).
+      (the whole 1.11.0 suite); the worker's tests pass (35) (2026-12-04, after the pre-release audit).
 - [x] The drift canary passes against live Gmail with the 1.11.0 build (2026-12-04, all 18 checks).
 - [x] A slow connection (400 ms, 50 kB/s, no cache) in the 9226 browser with Hiver, Mixmax and
       ClickUp: one bar, under the toolbar, no extension errors (2026-12-04).

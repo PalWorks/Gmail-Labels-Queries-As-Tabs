@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## Philosophy
 
@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 52 suites, 1330 tests as of v1.11.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 58 suites, 1540 tests as of 1.12.0 (in progress) (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -55,6 +55,17 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
+- Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held
+  while read), [healthNotice](test/healthNotice.test.ts) (which breaks are told in Gmail, once
+  per problem), [senderIconsChip](test/senderIconsChip.test.ts), [shortcuts](test/shortcuts.test.ts)
+  (including a number with no tab), drops on Inbox, Starred and refused tabs in
+  [dropToTab](test/dropToTab.test.ts), the sender icons default and its migration in
+  [storage](test/storage.test.ts), starter packs and tooltips in
+  [starterTabs](test/starterTabs.test.ts), card numbers and the starter accordion in
+  [options](test/options.test.ts), the theme cycle in [settingsModal](test/settingsModal.test.ts),
+  and a guard in [repoConsistency](test/repoConsistency.test.ts) that fails on any `alert()`
+  in `src/`. The layout half is [scripts/responsive-audit.mjs](scripts/responsive-audit.mjs),
+  below.
 - Since 1.11.0: [dropToast](test/dropToast.test.ts) (the notice after a drop), the drop's
   menu handling in [dropToTab](test/dropToTab.test.ts) (a fixture whose menu ignores a scripted
   Escape, as Gmail's does; a menu that closes while it settles; queued drops; standing down
@@ -332,11 +343,12 @@ of the suite. It loads the built extension in a headless Chromium and renders ev
 at twelve sizes, 360x740, 390x844, 412x915, 768x1024, 1024x768, 1280x720, 1366x768,
 1440x900, 1536x864, 1920x1080, 2560x1440 and 3840x2160:
 
-- the options page, each of its six sections, and Settings with starter tabs open;
+- the options page, each of its six sections, Settings with starter tabs open, and its red
+  notice;
 - the welcome page;
 - over a blank page, drawn by [scripts/responsive/harness.ts](scripts/responsive/harness.ts)
   with an in-memory `chrome.*`: Configure tabs, starter tabs, the tour, the tour's sender
-  icons slide, and the tab bar with the sender icons chip.
+  icons slide, the red notice with an action, and the tab bar with the sender icons chip.
 
 **Table TS6: What the responsive audit fails on**
 
@@ -346,7 +358,7 @@ at twelve sizes, 360x740, 390x844, 412x915, 768x1024, 1024x768, 1280x720, 1366x7
 | Off screen | No visible element runs past either edge, unless it sits in something that scrolls or clips on purpose, or is `aria-hidden` |
 | Targets | Every control at least 24px; at 768px and below, 40px (a checkbox counts with its label, a tab's name with its tab). Gmail's own bar is held to 24px |
 | Cards | No two cards overlap; the card numbers in the section showing run 1, 2, 3 |
-| Dialogs | Configure tabs, starter tabs and the tour fit inside the window |
+| Dialogs | Configure tabs, starter tabs, the tour and the notice fit inside the window; starter tabs keeps its own width |
 | Settings | Two columns side by side from 1200px, one column below |
 
 ```

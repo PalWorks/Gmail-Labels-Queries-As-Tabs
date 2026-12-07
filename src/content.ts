@@ -687,6 +687,8 @@ async function init(): Promise<void> {
     // previously indistinguishable from Gmail simply being slow.
     initializeFromDOM().catch((err) => {
         console.error('Gmail Tabs: account initialization failed; the tab bar will not appear', err);
+        // Never silence (ADR-049): the bar will not come, so say so.
+        if (!standingDown) showNotice('Gmail Labels as Tabs could not start. Reload Gmail to try again.', 'error');
     });
     attemptInjection();
     startObserver();

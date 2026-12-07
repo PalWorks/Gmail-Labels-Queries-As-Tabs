@@ -113,8 +113,6 @@ export type DropOutcome =
     /** Dropped on the Starred tab (1.12.0). */
     | 'starred'
     | 'already-starred'
-    /** Dropped on the Inbox tab from a label view while drops only add labels. */
-    | 'kept-in-place'
     /** Dropped on a tab that is neither a label, Inbox nor Starred. */
     | 'not-a-label'
     /** Carried onto a tab without any of Gmail's drag signs. */
@@ -561,7 +559,8 @@ async function driveGmail(
     }
     if (!button) {
         restore();
-        recordIntegrationHealth('dropToTab', 'unavailable', 'no-menu');
+        // For the inbox, neither "Move to" nor "Move to Inbox": Gmail moved its inbox control.
+        recordIntegrationHealth('dropToTab', 'unavailable', toInbox ? 'no-inbox' : 'no-menu');
         return 'failed';
     }
     openBefore = openGmailMenus();
@@ -592,7 +591,9 @@ async function driveGmail(
             : (item.getAttribute('title') ?? '').toLowerCase() === wanted;
     // Gmail names each label item in `title`. A menu whose items carry none is
     // Gmail changing, not a missing label, and is recorded as such (constraint 18).
-    if (!all.some((item) => (item.getAttribute('title') ?? '').trim())) {
+    // Not for the inbox: its item has no title, and someone with no labels of
+    // their own has no titled item at all.
+    if (!toInbox && !all.some((item) => (item.getAttribute('title') ?? '').trim())) {
         await closeMenu(button.el);
         restore();
         recordIntegrationHealth('dropToTab', 'unavailable', 'no-items');
@@ -785,7 +786,11 @@ function run(subject: DropSubject, target: DropTarget, mode: Mode): void {
 function onMouseUp(e: MouseEvent): void {
     if (synthetic) return;
     const subject = pressed;
-    const wasDragging = dragging;
+    // A quick flick can be released before a mousemove has seen Gmail's drag
+    // sign; Gmail sets it on press, so it is still there to read now.
+    const wasDragging =
+        dragging ||
+        (!!subject && Math.hypot(e.clientX - pressX, e.clientY - pressY) >= DRAG_THRESHOLD_PX && gmailIsDragging());
     const travelled = Math.hypot(e.clientX - pressX, e.clientY - pressY);
     reset();
     if (!subject) return;
@@ -817,14 +822,10 @@ function onMouseUp(e: MouseEvent): void {
         showDropToast('already', name);
         return;
     }
-    const action = dropAction();
-    // Back to the inbox from a label view takes the viewed label off (Gmail's
-    // "Move to"), which the "only add labels" setting has ruled out.
-    if (target.kind === 'inbox' && action === 'label' && subject.hash.startsWith('#label/')) {
-        showDropToast('kept-in-place', name);
-        return;
-    }
-    const mode = modeForView(subject.hash, action);
+    // Inbox ignores the drop setting: Gmail's "Move to Inbox" adds the inbox
+    // and keeps every label, from a label view too (measured 2026-12-07), which
+    // is already what "only add labels" asks for.
+    const mode = modeForView(subject.hash, dropAction());
     // After Gmail has finished its own drop, which lands on nothing here and
     // puts its selection back as it was; acting sooner raced it. A drop made
     // while an earlier one is still being applied waits its turn.

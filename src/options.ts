@@ -1453,14 +1453,20 @@ function setupStarterTabs(): void {
                 openBtn.focus();
             },
             onAdd: async (choice) => {
+                let added: number;
                 try {
-                    await addStarterTabs(accountId, choice, currentSettings?.tabs ?? []);
+                    ({ added } = await addStarterTabs(accountId, choice, currentSettings?.tabs ?? []));
                 } catch (e) {
                     throw new Error(describeWriteFailure(e));
                 }
                 close();
-                await reloadCurrentAccount();
                 openBtn.focus();
+                if (added > 0) showNotice(added === 1 ? 'Added 1 tab' : `Added ${added} tabs`, 'ok');
+                else showNotice('Already on your bar.', 'info');
+                // The picker is gone by now, so a failed redraw has to speak for itself.
+                await reloadCurrentAccount().catch(() =>
+                    showNotice('Your tabs were added. Reload this page to see them.', 'error')
+                );
             },
         });
         holder.replaceChildren(picker.element);
@@ -1656,7 +1662,11 @@ export function numberCards(root: ParentNode = document): void {
     }
 }
 
-/** Renumber whenever a card is shown or hidden, so the sequence never has a gap. */
+/**
+ * Renumber whenever a card is shown or hidden, so the sequence never has a gap.
+ * Cards themselves are static markup in options.html; only their visibility
+ * changes, so watching their class and `hidden` is enough, and cheap.
+ */
 function keepCardsNumbered(): void {
     const main = document.querySelector('.content') ?? document.body;
     let queued = false;

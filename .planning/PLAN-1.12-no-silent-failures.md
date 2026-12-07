@@ -28,8 +28,9 @@ as "the extension is broken".
    bottom-centre write-failure notice becomes this.
 2. **Drops** (`dropToTab.ts`):
    - Inbox tab: "Move to" then the inbox item, or the toolbar's "Move to Inbox" where there is
-     no "Move to". From the inbox or a category it is already there. With drops set to only add
-     a label, a label view says so instead of moving.
+     no "Move to". From the inbox or a category it is already there. Measured live afterwards:
+     from a label view Gmail adds the inbox and keeps the label, so the drop setting does not
+     apply and no exception is needed.
    - Starred tab: the row's own star. Already starred says so.
    - Any other tab that is not a label lights as refused while dragged over, and a drop there
      says why, in red.

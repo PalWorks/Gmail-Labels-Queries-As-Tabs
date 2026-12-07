@@ -173,6 +173,16 @@ export function recordIntegrationHealth(
 ): void {
     const pending = inFlight.get(component);
     if (pending ? sameVerdict(pending, status, reason) : sameVerdict(lastWritten.get(component), status, reason)) {
+        // A repeat costs no write, but a break is passed on again: the notice
+        // may have held back the first one (sender icons outside the inbox)
+        // and be ready for it now. healthNotice.ts keeps that cheap.
+        if (status === 'unavailable') {
+            try {
+                notifier?.(component, status, reason);
+            } catch {
+                /* the record matters more than the notice */
+            }
+        }
         return;
     }
 

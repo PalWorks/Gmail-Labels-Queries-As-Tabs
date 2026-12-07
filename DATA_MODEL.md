@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
+Last updated: 2026-12-07T15:34:09+00:00 (1.12.0 in progress)
 
 ## Storage areas
 
@@ -22,6 +22,7 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | What Gmail called its inbox rows and subject containers the last time sender icons found them by ARIA, key `senderIconsLearned` | A fresher fallback than the one a release shipped with, for the day an ARIA attribute goes missing. Two class tokens and a timestamp, written only on change, never transmitted. See ADR-028 |
 | `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows, successes, momentAsked }` (the last two from 1.11.0, ADR-042) | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | `chrome.storage.local` | The sender icons chip's progress, key `senderIconsChip`: `{ visits, done }` (1.12.0, ADR-045) | Per device, never synced and never transmitted. Counts the Gmail page loads it has shown on (at most two); Got it, Turn off or the close cross sets `done` in every Gmail tab. See [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
+| `chrome.storage.local` | Which definite breaks have been told in Gmail, key `healthNotified`: one reason per component, for example `{ labelMenu: 'no-model' }` (1.12.0, ADR-049) | Per device, never transmitted. A component's entry goes when it works again, so a later break is told again. See [src/modules/healthNotice.ts](src/modules/healthNotice.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
 
 Nothing about the user's tabs, labels or mail is kept anywhere else. The one server-side store
