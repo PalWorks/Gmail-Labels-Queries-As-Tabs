@@ -1,39 +1,45 @@
-# Plan: keyboard shortcuts and starter tabs (1.12.0)
+# Plan: keyboard shortcuts, starter tabs and the drop setting (1.12.0)
 
 Written 2026-12-04T10:45:00+00:00 for the owner's approval, after the competitor review (Table C2:
 TabMail lists Alt+1 to 9 and starter packs, Inbox Zero Tabs lists Command-K and pre-built tabs).
 Nothing here is built yet. 1.11.0 (cleanup setup, rating moment, feedback to Google Chat) ships
 first; this is the release after it.
 
-## 1. Keyboard shortcuts: Alt+1 to Alt+9
+## 1. Keyboard shortcuts: Alt+Shift+1 to Alt+Shift+9
 
-**What the user gets.** In Gmail, Alt+1 opens the first tab on the bar, Alt+2 the second, up to
-Alt+9 for the ninth. On a Mac the key is Option. Each tab's tooltip names its shortcut
-("Clients, Alt+3"), so it is found without reading a manual.
+Changed 2026-12-07T04:26:30+00:00 by the owner: plain Alt+1 to 9 clashes with Chrome's own tab
+switching on Linux (Alt+1 to 8 jumps to a browser tab there), so the shortcut takes Shift as
+well. Chrome's published shortcut list (support.google.com/chrome/answer/157179, read
+2026-12-07) has no Alt+Shift+digit shortcut on Windows, Linux or Mac; its Alt+Shift shortcuts
+are letters (T, I, A, N).
+
+**What the user gets.** In Gmail, Alt+Shift+1 opens the first tab on the bar, Alt+Shift+2 the
+second, up to Alt+Shift+9 for the ninth. On a Mac the keys are Option+Shift. Each tab's tooltip
+names its shortcut ("Clients, Alt+Shift+3"), so it is found without reading a manual.
 
 **Design.**
 
 | Decision | Choice | Why |
 |---|---|---|
 | Where the key is caught | One `keydown` listener on `document` in the content script, capture phase | Page-scoped, no permission, no `chrome.commands` (which allows only four suggested keys and needs the service worker awake) |
-| Which key | `event.altKey` with `event.code` `Digit1` to `Digit9` (and `Numpad1` to `Numpad9`) | `event.key` on a Mac with Option is `¡`, `™` and so on; `code` is the physical key on every layout |
-| When it is ignored | Focus in an input, textarea, `contenteditable` (compose, reply, search box, chat), or Ctrl, Shift or Meta also held | Alt+digit types characters in text fields on Windows and macOS; a shortcut must never eat what someone types |
+| Which key | `event.altKey` and `event.shiftKey` with `event.code` `Digit1` to `Digit9` (and `Numpad1` to `Numpad9`) | `event.key` on a Mac with Option is `¡`, `™` and so on; `code` is the physical key on every layout |
+| When it is ignored | Focus in an input, textarea, `contenteditable` (compose, reply, search box, chat), or Ctrl or Meta also held | Alt+digit types characters in text fields on Windows and macOS; a shortcut must never eat what someone types |
 | Tab number to tab | The Nth visible tab of the current account, in bar order, counting wrapped rows | Matches what the user sees |
 | Off switch | A "Keyboard shortcuts" toggle in Settings, on by default | Someone whose other extension or keyboard layout uses Alt+digit can turn it off |
-| Accessibility | `aria-keyshortcuts="Alt+3"` on each tab, and the tooltip | Screen readers announce it |
-| Gmail's own shortcuts | Gmail uses single keys and Shift combinations, not Alt+digit, so no clash in Gmail itself | Checked in the live Gmail before building; to re-check in the 9226 browser with Hiver, Mixmax and ClickUp |
+| Accessibility | `aria-keyshortcuts="Alt+Shift+3"` on each tab, and the tooltip | Screen readers announce it |
+| Gmail's own shortcuts | Gmail uses single keys and Shift combinations, not Alt+Shift+digit, so no clash in Gmail itself | Checked in the live Gmail before building; to re-check in the 9226 browser with Hiver, Mixmax and ClickUp |
 
 **Files.** A new module, shortcuts.ts in src/modules (listener, editable-target check, index
 to tab); `src/modules/tabs.ts` (tooltip and `aria-keyshortcuts`); `src/utils/storage.ts` (a
 `keyboardShortcuts` preference and its settings op, default true, migrated for existing users); `src/options.html` and `src/options.ts` (the toggle), `src/content.ts`
 (install and dispose with the other modules).
 
-**Tests.** Alt+1 to 9 open the right tab; ignored in every editable target and with any other
+**Tests.** Alt+Shift+1 to 9 open the right tab; ignored in every editable target and with any other
 modifier; ignored when the toggle is off; a number past the last tab does nothing; the listener
 is removed on stand-down; the tooltip and `aria-keyshortcuts` are present.
 
 **Live checks (9226).** In Gmail with Hiver, Mixmax and ClickUp: each shortcut opens its tab;
-typing Alt+digits in compose, the search box and Chat types as before.
+typing Alt+Shift+digits in compose, the search box and Chat types as before.
 
 **Effort.** About a day, tests included.
 
@@ -106,16 +112,69 @@ list, for the labels layer and the rule pairing).
 [cmdk.email: tabs across the top](https://cmdk.email/post/gmail-split-inbox-tabs/),
 [TabMail listing](https://chromewebstore.google.com/detail/tabmail/gccbaemahdbndlkbcclaompnfnaanjld).
 
-## 3. Release
+## 3. A drop moves the email, or only adds the label: a setting
 
-Both in one release, 1.12.0, with a short store note ("Alt+1 to 9 jump to your tabs; one-click
-starter tabs") and the website's switching page updated from "Not yet" to "Yes". No new
+Added 2026-12-07T04:11:05+00:00, from two emails by one user (2026-12-05 and 2026-12-07). Nothing
+here is built yet.
+
+**What users report.** After a drop, the email keeps every label it had, so an email dragged
+from one label tab to another and then a third carried all three; the user asked for a choice
+between keeping the old label and replacing it. His second email says drops stopped working
+because "all the emails stay in the inbox".
+
+**What 1.11.0 does today** (ADR-037, `modeForView` in `src/modules/dropToTab.ts`). From the
+inbox itself (`#inbox`, which is the Primary tab when categories are on), a drop uses Gmail's
+"Move to": the label is added and the email leaves the inbox. Measured live on 2026-12-07 in the
+9226 browser: notice "Moved to UAE/UAE Company Establishment", and the message's labels afterwards
+were the label, IMPORTANT and CATEGORY_PERSONAL, without INBOX. Everywhere else (the Promotions,
+Updates, Social and Forums tabs, a label view, a search) a drop only adds the label, so the email
+stays where it was. From a category tab that reads as "nothing happened".
+
+**What the user gets.** One choice in Settings, "When I drop an email on a tab":
+
+| Choice | From the inbox (any category tab) | From a label tab | From a search or other view |
+|---|---|---|---|
+| Move it there (proposed default) | Label added, email leaves the inbox | Label added, the label of the tab it came from removed | Label added (there is no "from" to remove) |
+| Add the label, keep it where it is | Label added, email stays in the inbox | Label added, old label kept | Label added |
+
+The green notice names what happened ("Moved to Deals", "Added to Deals"), as it does now.
+
+**Design.**
+
+| Decision | Choice | Why |
+|---|---|---|
+| Inbox category tabs, move | "Labels" to add the label, then Gmail's own Archive button | Gmail's "Move to" inside a category tab moves the email between categories (measured 2026-12-03), so it cannot be used there |
+| Label view, move | Gmail's "Move to" from that view | Gmail's sidebar drop does the same there. To measure live before building: that "Move to" removes the current label and adds the new one, and nothing else |
+| Nested labels | The "from" label is the one the tab stands for, never its parent | A drop must not strip a parent label the user did not drag from |
+| Fails closed | A missing Archive or "Move to" button changes nothing and records `dropToTab` health, as now | AGENTS.md constraint 18 |
+| Undo | Gmail's own Undo, as now | Gmail shows it for both "Move to" and Archive |
+| Existing users | Keep today's behaviour by default for them? See decision 4 | Changing what a drop does without notice surprises people who rely on it |
+
+**Files.** `src/modules/dropToTab.ts` (mode from the setting and the view; the archive step;
+the label-view move), `src/utils/selectors.ts` (Archive button by its `jslog` id, English
+`aria-label` fallback), `src/utils/storage.ts` (a `dropAction` preference, `'move' | 'label'`),
+`src/options.html` and `src/options.ts` (the choice), `src/modules/dropToast.ts` (wording), and
+tests for each view and each choice.
+
+**Live checks (9226).** With throwaway mail only: a drop from Primary, from Promotions, from a
+label tab and from a nested label tab, under each choice; Undo after each; Hiver, Mixmax and
+ClickUp loaded.
+
+**Effort.** About a day, tests and live checks included.
+
+## 4. Release
+
+All three in one release, 1.12.0, with a short store note ("Alt+Shift+1 to 9 jump to your tabs; one-click
+starter tabs; choose whether a drop moves the email") and the website's switching page updated from "Not yet" to "Yes". No new
 permission and no new outbound request, so no change to the store's privacy answers.
 
-## 4. Decisions for the owner
+## 5. Decisions for the owner
 
-| # | Question | Recommendation |
+Answered by the owner on 2026-12-07T04:26:30+00:00.
+
+| # | Question | Answer |
 |---|---|---|
-| 1 | Shortcuts on by default, with a Settings toggle? | Yes |
-| 2 | Starter tabs as three layers: your own labels, then one of three packs (Focus, Work, Life admin), then tidy-up tabs paired with cleanup rules? | Yes |
+| 1 | Shortcuts on by default, with a Settings toggle? | Yes, as Alt+Shift+1 to 9 (plain Alt+digit clashes with Chrome on Linux) |
+| 2 | Starter tabs as three layers: your own labels, then one of three packs (Focus, Work, Life admin), then tidy-up tabs paired with cleanup rules? | Open: preview of the screen shown to the owner for review |
 | 3 | Starter step in the first-run tour, nothing pre-ticked? | Yes |
+| 4 | Drop setting default: "Move it there" for everyone, or only for new installs? | Move for everyone, announced in the release notes |

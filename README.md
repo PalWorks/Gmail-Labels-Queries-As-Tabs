@@ -700,7 +700,7 @@ competitors, notifications and the rating ask.
 
 ### Planned
 
-- [ ] Keyboard shortcuts for tab switching (<kbd>Alt+1</kbd> to <kbd>Alt+9</kbd>) and one-click starter tabs, planned for 1.12.0 in [.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md)
+- [ ] Keyboard shortcuts for tab switching (<kbd>Alt+Shift+1</kbd> to <kbd>Alt+Shift+9</kbd>), one-click starter tabs, and a setting for whether a drop on a tab moves the email or only adds the label, planned for 1.12.0 in [.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md)
 - [ ] Tab grouping and categories
 - [ ] Custom tab icons
 - [ ] Parent and child tabs that mirror nested labels (a sublabel can already be a tab of its own)
