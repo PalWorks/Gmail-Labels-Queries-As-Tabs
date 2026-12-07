@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 export {};
+import { SLIDES } from '../src/modules/onboarding/wizardContent';
 /**
  * welcome.test.ts
  *
@@ -76,7 +77,7 @@ describe('the welcome page mounts the shared wizard', () => {
         loadWelcome();
         await settle();
 
-        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 1 of 6');
+        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 1 of ' + SLIDES.length);
     });
 
     test('there is no dismiss control, because this page is the whole experience', async () => {
@@ -146,7 +147,7 @@ describe('theme, which this page applies to itself', () => {
         await settle();
 
         // The chooser is on the last slide.
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
         const dark = document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement;
         dark.click();
         await settle();
@@ -163,7 +164,7 @@ describe('theme, which this page applies to itself', () => {
 
         loadWelcome();
         await settle();
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
         expect(() => (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click()).not.toThrow();
         await settle();
@@ -175,14 +176,14 @@ describe('theme, which this page applies to itself', () => {
 describe('finishing the tour', () => {
     /** Walk to the last slide and press the finish button. */
     function finish(): void {
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
         (document.querySelector('.glt-ob-next') as HTMLElement).click();
     }
 
     test('the final button says what happens next', async () => {
         loadWelcome();
         await settle();
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
         expect(document.querySelector('.glt-ob-next')?.textContent).toBe('Start using with Gmail');
     });

@@ -23,6 +23,7 @@ import {
     isOnboardingOpen,
     ONBOARDING_MODAL_ID,
 } from '../../src/modules/onboarding/onboardingModal';
+import { SLIDES } from '../../src/modules/onboarding/wizardContent';
 
 async function settle(): Promise<void> {
     for (let i = 0; i < 10; i++) await new Promise((r) => setTimeout(r, 0));
@@ -57,18 +58,18 @@ describe('showing the tour', () => {
         // "Show me around" while the tour is already open means "again".
         showOnboarding();
         (document.querySelector('.glt-ob-next') as HTMLElement).click();
-        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 2 of 6');
+        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 2 of ' + SLIDES.length);
 
         showOnboarding();
 
         expect(document.querySelectorAll('.glt-ob').length).toBe(1);
-        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 1 of 6');
+        expect(document.querySelector('.glt-ob-step')?.textContent).toBe('Step 1 of ' + SLIDES.length);
     });
 });
 
 describe('what follows the first-run tour (1.12.0)', () => {
     const finish = (): void => {
-        for (let i = 0; i < 6; i++) (document.querySelector('.glt-ob-next') as HTMLElement | null)?.click();
+        for (let i = 0; i < SLIDES.length; i++) (document.querySelector('.glt-ob-next') as HTMLElement | null)?.click();
     };
 
     test('finishing runs the follow-up after the tour has closed', async () => {
@@ -115,7 +116,7 @@ describe('dismissing', () => {
 
     test('finishing closes it', () => {
         showOnboarding();
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
         (document.querySelector('.glt-ob-next') as HTMLElement).click();
         expect(isOnboardingOpen()).toBe(false);
     });
@@ -135,7 +136,7 @@ describe('theme, which reaches the real tab bar', () => {
         // Saving through setGlobalTheme is what retints every other open Gmail
         // tab: they are all listening on that storage key already.
         showOnboarding();
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
         (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
         await settle();
@@ -168,7 +169,7 @@ describe('when the extension context has been invalidated', () => {
     test('a context that dies mid-tour is reported on the next save', async () => {
         showOnboarding();
         mockSetGlobalTheme.mockRejectedValue(new Error('Extension context invalidated.'));
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
         (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
         await settle();
@@ -180,7 +181,7 @@ describe('when the extension context has been invalidated', () => {
         const error = jest.spyOn(console, 'error').mockImplementation(() => {});
         showOnboarding();
         mockSetGlobalTheme.mockRejectedValue(new Error('something else entirely'));
-        for (let i = 0; i < 5; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
+        for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
         (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
         await settle();

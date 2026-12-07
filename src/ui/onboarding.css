@@ -485,7 +485,82 @@
     border: 1px solid var(--ob-accent-tab);
 }
 
-/* Slide 5 takes the frame over entirely. */
+/* Slide 5: an email dragged onto a tab. */
+.glt-ob-row {
+    overflow: hidden;
+}
+
+.glt-ob-row.is-grabbed {
+    background: var(--ob-tab-active-bg);
+}
+
+.glt-ob-row.is-leaving {
+    height: 0;
+    border-bottom-width: 0;
+    opacity: 0;
+    transition:
+        height 0.35s ease,
+        opacity 0.25s ease;
+}
+
+.glt-ob-ghost {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    padding: 4px 9px;
+    border-radius: 4px;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ob-on-accent);
+    background: var(--ob-accent);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+        transform 0.75s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.2s ease;
+}
+
+.glt-ob-ghost.is-on {
+    opacity: 0.95;
+}
+
+/* The same look as the real bar's drop target (toolbar.css .drop-target). */
+.glt-ob-tab.is-droptarget {
+    outline: 2px solid var(--ob-accent);
+    outline-offset: 1px;
+    background-color: color-mix(in srgb, var(--ob-accent) 22%, transparent);
+    transform: translateY(-1px);
+}
+
+.glt-ob-toast {
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    z-index: 2;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #fff;
+    background: #323232;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    transition:
+        opacity 0.25s ease,
+        transform 0.25s ease;
+}
+
+.glt-ob-toast.is-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Slide 6 takes the frame over entirely. */
 .glt-ob-overlay {
     position: absolute;
     inset: 0;

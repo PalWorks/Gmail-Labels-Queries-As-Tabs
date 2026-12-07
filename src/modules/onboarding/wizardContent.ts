@@ -44,7 +44,8 @@ export const SLIDES: readonly Slide[] = [
             {
                 text:
                     'Gmail keeps labels in a sidebar you scan every time you switch. This puts the ' +
-                    'ones you use all day in a bar above your inbox, one click each.',
+                    'ones you use all day in a bar above your inbox, one click each. Or no click: ' +
+                    'Alt+Shift+1 to 9 open the first nine (Option+Shift on a Mac).',
             },
         ],
         caption: 'Clients, Invoices and Team move up into a bar',
@@ -82,6 +83,18 @@ export const SLIDES: readonly Slide[] = [
             },
         ],
         caption: 'Team is dragged to second place',
+    },
+    {
+        title: 'Drop an email on a tab to file it',
+        body: [
+            {
+                text:
+                    'Drag any email onto a tab and it moves there: into that label, out of the ' +
+                    'inbox. Only the tab under your pointer lights up, so you see where it will ' +
+                    'land. Rather keep it in the inbox as well? One switch in Settings.',
+            },
+        ],
+        caption: 'A client’s email is dropped on Clients and moves there',
     },
     {
         title: 'Cleanup rules that run in your account, not ours',
@@ -194,11 +207,18 @@ export const DEMO_ROWS: readonly {
     { from: 'Stripe', subject: 'Your payout is on the way', chip: 'green' },
 ];
 
+/**
+ * The drop on slide 5: which message row is dragged (an index into DEMO_ROWS)
+ * onto which tab, and what Gmail would then say. Clients, because it is the
+ * first coloured tab and so stays in view on a phone-width miniature.
+ */
+export const DEMO_DROP = { row: 0, tab: 'clients', toast: 'Moved to Clients' } as const;
+
 /** The query typed into the miniature's search box on slide 2. */
 export const DEMO_QUERY = 'is:unread has:attachment';
 
 /**
- * The rule and script shown on slide 5.
+ * The rule and script shown on slide 6.
  *
  * Kept close to what `generateAppsScript` actually emits: the quoted label, the
  * inbox-only search an archive rule makes, the 200-thread cap, and batches of

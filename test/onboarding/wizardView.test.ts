@@ -13,7 +13,13 @@ export {};
  */
 
 import { createWizard, WizardHandle } from '../../src/modules/onboarding/wizardView';
-import { SLIDES, FINISH_LABEL, THEME_SLIDE_INDEX } from '../../src/modules/onboarding/wizardContent';
+import {
+    SLIDES,
+    FINISH_LABEL,
+    THEME_SLIDE_INDEX,
+    DEMO_DROP,
+    DEMO_TABS,
+} from '../../src/modules/onboarding/wizardContent';
 import { Theme } from '../../src/utils/storage';
 
 function makeHost(overrides: Record<string, unknown> = {}) {
@@ -360,5 +366,66 @@ describe("'system' follows the host, never the operating system", () => {
         wizard!.goTo(0);
 
         expect(root.dataset.resolved).toBe('dark');
+    });
+});
+
+describe('the drop slide (1.12.0)', () => {
+    const dropSlide = (): number => SLIDES.findIndex((s) => s.title.startsWith('Drop an email on a tab'));
+    const before = DEMO_TABS.find((t) => t.key === DEMO_DROP.tab)!.count;
+
+    test('is in the tour, before cleanup rules, and the first slide names the shortcuts', () => {
+        expect(dropSlide()).toBeGreaterThan(0);
+        expect(SLIDES[dropSlide() + 1].title).toMatch(/^Cleanup rules/);
+        const first = SLIDES[0].body.map((b) => ('text' in b ? b.text : b.code)).join('');
+        expect(first).toContain('Alt+Shift+1 to 9');
+    });
+
+    test('carries a row onto one tab, lights only that tab, then files it with a note', () => {
+        jest.useFakeTimers();
+        try {
+            const root = mount(makeHost());
+            wizard!.goTo(dropSlide());
+            const tab = root.querySelector<HTMLElement>(`.glt-ob-tab[data-tab="${DEMO_DROP.tab}"]`)!;
+            const row = root.querySelectorAll<HTMLElement>('.glt-ob-row')[DEMO_DROP.row];
+            jest.advanceTimersByTime(500);
+            expect(row.classList.contains('is-grabbed')).toBe(true);
+            expect(root.querySelector('.glt-ob-ghost')!.classList.contains('is-on')).toBe(true);
+            jest.advanceTimersByTime(1000);
+            expect(root.querySelectorAll('.glt-ob-tab.is-droptarget')).toHaveLength(1);
+            expect(tab.classList.contains('is-droptarget')).toBe(true);
+            jest.advanceTimersByTime(1300);
+            expect(tab.classList.contains('is-droptarget')).toBe(false);
+            expect(row.classList.contains('is-leaving')).toBe(true);
+            expect(tab.querySelector('.glt-ob-count')!.textContent).toBe(String(before + 1));
+            const inboxCount = DEMO_TABS.find((t) => t.key === 'inbox')!.count;
+            expect(root.querySelector('.glt-ob-tab[data-tab="inbox"] .glt-ob-count')!.textContent).toBe(
+                String(inboxCount - 1)
+            );
+            const toast = root.querySelector('.glt-ob-toast')!;
+            expect(toast.classList.contains('is-on')).toBe(true);
+            expect(toast.textContent).toBe(DEMO_DROP.toast);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('leaving the slide puts the row, the count and the note back', () => {
+        jest.useFakeTimers();
+        try {
+            const root = mount(makeHost());
+            wizard!.goTo(dropSlide());
+            jest.advanceTimersByTime(3500);
+            wizard!.goTo(dropSlide() + 1);
+            const tab = root.querySelector<HTMLElement>(`.glt-ob-tab[data-tab="${DEMO_DROP.tab}"]`)!;
+            expect(root.querySelector('.glt-ob-row.is-leaving')).toBeNull();
+            expect(root.querySelector('.glt-ob-toast.is-on')).toBeNull();
+            expect(root.querySelector('.glt-ob-ghost.is-on')).toBeNull();
+            expect(tab.querySelector('.glt-ob-count')!.textContent).toBe(String(before));
+            expect(root.querySelector('.glt-ob-tab[data-tab="inbox"] .glt-ob-count')!.textContent).toBe(
+                String(DEMO_TABS.find((t) => t.key === 'inbox')!.count)
+            );
+        } finally {
+            jest.useRealTimers();
+        }
     });
 });

@@ -26,6 +26,12 @@ _Updated 2026-12-07T05:20:00+00:00._
   label. Dropping an email on the tab you are already viewing says "Already in" and changes
   nothing.
 
+- **The first-run tour shows the newest features.** A new slide, "Drop an email on a tab to
+  file it", plays the drop in the miniature: an email is carried onto the Clients tab, only that
+  tab lights up, the email leaves the inbox, the counts change and Gmail's "Moved to Clients"
+  note appears. The first slide now mentions Alt+Shift+1 to 9. The tour has seven steps instead
+  of six. Leaving the counts slide early no longer leaves its numbers part-way on later slides.
+
 - **Dragging an email onto a tab works again, and the tab it will land on stands out.** Gmail
   changed the cursor it shows while carrying an email (from its own cursor image to the plain
   "grabbing" hand), and the extension took that to mean no drag was happening, so no tab lit up

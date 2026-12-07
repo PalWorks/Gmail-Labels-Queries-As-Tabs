@@ -30,6 +30,7 @@ import {
     DEMO_RAIL,
     DEMO_ROWS,
     DEMO_QUERY,
+    DEMO_DROP,
     DEMO_RULE,
     DEMO_SCRIPT_LINES,
     CopySegment,
@@ -210,8 +211,10 @@ export function createWizard(host: WizardHost): WizardHandle {
     demoBody.appendChild(rail);
 
     const list = el('div', 'glt-ob-list');
+    const rowNodes: HTMLElement[] = [];
     for (const row of DEMO_ROWS) {
         const r = el('div', 'glt-ob-row');
+        rowNodes.push(r);
         if (row.unread) r.classList.add('is-unread');
         r.appendChild(el('span', 'glt-ob-from', row.from));
         r.appendChild(el('span', 'glt-ob-subject', row.subject));
@@ -224,7 +227,13 @@ export function createWizard(host: WizardHost): WizardHandle {
     demoBody.appendChild(list);
     demo.appendChild(demoBody);
 
-    // Slide 5 covers the miniature entirely.
+    // Slide 5: what Gmail carries under the pointer, and what it says after.
+    const ghost = el('div', 'glt-ob-ghost', 'Move 1 conversation');
+    frame.appendChild(ghost);
+    const toast = el('div', 'glt-ob-toast', DEMO_DROP.toast);
+    frame.appendChild(toast);
+
+    // Slide 6 covers the miniature entirely.
     const overlay = el('div', 'glt-ob-overlay');
     const ruleRow = el('div', 'glt-ob-rule');
     ruleRow.appendChild(el('span', '', DEMO_RULE.label));
@@ -440,6 +449,57 @@ export function createWizard(host: WizardHost): WizardHandle {
         }, 850);
     }
 
+    /** Where `node` sits inside the frame, for placing the ghost over it. */
+    function inFrame(node: HTMLElement): { x: number; y: number; h: number } {
+        const f = frame.getBoundingClientRect();
+        const r = node.getBoundingClientRect();
+        return { x: r.left - f.left, y: r.top - f.top, h: r.height };
+    }
+
+    /**
+     * Slide 5: a message is picked up, carried to its tab, which lights up,
+     * and dropped. The row leaves the list, the tab's count goes up by one and
+     * Gmail's note says where it went.
+     */
+    function dropOnTab(): void {
+        const row = rowNodes[DEMO_DROP.row];
+        const tab = tabNodes.get(DEMO_DROP.tab);
+        const count = countNodes.get(DEMO_DROP.tab);
+        const before = DEMO_TABS.find((t) => t.key === DEMO_DROP.tab)?.count ?? 0;
+        if (!row || !tab || !count) return;
+        const land = (): void => {
+            ghost.classList.remove('is-on');
+            tab.classList.remove('is-droptarget');
+            row.classList.remove('is-grabbed');
+            row.classList.add('is-leaving');
+            // An unread email moved out of the inbox: one more on its tab, one less on Inbox.
+            const unread = DEMO_ROWS[DEMO_DROP.row]?.unread ? 1 : 0;
+            count.textContent = String(before + unread);
+            const inbox = countNodes.get('inbox');
+            if (inbox) inbox.textContent = String(Math.max(0, Number(inbox.textContent) - unread));
+            toast.classList.add('is-on');
+        };
+        if (reduced) {
+            land();
+            return;
+        }
+        row.classList.add('is-grabbed');
+        const from = inFrame(row);
+        ghost.style.transition = 'none';
+        ghost.style.transform = `translate(${from.x + 24}px, ${from.y + 6}px)`;
+        ghost.classList.add('is-on');
+        later(() => {
+            // Just under the tab, as Gmail's box hangs under the pointer, so
+            // the lit tab's name stays readable.
+            const to = inFrame(tab);
+            ghost.style.transition = '';
+            ghost.style.transform = `translate(${to.x + 18}px, ${to.y + to.h - 2}px)`;
+        }, 300);
+        later(() => tab.classList.add('is-droptarget'), 1000);
+        later(land, 2300);
+        later(() => toast.classList.remove('is-on'), 5200);
+    }
+
     /** Return the miniature to the state a slide starts from. */
     function resetDemo(): void {
         clearTimers();
@@ -456,6 +516,18 @@ export function createWizard(host: WizardHost): WizardHandle {
         const saved = tabNodes.get('saved');
         if (team && saved) bar.insertBefore(team, saved); // undo any reorder
         saved?.classList.remove('is-landing');
+
+        // Undo slide 5's drop.
+        ghost.classList.remove('is-on');
+        toast.classList.remove('is-on');
+        rowNodes.forEach((r) => r.classList.remove('is-grabbed', 'is-leaving'));
+        tabNodes.get(DEMO_DROP.tab)?.classList.remove('is-droptarget');
+        // Every count back to its own number: slide 5 changes two, and leaving
+        // slide 3 before its count-up finished leaves them part-way.
+        for (const tab of DEMO_TABS) {
+            const node = countNodes.get(tab.key);
+            if (node) node.textContent = String(tab.count);
+        }
     }
 
     function playSlide(i: number): void {
@@ -496,7 +568,8 @@ export function createWizard(host: WizardHost): WizardHandle {
         }
 
         if (i === 3) later(reorder, 450);
-        if (i === 4) later(() => (demo.dataset.overlay = 'on'), 200);
+        if (i === 4) later(dropOnTab, 450);
+        if (i === 5) later(() => (demo.dataset.overlay = 'on'), 200);
     }
 
     // -----------------------------------------------------------------------
