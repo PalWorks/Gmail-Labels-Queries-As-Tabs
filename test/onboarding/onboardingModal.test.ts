@@ -138,7 +138,7 @@ describe('theme, which reaches the real tab bar', () => {
         showOnboarding();
         for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
-        (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (document.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(mockApplyTheme).toHaveBeenCalledWith('dark');
@@ -171,7 +171,7 @@ describe('when the extension context has been invalidated', () => {
         mockSetGlobalTheme.mockRejectedValue(new Error('Extension context invalidated.'));
         for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
-        (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (document.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(document.querySelector('.glt-ob h3')?.textContent).toBe('Reload Gmail to continue');
@@ -183,7 +183,7 @@ describe('when the extension context has been invalidated', () => {
         mockSetGlobalTheme.mockRejectedValue(new Error('something else entirely'));
         for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
-        (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (document.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(document.querySelector('.glt-ob-title')?.textContent).toBe('Pick your look');

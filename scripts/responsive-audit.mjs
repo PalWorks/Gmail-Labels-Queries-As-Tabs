@@ -201,6 +201,13 @@ function measure({ touch, touchMin, min }) {
         }
     }
 
+    // 6b. The starter tabs dialog keeps its own width: a shared cap once shrank it to 400px.
+    for (const box of all.filter((el) => el.matches('.glt-starter-modal'))) {
+        const want = Math.min(760, vw - 32);
+        const got = box.getBoundingClientRect().width;
+        if (got + 1 < want) failures.push(`starter tabs dialog too narrow: ${Math.round(got)}px, expected ${want}px`);
+    }
+
     // 7. Settings: two columns from 1200px, one below, each card whole.
     const cols = Array.from(document.querySelectorAll('#section-settings:not(.hidden) .settings-col')).filter(visible);
     if (cols.length === 2) {

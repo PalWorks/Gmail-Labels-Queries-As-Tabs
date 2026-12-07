@@ -148,7 +148,7 @@ describe('theme, which this page applies to itself', () => {
 
         // The chooser is on the last slide.
         for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
-        const dark = document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement;
+        const dark = document.querySelectorAll('.glt-ob-theme')[2] as HTMLElement;
         dark.click();
         await settle();
 
@@ -166,7 +166,7 @@ describe('theme, which this page applies to itself', () => {
         await settle();
         for (let i = 0; i < SLIDES.length - 1; i++) (document.querySelector('.glt-ob-next') as HTMLElement).click();
 
-        expect(() => (document.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click()).not.toThrow();
+        expect(() => (document.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click()).not.toThrow();
         await settle();
         expect(error).toHaveBeenCalled();
         error.mockRestore();

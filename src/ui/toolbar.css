@@ -1696,7 +1696,8 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
    Every modal fits the window: the body scrolls, the header and footer stay.
    --------------------------------------------------------------------------- */
 :where(.gmail-tabs-modal) .modal-content {
-    width: min(400px, calc(100vw - 24px));
+    /* A cap, not a width: each dialog keeps its own width (starter tabs is 760px). */
+    max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
     display: flex;
     flex-direction: column;

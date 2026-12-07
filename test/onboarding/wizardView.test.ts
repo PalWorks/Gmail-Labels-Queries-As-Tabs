@@ -155,7 +155,7 @@ describe('the theme chooser', () => {
         const root = mount(host);
         await settle();
 
-        expect(root.querySelectorAll('.glt-ob-theme')[1].getAttribute('aria-pressed')).toBe('true');
+        expect(root.querySelectorAll('.glt-ob-theme')[2].getAttribute('aria-pressed')).toBe('true');
         expect(root.dataset.resolved).toBe('dark');
     });
 
@@ -164,7 +164,7 @@ describe('the theme chooser', () => {
         const root = mount(host);
         wizard!.goTo(THEME_SLIDE_INDEX);
 
-        (root.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(root.dataset.resolved).toBe('dark');
@@ -175,7 +175,7 @@ describe('the theme chooser', () => {
     test('exactly one card is pressed at a time', async () => {
         const root = mount(makeHost());
         wizard!.goTo(THEME_SLIDE_INDEX);
-        (root.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         const pressed = [...root.querySelectorAll('.glt-ob-theme')].filter(
@@ -189,7 +189,7 @@ describe('the theme chooser', () => {
         const root = mount(host);
         wizard!.goTo(THEME_SLIDE_INDEX);
 
-        (root.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(host.onError).toHaveBeenCalled();
@@ -202,7 +202,7 @@ describe('the theme chooser', () => {
         const root = mount(host);
         wizard!.goTo(THEME_SLIDE_INDEX);
 
-        (root.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
         await settle();
 
         expect(root.dataset.resolved).toBe('dark');
@@ -336,7 +336,7 @@ describe("'system' follows the host, never the operating system", () => {
         const root = mount(host);
         wizard!.goTo(THEME_SLIDE_INDEX);
 
-        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[0] as HTMLElement).click();
         await settle();
 
         expect(host.resolveSystem).toHaveBeenCalled();
@@ -348,7 +348,7 @@ describe("'system' follows the host, never the operating system", () => {
         const root = mount(host);
         wizard!.goTo(THEME_SLIDE_INDEX);
 
-        (root.querySelectorAll('.glt-ob-theme')[0] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[1] as HTMLElement).click();
         await settle();
 
         expect(root.dataset.resolved).toBe('light');
@@ -360,7 +360,7 @@ describe("'system' follows the host, never the operating system", () => {
         const resolveSystem = jest.fn().mockReturnValue('light' as const);
         const root = mount(makeHost({ resolveSystem }));
         wizard!.goTo(THEME_SLIDE_INDEX);
-        (root.querySelectorAll('.glt-ob-theme')[2] as HTMLElement).click();
+        (root.querySelectorAll('.glt-ob-theme')[0] as HTMLElement).click();
         expect(root.dataset.resolved).toBe('light');
 
         resolveSystem.mockReturnValue('dark');
