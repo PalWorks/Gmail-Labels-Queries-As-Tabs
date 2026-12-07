@@ -928,9 +928,13 @@ something, a single reading is worth nothing.
 - [x] Live in the 9226 browser: shortcuts, starter tabs, the drop setting, drops on label, Inbox,
       Starred and refused tabs, the sender icons chip and tour switch, notices (2026-12-07).
 - [x] Screenshots and tiles regenerated from the 1.12.0 build.
-- [ ] Website privacy policy and terms (shorter, sender icons on by default from 1.12.0)
-      deployed before the submission, since the build changes when a domain is sent.
-- [ ] Description 1.4 and the new screenshots pasted into the dashboard; uploaded and submitted.
+- [x] Website privacy policy and terms (shorter, sender icons on by default from 1.12.0)
+      deployed before the submission, since the build changes when a domain is sent (website
+      f5a48c5, deploy run 47868091889, read back live 2026-12-07T16:40:00+00:00).
+- [x] Description 1.4, the five new screenshots (localised and global sets) and both promo tiles
+      saved in the dashboard draft and read back after a reload; data usage unchanged (personal
+      information and personal communications); uploaded and submitted: PENDING_REVIEW, read
+      with `node scripts/cws-upload.mjs` at 2026-12-07T16:43:21+00:00. Video unchanged (1.11.0).
 - [ ] On approval: website `LIVE_VERSION` 1.12.0, its FAQ and feature text (release/1.12.0
       branch of the website repository), deployed.
 
