@@ -1620,6 +1620,35 @@ function showEmptyState(containerId: string, message: string): void {
     }
 }
 
+/** The letter each page's cards are numbered under: S1, S2 on Settings, R1 on rules, and so on. */
+export const CARD_PREFIXES: Readonly<Record<string, string>> = {
+    settings: 'S',
+    rules: 'R',
+    guide: 'G',
+    privacy: 'P',
+    contact: 'F',
+    logs: 'L',
+};
+
+/**
+ * Give every card a small number in its corner (S1, R2…), so anyone can name
+ * a card when asking about it. Numbered in page order, hidden cards included,
+ * so a number never changes with what is showing.
+ */
+export function numberCards(root: ParentNode = document): void {
+    for (const [section, prefix] of Object.entries(CARD_PREFIXES)) {
+        const cards = root.querySelectorAll<HTMLElement>(`#section-${section} .card`);
+        cards.forEach((card, i) => {
+            if (card.querySelector(':scope > .card-id')) return;
+            const id = document.createElement('span');
+            id.className = 'card-id';
+            id.setAttribute('aria-hidden', 'true');
+            id.textContent = `${prefix}${i + 1}`;
+            card.prepend(id);
+        });
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Initialization
 // ---------------------------------------------------------------------------
@@ -1655,6 +1684,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupFeedbackForm();
 
     // Page chrome that must render even with no Gmail account set up yet.
+    numberCards();
     renderVersionTag();
     setupIntegrationHealth();
     renderIntegrationHealth().catch((e) => {

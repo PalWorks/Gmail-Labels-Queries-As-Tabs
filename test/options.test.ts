@@ -1361,3 +1361,28 @@ describe('import file checks', () => {
         alertSpy.mockRestore();
     });
 });
+
+// ---------------------------------------------------------------------------
+// Card numbers (1.12.0): S1, R1… so anyone can name a card
+// ---------------------------------------------------------------------------
+
+describe('card numbers', () => {
+    test('every card is numbered per page, in page order, hidden ones included, once', () => {
+        let mod: typeof import('../src/options') | undefined;
+        jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            mod = require('../src/options');
+        });
+        document.body.innerHTML = `
+            <section id="section-settings"><div class="section-header"></div>
+                <div class="card"></div><div class="card hidden"></div><div class="card"></div></section>
+            <section id="section-contact"><div class="contact-grid">
+                <div class="card"></div><div class="card"></div></div></section>`;
+        mod!.numberCards();
+        mod!.numberCards();
+        const ids = (sel: string) => Array.from(document.querySelectorAll(`${sel} .card-id`)).map((e) => e.textContent);
+        expect(ids('#section-settings')).toEqual(['S1', 'S2', 'S3']);
+        expect(ids('#section-contact')).toEqual(['F1', 'F2']);
+        expect(document.querySelector('.card-id')!.getAttribute('aria-hidden')).toBe('true');
+    });
+});

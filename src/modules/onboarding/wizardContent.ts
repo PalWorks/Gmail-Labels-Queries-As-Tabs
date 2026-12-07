@@ -43,9 +43,8 @@ export const SLIDES: readonly Slide[] = [
         body: [
             {
                 text:
-                    'Gmail keeps labels in a sidebar you scan every time you switch. This puts the ' +
-                    'ones you use all day in a bar above your inbox, one click each. Or no click: ' +
-                    'Alt+Shift+1 to 9 open the first nine (Option+Shift on a Mac).',
+                    'The labels you use all day, one click away above your inbox. ' +
+                    'Or press Alt+Shift+1 to 9 (Option+Shift on a Mac).',
             },
         ],
         caption: 'Clients, Invoices and Team move up into a bar',
@@ -53,11 +52,9 @@ export const SLIDES: readonly Slide[] = [
     {
         title: 'Pin a label, or a whole search',
         body: [
-            { text: 'Any label becomes a tab. So does any Gmail search: ' },
+            { text: 'Any label or any search, such as ' },
             { code: 'is:unread has:attachment' },
-            {
-                text: ' stops being something you retype and becomes a button that is always ' + 'there.',
-            },
+            { text: ', becomes a tab.' },
         ],
         caption: 'Search, then press + to keep it',
     },
@@ -65,10 +62,7 @@ export const SLIDES: readonly Slide[] = [
         title: 'Counts from Gmail, colour where it earns its place',
         body: [
             {
-                text:
-                    'Unread counts are read from Gmail itself and keep up as mail arrives. Give ' +
-                    'the views that matter a colour so they stand out — colour is never the ' +
-                    'only signal, so the tabs still read without it.',
+                text: 'Unread counts update as mail arrives. Colour the tabs that matter.',
             },
         ],
         caption: 'Counts fill in; colour marks the ones that matter',
@@ -77,9 +71,7 @@ export const SLIDES: readonly Slide[] = [
         title: 'Drag to reorder. It follows you.',
         body: [
             {
-                text:
-                    'Hold a tab and drop it where you want it. Your order syncs to every Chrome ' +
-                    'you sign in to, and each account keeps its own tabs, colours and rules.',
+                text: 'Drag a tab to move it. Your tabs follow you to every Chrome you sign in to.',
             },
         ],
         caption: 'Team is dragged to second place',
@@ -88,10 +80,7 @@ export const SLIDES: readonly Slide[] = [
         title: 'Drop an email on a tab to file it',
         body: [
             {
-                text:
-                    'Drag any email onto a tab and it moves there: into that label, out of the ' +
-                    'inbox. Only the tab under your pointer lights up, so you see where it will ' +
-                    'land. Rather keep it in the inbox as well? One switch in Settings.',
+                text: 'Drag an email onto a tab to move it there.',
             },
         ],
         caption: 'A client’s email is dropped on Clients and moves there',
@@ -101,9 +90,8 @@ export const SLIDES: readonly Slide[] = [
         body: [
             {
                 text:
-                    'Archive newsletters after 14 days, clear Promotions after 30. The extension ' +
-                    'writes a Google Apps Script — you read every line, you paste it, you ' +
-                    'schedule it. Mail goes to Trash, where Gmail keeps it for 30 days.',
+                    'Archive newsletters after 14 days, clear Promotions after 30. It runs as a ' +
+                    'script in your own Google account. Deleted mail stays in Trash for 30 days.',
             },
         ],
         caption: 'One rule, and the script it generates',
@@ -112,9 +100,7 @@ export const SLIDES: readonly Slide[] = [
         title: 'Pick your look',
         body: [
             {
-                text:
-                    'The bar follows Gmail’s own theme, not just your operating system. ' +
-                    'Choose one and watch it change here, and everywhere else you have Gmail open.',
+                text: 'Choose a theme. It applies everywhere you have Gmail open.',
             },
         ],
         caption: 'The bar, in the theme you choose',

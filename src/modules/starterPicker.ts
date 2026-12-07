@@ -159,13 +159,7 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
     packSection.appendChild(cards);
     const domain = teamDomain(opts.email);
     if (domain) {
-        packSection.appendChild(
-            el(
-                'p',
-                'glt-starter-note',
-                `"My team" finds mail from @${domain}. It is worked out in your browser and goes nowhere.`
-            )
-        );
+        packSection.appendChild(el('p', 'glt-starter-note', `"My team" shows mail from @${domain}.`));
     }
     root.appendChild(packSection);
 
@@ -207,9 +201,7 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
         tidySection.appendChild(row);
     }
     if (tidyRows.some((r) => r.rule)) {
-        tidySection.appendChild(
-            el('p', 'glt-starter-note', 'A cleanup rule runs once cleanup is set up in Settings, Automation rules.')
-        );
+        tidySection.appendChild(el('p', 'glt-starter-note', 'Rules run once cleanup is set up in Automation rules.'));
     }
     if (tidyRows.length > 0) root.appendChild(tidySection);
 

@@ -108,14 +108,13 @@
             <section class="section" id="section-settings" data-section="settings">
                 <div class="section-header">
                     <h1>⚙️ Settings</h1>
-                    <p class="section-subtitle">Manage your tabs, preferences, and data.</p>
+                    <p class="section-subtitle">Tabs, preferences and data.</p>
                 </div>
 
                 <!-- Tour -->
                 <div class="card">
                     <h3>New here?</h3>
-                    <p class="muted">A one-minute tour of tabs, unread counts, colours, reordering and automation
-                        rules. It opens over Gmail so you can see the real tab bar change as you go.</p>
+                    <p class="muted">A one-minute tour, right over Gmail.</p>
                     <button type="button" id="settings-tour-btn" class="btn-secondary">Show me around</button>
                 </div>
 
@@ -132,8 +131,7 @@
                 <!-- Add Tab -->
                 <div class="card">
                     <h3>Add tab</h3>
-                    <p class="muted">Type a Gmail label name or paste a Gmail view URL (e.g. #search/...). The extension
-                        will detect the type automatically.</p>
+                    <p class="muted">A label name, or a Gmail link such as #search/…</p>
                     <div class="add-tab-controls">
                         <input type="text" id="settings-add-input" class="input-text full-width"
                             aria-label="Label name or view URL" aria-describedby="settings-add-error"
@@ -150,7 +148,7 @@
                 <!-- Starter tabs (1.12.0) -->
                 <div class="card" id="starter-card">
                     <h3>Starter tabs</h3>
-                    <p class="muted">A ready-made set of tabs for how you use email, and tidy-up tabs. Your own labels are offered too when you open this from Gmail&rsquo;s Manage tabs.</p>
+                    <p class="muted">Ready-made tabs to get going.</p>
                     <button type="button" id="settings-starter-btn" class="btn-secondary full-width" aria-expanded="false" aria-controls="settings-starter-picker">Add starter tabs</button>
                     <div id="settings-starter-picker" hidden></div>
                 </div>
@@ -158,7 +156,7 @@
                 <!-- Tab List -->
                 <div class="card">
                     <h3>Your tabs</h3>
-                    <p class="muted">Drag to reorder. Changes save automatically.</p>
+                    <p class="muted">Drag to reorder.</p>
                     <ul id="settings-tab-list" class="settings-tab-list">
                         <li class="muted">Loading...</li>
                     </ul>
@@ -187,7 +185,7 @@
                     <div class="pref-row pref-row-wrap">
                         <span class="pref-text">
                             <label for="pref-drop-action">When you drop an email on a tab</label>
-                            <span class="muted" id="pref-drop-action-hint">Moving takes it out of the inbox, or off the label you dragged it from</span>
+                            <span class="muted" id="pref-drop-action-hint">Move takes it out of where it was</span>
                         </span>
                         <select id="pref-drop-action" class="input-select" aria-describedby="pref-drop-action-hint">
                             <option value="move">Move it there</option>
@@ -199,10 +197,7 @@
                 <!-- Sender icons (ADR-027) -->
                 <div class="card" id="sender-icons-card">
                     <h3>Sender icons</h3>
-                    <p class="muted">
-                        A small chip at the start of each inbox row saying which organisation the mail is from,
-                        such as <code>mashreq.com</code>. Off until you turn it on.
-                    </p>
+                    <p class="muted">An icon on each inbox row showing who the mail is from.</p>
                     <div class="pref-row">
                         <span id="pref-sender-icons-label">Show sender icons</span>
                         <label class="toggle-switch">
@@ -225,14 +220,9 @@
                             <span class="toggle-slider"></span>
                         </label>
                     </div>
-                    <p class="muted" id="pref-sender-favicons-note">
-                        Off, each sender gets a coloured letter and nothing is requested from anywhere. On, the
-                        domain of each sender in view (never the address, the name or the subject) is sent to
-                        Google&rsquo;s icon service at <code>t0.gstatic.com</code>, or <code>www.google.com</code>
-                        if that cannot be reached, to fetch the website&rsquo;s icon.
-                    </p>
+                    <p class="muted" id="pref-sender-favicons-note">Sends only the sender&rsquo;s domain to Google&rsquo;s icon service.</p>
                     <div class="pref-row">
-                        <label for="pref-sender-mailbox" id="pref-sender-mailbox-label">Mail from gmail.com, outlook.com and other mailbox providers</label>
+                        <label for="pref-sender-mailbox" id="pref-sender-mailbox-label">Mail from Gmail, Outlook and similar</label>
                         <select id="pref-sender-mailbox" class="input-select">
                             <option value="initial">The sender&rsquo;s initial</option>
                             <option value="provider">The provider&rsquo;s icon</option>
@@ -243,12 +233,7 @@
                 <!-- Gmail integration health -->
                 <div class="card">
                     <h3>Gmail integration</h3>
-                    <p class="muted">
-                        Parts of this extension add to Gmail&rsquo;s own menus and inbox list. Gmail changes,
-                        and sometimes tries different layouts with different people, so this
-                        says whether they are working for you right now. Nothing here is sent
-                        anywhere.
-                    </p>
+                    <p class="muted">Whether each part works in your Gmail right now.</p>
                     <div class="pref-row">
                         <span id="health-tab-bar-name">Tab bar</span>
                         <span class="health-pill" id="health-tab-bar" role="status" aria-labelledby="health-tab-bar-name">&ndash;</span>
@@ -286,13 +271,11 @@
             <section class="section hidden" id="section-rules" data-section="rules">
                 <div class="section-header">
                     <h1>⚡ Automation rules</h1>
-                    <p class="section-subtitle">Configure per-tab rules to automatically manage emails via Google Apps
-                        Script.</p>
+                    <p class="section-subtitle">Daily cleanup for your tabs, run by Apps Script in your account.</p>
                 </div>
                 <div class="card hidden" id="rule-templates-card">
                     <h3>Starter templates</h3>
-                    <p class="muted">One click sets up a common cleanup: creates the tab (if missing) and an
-                        enabled rule. Rename or tweak afterward.</p>
+                    <p class="muted">One click adds the tab and its rule.</p>
                     <div id="rule-templates-grid" class="rule-templates-grid"></div>
                 </div>
                 <div class="card" id="rules-list-card">
@@ -307,12 +290,10 @@
                     </div>
                     <button type="button" id="generate-script-btn" class="btn-primary full-width">Generate and copy script</button>
                     <div class="script-next" id="script-next" role="status" hidden>
-                        <p><strong>Copied.</strong> Next: in a new Apps Script project, select what is already there
-                            (<kbd>Ctrl+A</kbd>), paste over it (<kbd>Ctrl+V</kbd>), save (<kbd>Ctrl+S</kbd>), then press
-                            <strong>Run</strong> and allow access. That is all.</p>
-                        <p class="script-next-account">Open Apps Script in the same Google account:
-                            <strong id="script-next-account"></strong>. If it opens in another, switch account from the
-                            picture at its top right first.</p>
+                        <p><strong>Copied.</strong> In a new Apps Script project: <kbd>Ctrl+A</kbd>, <kbd>Ctrl+V</kbd>,
+                            <kbd>Ctrl+S</kbd>, then <strong>Run</strong> and allow access.</p>
+                        <p class="script-next-account">Use the same Google account:
+                            <strong id="script-next-account"></strong>.</p>
                         <a href="https://script.new" target="_blank" rel="noopener"
                             class="btn-secondary full-width script-next-open">Open a new Apps Script project ↗</a>
                     </div>
@@ -325,43 +306,36 @@
             <section class="section hidden" id="section-guide" data-section="guide">
                 <div class="section-header">
                     <h1>📖 User guide</h1>
-                    <p class="section-subtitle">How to set up email automation in five steps, about two minutes.</p>
+                    <p class="section-subtitle">Set up automation in five steps.</p>
                 </div>
                 <div class="card guide-card">
                     <ol class="guide-steps">
                         <li>
                             <strong>Configure your rules</strong>
-                            <p>Go to <a href="#rules">Automation rules</a> and set up actions for each tab (trash,
-                                archive, mark read, or move).</p>
+                            <p>In <a href="#rules">Automation rules</a>, pick an action for each tab.</p>
                         </li>
                         <li>
                             <strong>Generate the script</strong>
-                            <p>Click <strong>"Generate and copy script"</strong>. The Apps Script code is copied to your
-                                clipboard.</p>
+                            <p>Click <strong>Generate and copy script</strong>.</p>
                         </li>
                         <li>
                             <strong>Open a new Apps Script project</strong>
                             <p><a href="https://script.new" target="_blank" rel="noopener" class="btn-link">Open a new
-                                    Apps Script project ↗</a> It opens in your own Google account.</p>
+                                    Apps Script project ↗</a></p>
                         </li>
                         <li>
                             <strong>Paste and save</strong>
-                            <p>Select the code that is already there (<kbd>Ctrl+A</kbd>), paste yours
-                                (<kbd>Ctrl+V</kbd>), and save (<kbd>Ctrl+S</kbd>).</p>
+                            <p><kbd>Ctrl+A</kbd>, <kbd>Ctrl+V</kbd>, <kbd>Ctrl+S</kbd>.</p>
                         </li>
                         <li>
                             <strong>Press Run, then allow access</strong>
-                            <p>Press <strong>Run</strong> at the top. <code>installDailyCleanup</code> is already
-                                selected: it schedules the cleanup for once a day and cleans nothing yet. Google then
-                                asks for access:</p>
+                            <p>Press <strong>Run</strong>. This schedules the daily cleanup.</p>
                             <ol class="guide-substeps">
-                                <li>Click <strong>Review permissions</strong>, then choose your Google account.</li>
-                                <li>Google warns that it <em>hasn&rsquo;t verified this app</em>. That is expected:
-                                    the app is the script you just pasted, in your own account, and nobody else
-                                    reviews it. If the warning is a whole page, click <strong>Advanced</strong>, then
-                                    <strong>Go to Untitled project (unsafe)</strong> (or your project&rsquo;s name).</li>
-                                <li>Click <strong>Allow</strong> (or <strong>Continue</strong>). The log at the bottom
-                                    says <em>Done</em>.</li>
+                                <li><strong>Review permissions</strong>, then choose your account.</li>
+                                <li>&ldquo;Google hasn&rsquo;t verified this app&rdquo; is expected: it is your own
+                                    script. Click <strong>Advanced</strong>, then <strong>Go to Untitled project
+                                    (unsafe)</strong>.</li>
+                                <li>Click <strong>Allow</strong>. The log says <em>Done</em>.</li>
                             </ol>
                         </li>
                     </ol>
@@ -374,19 +348,16 @@
                     </div>
                     <div class="faq-item">
                         <strong>Is it safe?</strong>
-                        <p>Yes. "Delete" always uses <strong>Trash</strong>. Emails are recoverable for 30 days.
-                            Nothing is permanently deleted.</p>
+                        <p>Yes. Delete means Trash, recoverable for 30 days.</p>
                     </div>
                     <div class="faq-item">
                         <strong>How do I stop it?</strong>
-                        <p>Open your project at <a href="https://script.google.com" target="_blank"
-                                rel="noopener">script.google.com</a>, choose <code>removeDailyCleanup</code> in the list
-                            next to <strong>Run</strong>, and press <strong>Run</strong>.</p>
+                        <p>In your project at <a href="https://script.google.com" target="_blank"
+                                rel="noopener">script.google.com</a>, run <code>removeDailyCleanup</code>.</p>
                     </div>
                     <div class="faq-item">
                         <strong>What if I change a rule?</strong>
-                        <p>Update your rules here, click "Generate and copy script" again, paste over the old script in
-                            Apps Script, and save. The daily run uses the new code; there is no need to press Run again.</p>
+                        <p>Generate and copy the script again, paste over the old one and save.</p>
                     </div>
                 </div>
             </section>
@@ -395,68 +366,40 @@
             <section class="section hidden" id="section-privacy" data-section="privacy">
                 <div class="section-header">
                     <h1>🔒 Privacy</h1>
-                    <p class="section-subtitle">Your data stays with you. Always.</p>
+                    <p class="section-subtitle">Your data stays with you.</p>
                 </div>
                 <div class="card">
-                    <h3>No Tracking, No Telemetry</h3>
-                    <p>This extension makes <strong>no background network requests</strong>. No analytics, no tracking,
-                        no telemetry. Your browsing data never leaves your browser.</p>
-                    <p>There are two exceptions, and each happens only because you asked for it. One is the website
-                        icons described below, which stay off unless you turn them on. The other is pressing <strong>Send
-                            feedback</strong> on the Support &amp; feedback page, which sends your message, your optional email address,
-                        and, unless you untick the diagnostics box, the extension version, your browser build and how
-                        many tabs, rules and accounts you have. Never your labels, tab names, contacts or mail.</p>
-                    <p>Feedback travels through our own relay, which runs on Cloudflare at
-                        <code>gmail-tabs-feedback.sunmooncal.workers.dev</code>. The relay posts your message to our
-                        team&rsquo;s Google Chat space, or, if Chat cannot be reached, hands it to the email service
-                        Resend, which delivers it to <code>support@palworks.ai</code>. The relay keeps your message,
-                        with the reply address and diagnostics you sent but never your network address, in a
-                        database on Cloudflare for one year so we can plan fixes, then deletes it. It also keeps a
-                        short-lived counter that limits how often one network can send, under a hashed form of the
-                        network address rather than the address itself, and a tally of messages (which product,
-                        which category and when) kept for up to 400 days. Google Chat, Resend and our support inbox
-                        hold what they deliver like any other message.</p>
+                    <h3>No tracking</h3>
+                    <p>No analytics, no telemetry, no background requests. Only two things ever leave your browser,
+                        and only when you ask: website icons, if you turn them on, and feedback you send.</p>
+                    <a href="https://palworks.github.io/Gmail-Labels-As-Tabs/privacy/" target="_blank" rel="noopener"
+                        class="link-subtle">Full privacy policy ↗</a>
                 </div>
                 <div class="card">
-                    <h3>Website Icons, Only If You Ask</h3>
-                    <p>Sender icons are off unless you turn them on, and even then they draw a coloured letter and
-                        request nothing. Only if you also turn on <strong>Load website icons</strong> does the
-                        extension ask Google&rsquo;s icon service for each sender&rsquo;s website icon, at
-                        <code>t0.gstatic.com</code>, or <code>www.google.com</code> if that cannot be reached. What it
-                        sends is the domain alone, such as <code>mashreq.com</code>: never the address, the name, the
-                        subject or anything in the message. The request carries no referrer, and each domain is asked
-                        once and remembered.</p>
+                    <h3>Website icons, only if you ask</h3>
+                    <p>Off unless you turn them on. Then only each sender&rsquo;s domain, such as
+                        <code>mashreq.com</code>, goes to Google&rsquo;s icon service (<code>t0.gstatic.com</code> or
+                        <code>www.google.com</code>).</p>
                 </div>
                 <div class="card">
-                    <h3>When You Leave, We Ask Why</h3>
-                    <p>Uninstalling opens one page on our own website, <code>palworks.github.io</code>, with one
-                        optional question: why you left. Chrome opens it after the extension is already removed. Nothing
-                        is sent from the extension. The link carries the extension version and, after a <code>#</code> that
-                        browsers never send to a server, your Gmail address, so the optional reply field is filled in for
-                        you; the page removes it from the address bar before anything else loads, and you can clear the
-                        field. No settings, no identifier. Answering is entirely optional, closing the tab sends nothing,
-                        and an answer reaches our support mailbox and no one else.
-                    </p>
+                    <h3>When you leave</h3>
+                    <p>Uninstalling opens one optional question on our website. Nothing is sent unless you answer.</p>
                 </div>
                 <div class="card">
-                    <h3>Your Settings Stay in Chrome</h3>
-                    <p>All settings are stored in <code>chrome.storage.sync</code>, which Chrome syncs between your
-                        own browsers through your Google account. The extension never sends them anywhere itself.
-                        Apart from feedback you choose to send, described above, everything stays in your browser.</p>
+                    <h3>Your settings stay in Chrome</h3>
+                    <p>Saved in Chrome&rsquo;s own sync storage. The extension never sends them anywhere.</p>
                 </div>
                 <div class="card">
-                    <h3>Apps Script Runs Under Your Account</h3>
-                    <p>The generated Apps Script runs under <strong>your own Google account</strong>. This extension has
-                        no access to your Gmail, no API keys, and no OAuth tokens. The script is entirely yours.</p>
+                    <h3>Apps Script runs in your account</h3>
+                    <p>We have no access to your Gmail, no keys and no tokens.</p>
                 </div>
                 <div class="card">
-                    <h3>Permissions Explained</h3>
+                    <h3>Permissions</h3>
                     <ul class="privacy-list">
-                        <li><strong>storage</strong>: Save your tab configuration and rules</li>
-                        <li><strong>downloads</strong>: Export your settings as a JSON file</li>
-                        <li><strong>scripting</strong>: Start the tab bar in a Gmail tab that was already open, so
-                            installing or updating does not make you reload Gmail</li>
-                        <li><strong>host (mail.google.com)</strong>: Inject the tab bar into Gmail's UI</li>
+                        <li><strong>storage</strong>: Save your tabs and rules</li>
+                        <li><strong>downloads</strong>: Export your settings</li>
+                        <li><strong>scripting</strong>: Start the tab bar in Gmail tabs already open</li>
+                        <li><strong>mail.google.com</strong>: Show the tab bar in Gmail</li>
                     </ul>
                 </div>
             </section>
@@ -465,13 +408,12 @@
             <section class="section hidden" id="section-contact" data-section="contact">
                 <div class="section-header">
                     <h1>💬 Support &amp; feedback</h1>
-                    <p class="section-subtitle">We value your feedback and are here to help.</p>
+                    <p class="section-subtitle">Bugs, ideas or questions. We reply.</p>
                 </div>
 
                 <div class="contact-grid">
                     <div class="card contact-support-card">
                         <h3>Send feedback</h3>
-                        <p>Bug, feature request, or question? Tell us right here and we will get back to you.</p>
 
                         <form id="feedback-form" novalidate>
                             <div class="feedback-row">
@@ -487,7 +429,7 @@
                             <div class="feedback-row">
                                 <label class="feedback-label" for="feedback-message">Your message</label>
                                 <textarea id="feedback-message" class="feedback-textarea" rows="6" maxlength="4000"
-                                    placeholder="What happened, and what did you expect instead?"
+                                    placeholder="What happened?"
                                     aria-describedby="feedback-count"></textarea>
                                 <span class="feedback-hint" id="feedback-count">0 / 4000</span>
                             </div>
@@ -498,8 +440,7 @@
                                 <input type="email" id="feedback-email" class="feedback-input"
                                     placeholder="you@example.com" autocomplete="email" inputmode="email"
                                     aria-describedby="feedback-email-hint" />
-                                <span class="feedback-hint" id="feedback-email-hint">Filled in with the Gmail account
-                                    these settings belong to. Clear it to send without a reply address.</span>
+                                <span class="feedback-hint" id="feedback-email-hint">Clear it to send without one.</span>
                             </div>
 
                             <!-- Honeypot: hidden from people, irresistible to bots. -->
@@ -523,8 +464,7 @@
                     <div class="card contact-rating-card">
                         <div class="rating-stars" aria-hidden="true">⭐⭐⭐⭐⭐</div>
                         <h3>Enjoying Gmail Labels as Tabs?</h3>
-                        <p>A rating on the Chrome Web Store helps other people find the extension, and a review
-                            tells us what to keep and what to fix. It takes a minute.</p>
+                        <p>A rating helps others find it. It takes a minute.</p>
                         <a href="https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde/reviews"
                             target="_blank" rel="noopener noreferrer" class="btn-rate">
                             Rate it on the Chrome Web Store
@@ -538,27 +478,22 @@
             <section class="section hidden" id="section-logs" data-section="logs">
                 <div class="section-header">
                     <h1>📋 Logs / history</h1>
-                    <p class="section-subtitle">Track what your automation has done.</p>
+                    <p class="section-subtitle">What your automation has done.</p>
                 </div>
                 <div class="card">
-                    <h3>Activity Logging via Google Sheet</h3>
-                    <p>Your automation history is logged to a <strong>Google Sheet</strong> that you control. Each time
-                        the script runs, it appends a summary row with the date, label, action, and thread count.</p>
-                    <h4>How to set up:</h4>
+                    <h3>Log to a Google Sheet</h3>
+                    <p>Each run adds a row to a Sheet you own.</p>
                     <ol class="guide-steps compact">
-                        <li>Create a blank Google Sheet</li>
-                        <li>Copy its URL</li>
-                        <li>Paste it into the "Google Sheet URL" field in <a href="#rules">Automation rules</a></li>
-                        <li>Regenerate and re-paste your script</li>
+                        <li>Create a blank Google Sheet and copy its URL</li>
+                        <li>Paste it in <a href="#rules">Automation rules</a></li>
+                        <li>Generate and paste the script again</li>
                     </ol>
                 </div>
                 <div class="card">
-                    <h3>View Execution History</h3>
-                    <p>You can also view execution logs directly in the Apps Script editor:</p>
+                    <h3>Run history</h3>
+                    <p>In Apps Script, open <strong>Executions</strong>.</p>
                     <a href="https://script.google.com" target="_blank" rel="noopener" class="btn-secondary">Open Apps
-                        Script Dashboard ↗</a>
-                    <p class="muted" style="margin-top: 12px;">In the editor, go to <strong>Executions</strong> in the
-                        left sidebar to see a history of every run, including successes and errors.</p>
+                        Script ↗</a>
                 </div>
             </section>
 

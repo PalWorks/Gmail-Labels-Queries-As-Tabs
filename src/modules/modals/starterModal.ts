@@ -63,7 +63,7 @@ export function showStarterModal(): void {
     h3.textContent = 'Start with a few tabs';
     const sub = document.createElement('p');
     sub.className = 'glt-starter-sub';
-    sub.textContent = 'Pick what you want on your bar. You can rename, recolour or remove any tab later.';
+    sub.textContent = 'Pick what goes on your bar. Change it any time.';
     titleWrap.append(h3, sub);
     const closeBtn = document.createElement('button');
     closeBtn.className = 'close-btn';

@@ -26,6 +26,13 @@ _Updated 2026-12-07T05:20:00+00:00._
   label. Dropping an email on the tab you are already viewing says "Already in" and changes
   nothing.
 
+- **Settings is shorter, numbered and two columns wide.** Every card on every page carries a
+  small number in its corner (S1 to S9 on Settings, R, G, P, F and L on the other pages), so a
+  card can be named when asking about it. On wide screens the Settings cards sit in two columns.
+  Text across Settings, Automation rules, the guide, Privacy, Support, Logs, the starter tabs
+  chooser and the first-run tour is cut to the point. Privacy links to the full privacy policy
+  for the detail it no longer repeats.
+
 - **A shorter feedback form.** "Send feedback" now sits on the same line as "Include
   diagnostics" (full width below it on a phone), and the two paragraphs explaining the
   diagnostics and how messages are relayed are gone. The Privacy section still says what is
