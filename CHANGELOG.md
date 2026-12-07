@@ -8,6 +8,16 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 _Updated 2026-12-07T17:09:46+00:00._
 
+### Added
+
+- **Paste a tab set** (ADR-050). Ask an AI assistant (Claude, ChatGPT, Gemini) for a Gmail
+  Labels as Tabs tab set, paste what it writes into Settings, Your tabs, Paste a tab set (or
+  Configure tabs over Gmail), see the tabs it will add, and press Add. A tab set only ever adds;
+  tabs already on the bar are skipped. The format, `{"gmailTabsSet": 1, "tabs": [...]}`, takes a
+  label, a search or a Gmail view per tab, with an optional title and colour, and is published
+  on the website's guide and in its llms.txt. Chosen instead of a command-line tool, which would
+  have needed a helper installed outside the store and a new permission.
+
 ### Fixed
 
 - **Clicking the tab you're already on reloads the list**, as clicking the current label in

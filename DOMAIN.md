@@ -41,6 +41,7 @@ away, and it can automate routine cleanup of those labels.
 - **Sender icons chip.** "Sender icons are on" with Got it, Turn off and a close cross at the
   end of the bar, on the first two Gmail visits after sender icons became on by default
   (ADR-045).
+- **Tab set.** A short text list of tabs (`{"gmailTabsSet": 1, "tabs": [...]}`), typically written by an AI assistant, that the user pastes in; it only ever adds tabs (ADR-050).
 - **Starter tabs.** Ready-made tabs offered in one chooser: the user's busiest labels, one
   pack (Focus, Work, Life admin, Catch up) and tidy-up tabs. Each becomes an ordinary tab.
 - **Rating ask.** One line at the end of the tab bar, after a week and 30 tab clicks on a

@@ -13,6 +13,7 @@
 
 import {
     getSettings,
+    mutateSettings,
     saveSettings,
     savePreferences,
     patchRule,
@@ -81,6 +82,7 @@ import { isMacPlatform } from './modules/shortcuts';
 import { createStarterPicker } from './modules/starterPicker';
 import { addStarterTabs } from './modules/starterTabs';
 import { showNotice } from './modules/notice';
+import { createTabSetForm } from './modules/tabSetForm';
 
 // ---------------------------------------------------------------------------
 // Navigation & Routing
@@ -1479,6 +1481,60 @@ function setupStarterTabs(): void {
     });
 }
 
+/**
+ * "Paste a tab set" (1.12.1, ADR-050): the text an AI assistant or a person
+ * wrote, previewed, then added to this account's bar. Only ever adds.
+ */
+function setupTabSet(): void {
+    const openBtn = document.getElementById('settings-tabset-btn') as HTMLButtonElement | null;
+    const holder = document.getElementById('settings-tabset-panel');
+    if (!openBtn || !holder || openBtn.dataset.wired) return;
+    openBtn.dataset.wired = 'true';
+    const close = (): void => {
+        holder.hidden = true;
+        holder.replaceChildren();
+        openBtn.setAttribute('aria-expanded', 'false');
+    };
+    openBtn.addEventListener('click', () => {
+        if (openBtn.getAttribute('aria-expanded') === 'true') {
+            close();
+            return;
+        }
+        if (!currentAccountId) {
+            showNotice('Open Gmail first, so the extension knows which account to add to.', 'info');
+            return;
+        }
+        const accountId = currentAccountId;
+        const form = createTabSetForm({
+            currentTabs: () => currentSettings?.tabs ?? [],
+            onCancel: () => {
+                close();
+                openBtn.focus();
+            },
+            onAdd: async (tabs) => {
+                let saved: Settings;
+                try {
+                    saved = await mutateSettings(accountId, { kind: 'addTabs', tabs, rules: [] });
+                } catch (e) {
+                    throw new Error(describeWriteFailure(e));
+                }
+                close();
+                openBtn.focus();
+                const added = saved.tabs.filter((t) => tabs.some((x) => x.id === t.id)).length;
+                if (added === 0) showNotice('Already on your bar.', 'info');
+                else showNotice(added === 1 ? 'Added 1 tab' : `Added ${added} tabs`, 'ok');
+                await reloadCurrentAccount().catch(() =>
+                    showNotice('Your tabs were added. Reload this page to see them.', 'error')
+                );
+            },
+        });
+        holder.replaceChildren(form.element);
+        holder.hidden = false;
+        openBtn.setAttribute('aria-expanded', 'true');
+        form.input.focus();
+    });
+}
+
 async function reloadCurrentAccount(): Promise<void> {
     if (!currentAccountId) return;
     if (dragInProgress) {
@@ -1713,6 +1769,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupPreferences();
     setupAddTab();
     setupStarterTabs();
+    setupTabSet();
     setupDataControls();
     setupFeedbackForm();
 

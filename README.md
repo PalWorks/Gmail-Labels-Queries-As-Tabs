@@ -76,6 +76,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
 | **Drop on a tab** | Drag conversations from the list onto a tab. A label tab moves them there by default (Gmail's own "Move to", or "Labels" then Archive from a category tab), or only adds the label if you choose that in Settings. The Inbox tab puts them back in the inbox and the Starred tab stars them (1.12.0). Any other tab, such as a search, shows a "not allowed" look under the drag and says why. Gmail's menu stays out of sight, Gmail shows its own confirmation and Undo, and a notice confirms in green, or says in grey or red why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037, ADR-043, ADR-044 and ADR-048 |
+| **Tab sets for AI assistants** | Paste a short tab set an AI assistant wrote (labels, searches, Gmail views, colours), see what it adds, and press Add; it never removes anything. The format is on the website's guide and in its llms.txt (1.12.1, ADR-050) |
 | **Starter tabs** | One click to a useful bar: your busiest labels, one of four packs (Focus, Work, Life admin, Catch up) and tidy-up tabs, offered after the tour and from Settings, where it opens as a section with a large plus and minus and a tooltip on every choice |
 | **Keyboard shortcuts** | <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd> (<kbd>Option+Shift</kbd> on a Mac) open the first nine tabs; a number with no tab says so. Off in Settings if they clash with something |
 | **Messages, never silence** | One notice everywhere: green when done, grey when nothing changed for a reason, red when something failed, with a close cross. No browser pop-ups. See ADR-049 |
@@ -387,6 +388,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── senderIconsChip.ts        # "Sender icons are on" on the bar, first two visits
 │   │   ├── shortcuts.ts              # Alt+Shift+1 to 9
 │   │   ├── starterTabs.ts, starterPicker.ts  # Starter tabs: the data and the chooser
+│   │   ├── tabSet.ts, tabSetForm.ts  # A tab set an AI assistant writes: read, preview, add
 │   │   ├── senderIcons.ts            # Sender chips in the inbox list (on by default)
 │   │   ├── health.ts                 # Whether the Gmail integrations are working, locally
 │   │   ├── unread.ts                 # Unread count (Gmail's sidebar, then the Atom feed)
@@ -501,6 +503,7 @@ npx jest test/modals/
 | The notice | `notice.test.ts` | The three kinds, the cross and the action, one at a time, held while pointed at or focused, never markup |
 | Health in Gmail | `healthNotice.test.ts` | Which breaks are told, once per problem, again only after it worked, two at once, Copy diagnostics |
 | Sender icons chip | `senderIconsChip.test.ts` | The first two visits, a choice made elsewhere, Got it, Turn off and the cross |
+| Tab sets | `tabSet.test.ts`, `tabSetModal.test.ts` | The format read strictly (fences, colours, views, hostile and huge input, repeats, the 30-tab cap), only new tabs added, the form's preview and failures, the dialog over Gmail |
 | Shortcuts | `shortcuts.test.ts` | The keys, never while typing, a number with no tab and shortcuts off said once |
 | Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, Quick settings open beside it, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
@@ -520,7 +523,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 58 test files, 1550 test cases.**
+**Total: 60 test files, 1582 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -553,7 +556,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1550 tests across 58 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1582 tests across 60 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -714,7 +717,7 @@ competitors, notifications and the rating ask.
 ### v1.12.1: In progress on `fix/1.12.1-active-tab-refresh`
 
 - Clicking the tab already showing reloads Gmail's list instead of doing nothing (from a store review); the canary watches Gmail's Refresh button (R1)
-- Planned: a tab set an AI agent can write, added from Settings by pasting it, instead of a CLI (ADR-050, [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md))
+- Paste a tab set: an AI assistant writes it, Settings or Configure tabs shows it and adds it, instead of a CLI (ADR-050, [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md))
 
 ### v1.12.0: Submitted to the Chrome Web Store on 2026-12-07
 
@@ -786,7 +789,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1550 tests across 58 suites)
+npm test          # Jest (1582 tests across 60 suites)
 npm run build     # Verify production build
 ```
 

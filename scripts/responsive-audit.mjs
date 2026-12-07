@@ -271,6 +271,22 @@ async function main() {
         { id: 'welcome', url: ext('welcome.html'), ready: '.glt-ob' },
         { id: 'gmail-configure-tabs', url: harness('modal'), ready: 'html[data-ready="modal"]' },
         { id: 'gmail-starter-tabs', url: harness('starter'), ready: 'html[data-ready="starter"]' },
+        { id: 'gmail-tab-set', url: harness('tabset'), ready: 'html[data-ready="tabset"]' },
+        {
+            id: 'options-settings-tab-set-open',
+            url: ext('options.html#settings'),
+            ready: '#settings-tab-list li:not(.muted)',
+            then: async (page) => {
+                await page.click('#settings-tabset-btn');
+                await page.fill(
+                    '#settings-tabset-panel textarea',
+                    JSON.stringify({
+                        gmailTabsSet: 1,
+                        tabs: [{ label: 'Clients' }, { view: 'starred', color: 'red' }, { view: 'x' }],
+                    })
+                );
+            },
+        },
         { id: 'gmail-tour', url: harness('tour'), ready: 'html[data-ready="tour"]' },
         {
             id: 'gmail-tour-sender-icons',

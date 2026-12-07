@@ -7,7 +7,8 @@
  * it, and the audit bundles it into a temporary folder.
  *
  * Which surface is chosen by the page's hash: #modal (Configure tabs),
- * #starter (starter tabs), #tour (the first-run tour), #notice (the red notice)
+ * #starter (starter tabs), #tabset (paste a tab set), #tour (the first-run tour),
+ * #notice (the red notice)
  * or #bar (the tab bar with the sender icons chip). `chrome.*` is a small in-memory stand-in, so
  * nothing here touches a real profile or the network.
  */
@@ -104,6 +105,24 @@ async function main(): Promise<void> {
     } else if (surface === 'tour') {
         const { showOnboarding } = await import('../../src/modules/onboarding/onboardingModal');
         showOnboarding();
+    } else if (surface === 'tabset') {
+        // "Paste a tab set" with a set pasted: the preview, a problem and the note.
+        const { showTabSetModal } = await import('../../src/modules/modals/tabSetModal');
+        showTabSetModal();
+        const input = document.querySelector<HTMLTextAreaElement>('#gmail-labels-tab-set textarea');
+        if (input) {
+            input.value = JSON.stringify({
+                gmailTabsSet: 1,
+                tabs: [
+                    { title: 'Boss', search: 'from:boss@example.com is:unread', color: 'red' },
+                    { title: 'Clients and partners in every region', label: 'Clients' },
+                    { view: 'inbox' },
+                    { view: 'starred', color: 'yellow' },
+                    { view: 'nowhere' },
+                ],
+            });
+            input.dispatchEvent(new Event('input'));
+        }
     } else if (surface === 'notice') {
         // The red notice at its fullest: long words, an action and the cross.
         const { showNotice } = await import('../../src/modules/notice');

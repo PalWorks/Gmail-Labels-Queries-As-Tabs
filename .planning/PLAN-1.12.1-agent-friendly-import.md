@@ -2,8 +2,9 @@
 
 Written 2026-12-07T17:23:18+00:00. The owner asked whether a command-line tool (CLI) for the
 extension would help AI agents such as Claude or Codex. This file keeps that analysis and the
-decision that followed it: Option B, recorded as ADR-050. Not built yet; planned for the next
-release on branch `fix/1.12.1-active-tab-refresh`.
+decision that followed it: Option B, recorded as ADR-050. Built 2026-12-07 on branch
+`fix/1.12.1-active-tab-refresh` (steps 1 to 3; the optional link in step 4 is not built), and
+live-tested in the 9226 browser with a set an assistant would write, wrapped in a code fence.
 
 ## The analysis
 

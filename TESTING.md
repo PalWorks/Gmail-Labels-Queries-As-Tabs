@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 58 suites, 1550 tests as of v1.12.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 60 suites, 1582 tests as of v1.12.0 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -55,7 +55,7 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
-- Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts).
+- Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts); tab sets in [tabSet](test/tabSet.test.ts) and [tabSetModal](test/tabSetModal.test.ts); the layout audit gains Paste a tab set over Gmail and in Settings.
 - Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held
   while read), [healthNotice](test/healthNotice.test.ts) (which breaks are told in Gmail, once
   per problem), [senderIconsChip](test/senderIconsChip.test.ts), [shortcuts](test/shortcuts.test.ts)

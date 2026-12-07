@@ -2119,3 +2119,172 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
         min-height: 40px;
     }
 }
+
+/* Configure tabs: the text button that opens "Paste a tab set". */
+.settings-link-btn {
+    align-self: flex-start;
+    min-height: 32px;
+    padding: 0 2px;
+    border: none;
+    background: none;
+    color: var(--primary-btn-bg);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.settings-link-btn:focus-visible {
+    outline: 2px solid var(--primary-btn-bg);
+    outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+    .settings-link-btn {
+        min-height: 40px;
+    }
+}
+
+:where(.gmail-tabs-modal) .glt-tabset-modal {
+    width: min(560px, calc(100vw - 32px));
+}
+
+/* ---------------------------------------------------------------------------
+   "Paste a tab set" (1.12.1, ADR-050), drawn by tabSetForm.ts. The same block
+   is in toolbar.css (over Gmail) and options.css (Settings); keep them in step.
+   Colours come from the surface (currentColor) and the tab colour tokens.
+   --------------------------------------------------------------------------- */
+.glt-tabset {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+.glt-tabset-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 120px;
+    padding: 10px 12px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+    resize: vertical;
+}
+.glt-tabset-input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+.glt-tabset-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.glt-tabset-preview:empty {
+    display: none;
+}
+.glt-tabset-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 1px solid rgba(127, 127, 127, 0.5);
+    border-radius: 16px;
+    animation: glt-tabset-in 0.2s ease both;
+}
+.glt-tabset-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+}
+.glt-tabset-dot[class*='tab-color-'] {
+    border-color: var(--tab-accent);
+    background: var(--tab-accent);
+}
+.glt-tabset-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.glt-tabset-kind {
+    font-size: 12px;
+    opacity: 0.8;
+}
+.glt-tabset-note,
+.glt-tabset-error,
+.glt-tabset-sub {
+    margin: 0;
+    font-size: 13px;
+}
+.glt-tabset-note:empty,
+.glt-tabset-error[hidden] {
+    display: none;
+}
+.glt-tabset-error {
+    font-weight: 500;
+}
+.glt-tabset-problems {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13px;
+}
+.glt-tabset-problems:empty {
+    display: none;
+}
+.glt-tabset-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.glt-tabset .glt-tabset-cancel {
+    min-height: 40px;
+    padding: 0 12px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+.glt-tabset .glt-tabset-add {
+    min-height: 40px;
+    min-width: 120px;
+    margin: 0;
+}
+.glt-tabset .glt-tabset-add:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+@keyframes glt-tabset-in {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .glt-tabset-tab {
+        animation: none;
+    }
+}
+@media (max-width: 480px) {
+    .glt-tabset-foot > * {
+        flex: 1 1 100%;
+    }
+}

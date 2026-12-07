@@ -220,6 +220,14 @@ describe('toggleSettingsModal', () => {
         expect(document.querySelector('#uninstall-btn')).not.toBeNull();
     });
 
+    test('offers Paste a tab set, which opens its own dialog in place of this one (1.12.1)', () => {
+        toggleSettingsModal();
+        const btn = document.querySelector('#modal-tabset-btn') as HTMLButtonElement;
+        expect(btn.textContent).toBe('Paste a tab set');
+        btn.click();
+        expect(document.getElementById('gmail-tabs-settings-modal')).toBeNull();
+    });
+
     test('add button is initially disabled', () => {
         toggleSettingsModal();
 

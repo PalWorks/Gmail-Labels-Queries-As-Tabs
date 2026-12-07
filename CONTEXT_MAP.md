@@ -86,6 +86,9 @@ Last updated: 2026-12-07T17:23:18+00:00 (v1.12.0)
 | The one notice every surface uses instead of a browser pop-up: green, grey or red, with a close cross and an optional action (ADR-049) | [src/modules/notice.ts](src/modules/notice.ts) |
 | A definite break in Gmail said once in Gmail itself, with Copy diagnostics (ADR-049) | [src/modules/healthNotice.ts](src/modules/healthNotice.ts) |
 | Label tabs a drop found missing in Gmail, marked on the bar until reload (ADR-049) | [src/modules/missingLabels.ts](src/modules/missingLabels.ts) |
+| A tab set: the small text format an AI assistant or a person writes, read and checked, and the tabs it adds (ADR-050) | [src/modules/tabSet.ts](src/modules/tabSet.ts) |
+| "Paste a tab set": paste, preview, Add; shared by Settings and Gmail (ADR-050) | [src/modules/tabSetForm.ts](src/modules/tabSetForm.ts) |
+| The tab set form as a dialog over Gmail, opened from Configure tabs | [src/modules/modals/tabSetModal.ts](src/modules/modals/tabSetModal.ts) |
 | Alt+Shift+1 to 9 opening the first nine tabs, and never while typing (1.12.0) | [src/modules/shortcuts.ts](src/modules/shortcuts.ts) |
 | Starter tabs: the packs, the tidy-up tabs and what a choice adds (1.12.0) | [src/modules/starterTabs.ts](src/modules/starterTabs.ts) |
 | The starter tabs chooser, drawn over Gmail and on the options page (1.12.0) | [src/modules/starterPicker.ts](src/modules/starterPicker.ts) |

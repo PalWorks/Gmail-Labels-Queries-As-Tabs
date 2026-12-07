@@ -22,6 +22,7 @@ import { noticeNow } from './helpers/notice';
 
 const mockGetSettings = jest.fn();
 const mockSaveSettings = jest.fn().mockResolvedValue(undefined);
+const mockMutateSettings = jest.fn();
 const mockSavePreferences = jest
     .fn()
     .mockResolvedValue({ tabs: [], rules: [], theme: 'light', showUnreadCount: true, rev: 1 });
@@ -47,6 +48,7 @@ let localStore: Record<string, unknown> = {};
 jest.mock('../src/utils/storage', () => ({
     getSettings: (...args: any[]) => mockGetSettings(...args),
     saveSettings: (...args: any[]) => mockSaveSettings(...args),
+    mutateSettings: (...args: any[]) => mockMutateSettings(...args),
     savePreferences: (...args: any[]) => mockSavePreferences(...args),
     patchRule: (...args: any[]) => mockPatchRule(...args),
     describeWriteFailure: (e: unknown) =>
@@ -1465,5 +1467,57 @@ describe('starter tabs accordion (owner, 2026-12-07)', () => {
         (panel.querySelector('.glt-starter-skip') as HTMLButtonElement).click();
         expect(panel.hidden).toBe(true);
         expect(document.activeElement).toBe(btn);
+    });
+});
+
+describe('paste a tab set (1.12.1, ADR-050)', () => {
+    beforeEach(() => {
+        mockGetAllAccounts.mockResolvedValue(['user@gmail.com']);
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS });
+        mockMutateSettings.mockReset();
+    });
+
+    async function openPage(): Promise<{ btn: HTMLButtonElement; panel: HTMLElement }> {
+        buildOptionsDOM();
+        document.getElementById('section-settings')!.insertAdjacentHTML(
+            'beforeend',
+            `<button id="settings-tabset-btn" aria-expanded="false">Paste a tab set</button>
+             <div id="settings-tabset-panel" hidden></div>`
+        );
+        await loadOptionsPage();
+        return {
+            btn: document.getElementById('settings-tabset-btn') as HTMLButtonElement,
+            panel: document.getElementById('settings-tabset-panel') as HTMLElement,
+        };
+    }
+
+    test('opens and closes the form, focused on the text box', async () => {
+        const { btn, panel } = await openPage();
+        btn.click();
+        expect(btn.getAttribute('aria-expanded')).toBe('true');
+        expect(panel.hidden).toBe(false);
+        expect(document.activeElement).toBe(panel.querySelector('textarea'));
+        btn.click();
+        expect(panel.hidden).toBe(true);
+        expect(panel.childElementCount).toBe(0);
+    });
+
+    test('adds the new tabs to this account in one write and says how many', async () => {
+        mockMutateSettings.mockImplementation(async (_a: string, op: any) => ({
+            ...DEFAULT_SETTINGS,
+            tabs: [...DEFAULT_SETTINGS.tabs, ...op.tabs],
+        }));
+        const { btn, panel } = await openPage();
+        btn.click();
+        const input = panel.querySelector('textarea')!;
+        input.value = JSON.stringify({ gmailTabsSet: 1, tabs: [{ view: 'inbox' }, { label: 'Clients' }] });
+        input.dispatchEvent(new Event('input'));
+        (panel.querySelector('.glt-tabset-add') as HTMLButtonElement).click();
+        await flushAsync();
+        expect(mockMutateSettings).toHaveBeenCalledWith('user@gmail.com', expect.objectContaining({ kind: 'addTabs' }));
+        const op = mockMutateSettings.mock.calls[0][1];
+        expect(op.tabs.map((t: any) => t.value)).toEqual(['Clients']);
+        expect(panel.hidden).toBe(true);
+        expect(noticeNow()?.kind).toBe('ok');
     });
 });

@@ -1708,3 +1708,8 @@ add; optionally a website link that does the same. No new permission or host.
 **Consequences.** Agents can set up tabs today with nothing installed. The format becomes a
 public contract to keep stable (`gmailTabsSet: 1`). Revisit a CLI or MCP server only when teams
 or several users ask for automation.
+
+**Built** 2026-12-07T17:35:36+00:00 for 1.12.1: `src/modules/tabSet.ts` (the format),
+`src/modules/tabSetForm.ts` (paste, preview, Add, in Settings and in `modals/tabSetModal.ts`
+over Gmail), through the existing `addTabs` op. The optional website link is not built. The
+format is documented on the website (guide and llms.txt, website branch `release/1.12.1`).

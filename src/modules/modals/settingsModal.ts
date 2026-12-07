@@ -18,6 +18,7 @@ import { isExtensionContextAlive, isContextInvalidatedError, catchChromeError } 
 import { renderContextInvalidatedNotice, reportSettingsWriteFailure } from './contextNotice';
 import { makeDialog } from './dialogA11y';
 import { showStarterModal } from './starterModal';
+import { showTabSetModal } from './tabSetModal';
 import { OPEN_OPTIONS_PAGE_ACTION } from '../messages';
 
 /** The order the header's theme button steps through. */
@@ -202,6 +203,7 @@ function createSettingsModal(): void {
                         <span>Add starter tabs</span>
                         <span class="settings-plus" aria-hidden="true"></span>
                     </button>
+                    <button id="modal-tabset-btn" class="settings-link-btn" type="button">Paste a tab set</button>
                 </div>
                 <ul id="modal-labels-list"></ul>
 
@@ -321,6 +323,12 @@ function createSettingsModal(): void {
     modal.querySelector('.close-btn')?.addEventListener('click', () => close());
     modal.addEventListener('click', (e) => {
         if (e.target === modal) close();
+    });
+
+    // A tab set (1.12.1, ADR-050) opens in its own dialog, in place of this one.
+    modal.querySelector('#modal-tabset-btn')?.addEventListener('click', () => {
+        close();
+        showTabSetModal();
     });
 
     // Starter tabs (1.12.0) open in their own dialog, in place of this one.
