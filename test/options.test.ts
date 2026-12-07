@@ -1367,22 +1367,104 @@ describe('import file checks', () => {
 // ---------------------------------------------------------------------------
 
 describe('card numbers', () => {
-    test('every card is numbered per page, in page order, hidden ones included, once', () => {
+    function loadOptions(): typeof import('../src/options') {
         let mod: typeof import('../src/options') | undefined;
         jest.isolateModules(() => {
             // eslint-disable-next-line @typescript-eslint/no-require-imports
             mod = require('../src/options');
         });
+        return mod!;
+    }
+    const nums = (sel: string) => Array.from(document.querySelectorAll(`${sel} .card-num`)).map((e) => e.textContent);
+
+    test('cards showing are numbered 1, 2, 3 per page in reading order, once, beside the title', () => {
+        const mod = loadOptions();
         document.body.innerHTML = `
             <section id="section-settings"><div class="section-header"></div>
-                <div class="card"></div><div class="card hidden"></div><div class="card"></div></section>
+                <div class="settings-cols"><div class="settings-col">
+                <div class="card"><h3>One</h3></div><div class="card hidden"><h3>Hidden</h3></div></div>
+                <div class="settings-col"><div class="card"><h3>Two</h3></div></div></div></section>
             <section id="section-contact"><div class="contact-grid">
                 <div class="card"></div><div class="card"></div></div></section>`;
-        mod!.numberCards();
-        mod!.numberCards();
-        const ids = (sel: string) => Array.from(document.querySelectorAll(`${sel} .card-id`)).map((e) => e.textContent);
-        expect(ids('#section-settings')).toEqual(['S1', 'S2', 'S3']);
-        expect(ids('#section-contact')).toEqual(['F1', 'F2']);
-        expect(document.querySelector('.card-id')!.getAttribute('aria-hidden')).toBe('true');
+        mod.numberCards();
+        mod.numberCards();
+        expect(nums('#section-settings')).toEqual(['1', '2']);
+        expect(nums('#section-contact')).toEqual(['1', '2']);
+        const badge = document.querySelector('.card-num')!;
+        expect(badge.getAttribute('aria-hidden')).toBe('true');
+        expect(badge.parentElement!.tagName).toBe('H3');
+        // The title's own words are still there, after the number.
+        expect(badge.parentElement!.textContent).toBe('1One');
+    });
+
+    test('showing a hidden card renumbers, so the sequence never has a gap', () => {
+        const mod = loadOptions();
+        document.body.innerHTML = `
+            <section id="section-rules">
+                <div class="card hidden" id="t"><h3>Templates</h3></div><div class="card"><h3>Rules</h3></div></section>`;
+        mod.numberCards();
+        expect(nums('#section-rules')).toEqual(['1']);
+        document.getElementById('t')!.classList.remove('hidden');
+        mod.numberCards();
+        expect(nums('#section-rules')).toEqual(['1', '2']);
+    });
+});
+
+describe('starter tabs accordion (owner, 2026-12-07)', () => {
+    beforeEach(() => {
+        mockGetAllAccounts.mockResolvedValue(['user@gmail.com']);
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS });
+    });
+
+    async function openPage(): Promise<{ btn: HTMLButtonElement; panel: HTMLElement }> {
+        buildOptionsDOM();
+        document.getElementById('section-settings')!.insertAdjacentHTML(
+            'beforeend',
+            `<button id="settings-starter-btn" aria-expanded="false" aria-controls="settings-starter-picker">Add starter tabs</button>
+             <div id="settings-starter-picker" hidden></div>`
+        );
+        await loadOptionsPage();
+        return {
+            btn: document.getElementById('settings-starter-btn') as HTMLButtonElement,
+            panel: document.getElementById('settings-starter-picker') as HTMLElement,
+        };
+    }
+
+    test('the button opens and closes the panel and stays on the page', async () => {
+        const { btn, panel } = await openPage();
+        btn.click();
+        expect(btn.getAttribute('aria-expanded')).toBe('true');
+        expect(panel.hidden).toBe(false);
+        expect(panel.querySelectorAll('.glt-starter-pack')).toHaveLength(4);
+        expect(btn.isConnected && !btn.hidden && !btn.classList.contains('hidden')).toBe(true);
+
+        btn.click();
+        expect(btn.getAttribute('aria-expanded')).toBe('false');
+        expect(panel.hidden).toBe(true);
+        expect(panel.childElementCount).toBe(0);
+    });
+
+    test('every pack and tidy-up row carries a tooltip the control points at', async () => {
+        const { btn, panel } = await openPage();
+        btn.click();
+        const described = panel.querySelectorAll<HTMLElement>(
+            '.glt-starter-pack, .glt-starter-tidy input[type="checkbox"]:not([disabled])'
+        );
+        expect(described.length).toBeGreaterThan(4);
+        for (const el of Array.from(panel.querySelectorAll<HTMLElement>('.glt-starter-pack'))) {
+            const tip = document.getElementById(el.getAttribute('aria-describedby')!);
+            expect(tip?.getAttribute('role')).toBe('tooltip');
+            expect(tip?.textContent).toMatch(/^Adds \d tabs: /);
+            // Not inside the button, so it is not read as the button's name.
+            expect(el.contains(tip!)).toBe(false);
+        }
+    });
+
+    test('"Skip for now" closes it and gives focus back to the button', async () => {
+        const { btn, panel } = await openPage();
+        btn.click();
+        (panel.querySelector('.glt-starter-skip') as HTMLButtonElement).click();
+        expect(panel.hidden).toBe(true);
+        expect(document.activeElement).toBe(btn);
     });
 });

@@ -139,7 +139,7 @@ function requestedAccount(): string | null {
 }
 let currentSettings: Settings | null = null;
 // Theme is browser-wide (shared by all accounts), not part of currentSettings.
-let currentTheme: Theme = 'light';
+let currentTheme: Theme = 'system';
 // Count only, for the feedback diagnostics; addresses never leave the page.
 let knownAccountCount = 0;
 /** The accounts the selector lists, sorted, so a swap of one for another is noticed too. */
@@ -217,7 +217,9 @@ function renderThemeButtons(activeTheme: string): void {
     if (!group) return;
 
     group.querySelectorAll('.theme-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-theme') === activeTheme);
+        const on = btn.getAttribute('data-theme') === activeTheme;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));
     });
 }
 
@@ -1427,22 +1429,24 @@ function setupDragAwareness(): void {
 
 /** Re-read this account's settings and redraw everything that shows them. */
 /**
- * Starter tabs on the options page (1.12.0): the packs and tidy-up tabs. The
- * user's own labels live in Gmail's sidebar, so that layer is offered over
- * Gmail only.
+ * Starter tabs on the options page (1.12.0): the packs and tidy-up tabs, in an
+ * accordion (owner, 2026-12-07) whose button stays put and shows a plus or a
+ * minus. The user's own labels live in Gmail's sidebar, so that layer is
+ * offered over Gmail only.
  */
 function setupStarterTabs(): void {
     const openBtn = document.getElementById('settings-starter-btn') as HTMLButtonElement | null;
     const holder = document.getElementById('settings-starter-picker');
     if (!openBtn || !holder) return;
-    const hide = (): void => {
+    // A toggle wired twice would open and close on one click.
+    if (openBtn.dataset.wired) return;
+    openBtn.dataset.wired = 'true';
+    const close = (): void => {
         holder.hidden = true;
         holder.replaceChildren();
-        // The class, not the attribute: .btn-secondary sets display, which beats [hidden].
-        openBtn.classList.remove('hidden');
         openBtn.setAttribute('aria-expanded', 'false');
     };
-    openBtn.addEventListener('click', () => {
+    const open = (): void => {
         if (!currentAccountId) return;
         const accountId = currentAccountId;
         const picker = createStarterPicker({
@@ -1450,7 +1454,7 @@ function setupStarterTabs(): void {
             email: accountId,
             currentTabs: () => currentSettings?.tabs ?? [],
             onSkip: () => {
-                hide();
+                close();
                 openBtn.focus();
             },
             onAdd: async (choice) => {
@@ -1459,16 +1463,18 @@ function setupStarterTabs(): void {
                 } catch (e) {
                     throw new Error(describeWriteFailure(e));
                 }
-                hide();
+                close();
                 await reloadCurrentAccount();
                 openBtn.focus();
             },
         });
         holder.replaceChildren(picker.element);
         holder.hidden = false;
-        openBtn.classList.add('hidden');
         openBtn.setAttribute('aria-expanded', 'true');
-        picker.element.querySelector<HTMLElement>('button')?.focus();
+    };
+    openBtn.addEventListener('click', () => {
+        if (openBtn.getAttribute('aria-expanded') === 'true') close();
+        else open();
     });
 }
 
@@ -1620,33 +1626,55 @@ function showEmptyState(containerId: string, message: string): void {
     }
 }
 
-/** The letter each page's cards are numbered under: S1, S2 on Settings, R1 on rules, and so on. */
-export const CARD_PREFIXES: Readonly<Record<string, string>> = {
-    settings: 'S',
-    rules: 'R',
-    guide: 'G',
-    privacy: 'P',
-    contact: 'F',
-    logs: 'L',
-};
+/** The pages whose cards are numbered, by section id. */
+export const NUMBERED_SECTIONS: readonly string[] = ['settings', 'rules', 'guide', 'privacy', 'contact', 'logs'];
 
 /**
- * Give every card a small number in its corner (S1, R2…), so anyone can name
- * a card when asking about it. Numbered in page order, hidden cards included,
- * so a number never changes with what is showing.
+ * Number each page's cards 1, 2, 3 in a filled circle beside the title, so
+ * the eye knows where to start and anyone can name a card (owner,
+ * 2026-12-07). Counted in reading order, which is DOM order, and only among
+ * the cards showing: a hidden card would leave a gap in the sequence. Safe to
+ * run again; it rewrites the numbers rather than adding badges.
  */
 export function numberCards(root: ParentNode = document): void {
-    for (const [section, prefix] of Object.entries(CARD_PREFIXES)) {
+    for (const section of NUMBERED_SECTIONS) {
         const cards = root.querySelectorAll<HTMLElement>(`#section-${section} .card`);
-        cards.forEach((card, i) => {
-            if (card.querySelector(':scope > .card-id')) return;
-            const id = document.createElement('span');
-            id.className = 'card-id';
-            id.setAttribute('aria-hidden', 'true');
-            id.textContent = `${prefix}${i + 1}`;
-            card.prepend(id);
+        let n = 0;
+        cards.forEach((card) => {
+            const shown = !card.classList.contains('hidden') && !card.hidden;
+            let badge = card.querySelector<HTMLElement>('.card-num');
+            if (!shown) {
+                badge?.remove();
+                return;
+            }
+            n++;
+            if (!badge) {
+                badge = document.createElement('span');
+                badge.className = 'card-num';
+                badge.setAttribute('aria-hidden', 'true');
+                const title = card.querySelector(':scope > h3, :scope > h2');
+                if (title) title.prepend(badge);
+                else card.prepend(badge);
+            }
+            badge.textContent = String(n);
         });
     }
+}
+
+/** Renumber whenever a card is shown or hidden, so the sequence never has a gap. */
+function keepCardsNumbered(): void {
+    const main = document.querySelector('.content') ?? document.body;
+    let queued = false;
+    new MutationObserver((records) => {
+        if (queued) return;
+        const relevant = records.some((r) => r.target instanceof HTMLElement && r.target.classList.contains('card'));
+        if (!relevant) return;
+        queued = true;
+        queueMicrotask(() => {
+            queued = false;
+            numberCards();
+        });
+    }).observe(main, { subtree: true, attributes: true, attributeFilter: ['class', 'hidden'] });
 }
 
 // ---------------------------------------------------------------------------
@@ -1685,6 +1713,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Page chrome that must render even with no Gmail account set up yet.
     numberCards();
+    keepCardsNumbered();
     renderVersionTag();
     setupIntegrationHealth();
     renderIntegrationHealth().catch((e) => {

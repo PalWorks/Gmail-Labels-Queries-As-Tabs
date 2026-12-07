@@ -20,6 +20,7 @@ import {
     TidyItem,
     countStarterAdditions,
     isOnBar,
+    packTip,
     starterPacks,
     teamDomain,
 } from './starterTabs';
@@ -48,6 +49,21 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
     if (className) node.className = className;
     if (text) node.textContent = text;
     return node;
+}
+
+/**
+ * A hover and focus tooltip beside `target`, saying what pressing it does
+ * (owner, 2026-12-07). A sibling, not a child, so it is not read as part of
+ * the control's name; the control points at it with aria-describedby.
+ */
+let tipSeq = 0;
+function attachTip(holder: HTMLElement, target: HTMLElement, text: string): void {
+    const tip = el('span', 'glt-starter-tip', text);
+    tip.id = `glt-starter-tip-${++tipSeq}`;
+    tip.setAttribute('role', 'tooltip');
+    target.setAttribute('aria-describedby', tip.id);
+    holder.classList.add('glt-starter-has-tip');
+    holder.appendChild(tip);
 }
 
 function sectionHead(title: string, hint: string): HTMLElement {
@@ -134,7 +150,7 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
     // --- Layer 2: one pack ----------------------------------------------------
     const packs = starterPacks(opts.email);
     const packSection = el('section', 'glt-starter-section');
-    packSection.appendChild(sectionHead('How do you use email?', 'pick one pack, or none'));
+    packSection.appendChild(sectionHead('How do you use email?', 'pick one, or none'));
     const cards = el('div', 'glt-starter-packs');
     const packButtons = new Map<StarterPack['id'], HTMLButtonElement>();
     for (const p of packs) {
@@ -154,7 +170,10 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
             update();
         });
         packButtons.set(p.id, card);
-        cards.appendChild(card);
+        const holder = el('div', 'glt-starter-pack-holder');
+        holder.appendChild(card);
+        attachTip(holder, card, packTip(p));
+        cards.appendChild(holder);
     }
     packSection.appendChild(cards);
     const domain = teamDomain(opts.email);
@@ -197,6 +216,7 @@ export function createStarterPicker(opts: StarterPickerOptions): StarterPickerHa
             if (tidy.has(item.id)) tidy.set(item.id, ruleBox.checked);
             update();
         });
+        attachTip(row, box, item.tip);
         tidyRows.push({ item, box, rule: ruleBox });
         tidySection.appendChild(row);
     }

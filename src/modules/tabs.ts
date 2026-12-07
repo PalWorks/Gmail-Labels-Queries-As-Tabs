@@ -6,9 +6,11 @@
  * This is the visual layer for the tab bar.
  */
 
-import { Tab } from '../utils/storage';
+import { Tab, savePreferences } from '../utils/storage';
 import { isValidTabColor, tabColorClass } from '../utils/colors';
-import { TABS_BAR_ID, getAppSettings } from './state';
+import { TABS_BAR_ID, getAppSettings, setAppSettings, getUserEmail } from './state';
+import { createSenderIconsChip, senderIconsChipDue } from './senderIconsChip';
+import { showNotice } from './dropToast';
 import { updateUnreadCount } from './unread';
 import { createRatingNudge, ratingNudgeDue, recordTabClick } from './ratingNudge';
 import { isOnboardingOpen } from './onboarding/onboardingModal';
@@ -290,9 +292,24 @@ export function renderTabs(): void {
     activateOnKey(manageBtn, () => _toggleSettingsModal());
     bar.appendChild(manageBtn);
 
-    // The rating ask, when it is due; never over the tour or while moving tabs.
-    if (!isMoveMode && ratingNudgeDue() && !isOnboardingOpen()) {
-        bar.appendChild(createRatingNudge());
+    // One ask at a time at the end of the bar, never over the tour or while
+    // moving tabs: the sender icons chip on the first visits (1.12.0), then
+    // the rating ask when it is due.
+    if (!isMoveMode && !isOnboardingOpen()) {
+        if (senderIconsChipDue(getAppSettings())) {
+            bar.appendChild(
+                createSenderIconsChip({
+                    save: async (prefs) => {
+                        const account = getUserEmail();
+                        if (!account) throw new Error('No Gmail account found on this page.');
+                        setAppSettings(await savePreferences(account, prefs));
+                    },
+                    notify: (message, ok) => showNotice(message, ok),
+                })
+            );
+        } else if (ratingNudgeDue()) {
+            bar.appendChild(createRatingNudge());
+        }
     }
 
     // Done Button (Move Mode only)

@@ -4,7 +4,7 @@ Agent behavior contract for the **Gmail Labels and Search Queries as Tabs** repo
 Read this before making any change. It encodes the non-obvious constraints that keep
 the extension correct, private, and shippable to the Chrome Web Store.
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
 
 ## What this project is
 
@@ -34,10 +34,11 @@ Orientation reading order for a new agent:
    that must stay true); the
    uninstall URL, a page on our own website that Chrome opens after the user has already
    removed the extension (ADR-014, ADR-031); and website icons for sender icons, fetched
-   from `t0.gstatic.com` (then `www.google.com`) only after the user has turned on both
-   sender icons and, separately, "Load website icons" (ADR-027). Both of those settings default to off and must stay off by
-   default. Any other request to a non `mail.google.com` origin, or any request the user did
-   not explicitly turn on, is a blocking defect. The rating ask (ADR-032, ADR-042) is not a request:
+   from `t0.gstatic.com` (then `www.google.com`) only while both sender icons and "Use
+   website icons" are on (ADR-027). Since 1.12.0 both are on by default (ADR-045, the owner's
+   decision): that default must stay disclosed everywhere the privacy story is told, one click
+   must turn it off (Settings, the tour, the chip on the bar), and a user's "off" must never be
+   switched back on. Any other request to a non `mail.google.com` origin is a blocking defect. The rating ask (ADR-032, ADR-042) is not a request:
    its state stays in `chrome.storage.local`, and the store page opens only when the user
    clicks "Rate it".
    Adding a host is not enough on its own: `test/repoConsistency.test.ts` fails the build
@@ -196,6 +197,19 @@ npm run lint              # 0 errors (warnings tolerated). Type-aware over src/,
 npm run build             # succeeds; then confirm no console.log in dist/js
 (cd worker && npm test && npm run typecheck)   # the feedback relay; CI only typechecks it
 ```
+
+After any visual change, also run the layout half of the tests (ADR-047). jsdom has no layout,
+so this is the only check that sees a page scroll sideways, a dialog outgrow the window or a
+control too small to hit, at twelve sizes from a 360px phone to a 3840px monitor:
+
+```
+npm run build
+CHROMIUM_PATH=<a Chromium that loads extensions headless> \
+  NODE_PATH=$(npm root -g) node scripts/responsive-audit.mjs   # every pair must pass
+```
+
+A new surface (a page, a dialog, something on the bar) is added to its `SURFACES` list in the
+same change.
 
 Four of the suites are guards rather than unit tests, and a failure from them is a
 statement about the repository, not about a function:

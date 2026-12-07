@@ -101,7 +101,7 @@ describe('getSettings', () => {
     test('returns default settings for new account', async () => {
         const settings = await getSettings('user@gmail.com');
         expect(settings.tabs).toHaveLength(2); // Inbox + Sent defaults
-        expect(settings.theme).toBe('light');
+        expect(settings.theme).toBe('system');
         expect(settings.showUnreadCount).toBe(true);
         expect(settings.keyboardShortcuts).toBe(true);
         expect(settings.dropAction).toBe('move');
@@ -183,24 +183,80 @@ describe('getSettings', () => {
         expect(settings.tabs[0].color).toBe('mauve');
     });
 
-    test('sender icons are off for a new account, and so are website icons', async () => {
+    test('sender icons and website icons are on for a new account (1.12.0, ADR-045)', async () => {
         const settings = await getSettings('user@gmail.com');
-        expect(settings.senderIcons).toBe(false);
-        expect(settings.senderIconsFavicons).toBe(false);
+        expect(settings.senderIcons).toBe(true);
+        expect(settings.senderIconsFavicons).toBe(true);
         expect(settings.senderIconsDomain).toBe(true);
         expect(settings.senderIconsMailbox).toBe('initial');
     });
 
-    test('settings written before sender icons existed read them as off', async () => {
+    test('settings written before sender icons existed read them as on', async () => {
         mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], theme: 'light', showUnreadCount: true };
+        const settings = await getSettings('user@gmail.com');
+        expect(settings.senderIcons).toBe(true);
+        expect(settings.senderIconsFavicons).toBe(true);
+    });
+
+    test('an untouched "off" from before 1.12.0 reads as on', async () => {
+        // The old default looked exactly like this; nobody chose it.
+        mockStorage['account_user@gmail.com'] = {
+            tabs: [],
+            rules: [],
+            senderIcons: false,
+            senderIconsFavicons: false,
+            senderIconsDomain: true,
+            senderIconsMailbox: 'initial',
+        };
+        const settings = await getSettings('user@gmail.com');
+        expect(settings.senderIcons).toBe(true);
+        expect(settings.senderIconsFavicons).toBe(true);
+    });
+
+    test.each([
+        ['the domain hidden', { senderIconsDomain: false }],
+        ["the provider's icon chosen", { senderIconsMailbox: 'provider' }],
+        ['website icons turned on', { senderIconsFavicons: true }],
+    ])('an "off" kept by someone who explored the card stays off: %s', async (_name, explored) => {
+        mockStorage['account_user@gmail.com'] = {
+            tabs: [],
+            rules: [],
+            senderIcons: false,
+            senderIconsFavicons: false,
+            senderIconsDomain: true,
+            senderIconsMailbox: 'initial',
+            ...explored,
+        };
+        const settings = await getSettings('user@gmail.com');
+        expect(settings.senderIcons).toBe(false);
+    });
+
+    test('an "off" chosen in 1.12.0 or later stays off, whatever else is set', async () => {
+        mockStorage['account_user@gmail.com'] = {
+            tabs: [],
+            rules: [],
+            senderIcons: false,
+            senderIconsFavicons: false,
+            senderIconsChoice: true,
+        };
         const settings = await getSettings('user@gmail.com');
         expect(settings.senderIcons).toBe(false);
         expect(settings.senderIconsFavicons).toBe(false);
     });
 
-    test('a malformed opt-in never reads as on', async () => {
-        // A privacy opt-in that a truthy string could switch on would be a
-        // request the user never agreed to. Only exactly `true` is on.
+    test('someone who turned icons on but kept website icons off keeps that', async () => {
+        mockStorage['account_user@gmail.com'] = {
+            tabs: [],
+            rules: [],
+            senderIcons: true,
+            senderIconsFavicons: false,
+        };
+        const settings = await getSettings('user@gmail.com');
+        expect(settings.senderIcons).toBe(true);
+        expect(settings.senderIconsFavicons).toBe(false);
+    });
+
+    test('a malformed value reads as the default', async () => {
         mockStorage['account_user@gmail.com'] = {
             tabs: [],
             rules: [],
@@ -210,12 +266,14 @@ describe('getSettings', () => {
             senderIconsFavicons: 1,
             senderIconsDomain: null,
             senderIconsMailbox: 'everything',
+            senderIconsChoice: 'maybe',
         };
         const settings = await getSettings('user@gmail.com');
-        expect(settings.senderIcons).toBe(false);
-        expect(settings.senderIconsFavicons).toBe(false);
+        expect(settings.senderIcons).toBe(true);
+        expect(settings.senderIconsFavicons).toBe(true);
         expect(settings.senderIconsDomain).toBe(true);
         expect(settings.senderIconsMailbox).toBe('initial');
+        expect(settings.senderIconsChoice).toBeUndefined();
     });
 
     test('valid sender icon choices survive the read', async () => {
@@ -668,8 +726,8 @@ describe('settings backward compatibility', () => {
 // ------ Global Theme (per-window, chrome.storage.local) ------
 
 describe('global theme', () => {
-    test('defaults to light when unset', async () => {
-        expect(await getGlobalTheme()).toBe('light');
+    test('defaults to Auto (match Gmail) when unset, ADR-046', async () => {
+        expect(await getGlobalTheme()).toBe('system');
     });
 
     test('round-trips a set value', async () => {
@@ -678,9 +736,9 @@ describe('global theme', () => {
         expect(await getGlobalTheme()).toBe('dark');
     });
 
-    test('ignores an invalid stored value and falls back to light', async () => {
+    test('ignores an invalid stored value and falls back to Auto', async () => {
         mockLocalStorage.globalTheme = 'neon';
-        expect(await getGlobalTheme()).toBe('light');
+        expect(await getGlobalTheme()).toBe('system');
     });
 });
 

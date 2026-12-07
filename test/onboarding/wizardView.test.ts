@@ -15,6 +15,7 @@ export {};
 import { createWizard, WizardHandle } from '../../src/modules/onboarding/wizardView';
 import {
     SLIDES,
+    SENDER_ICONS_SLIDE_INDEX,
     FINISH_LABEL,
     THEME_SLIDE_INDEX,
     DEMO_DROP,
@@ -375,7 +376,8 @@ describe('the drop slide (1.12.0)', () => {
 
     test('is in the tour, before cleanup rules, and the first slide names the shortcuts', () => {
         expect(dropSlide()).toBeGreaterThan(0);
-        expect(SLIDES[dropSlide() + 1].title).toMatch(/^Cleanup rules/);
+        expect(SLIDES[dropSlide() + 1].title).toBe('See who each email is from');
+        expect(SLIDES[dropSlide() + 2].title).toMatch(/^Cleanup rules/);
         const first = SLIDES[0].body.map((b) => ('text' in b ? b.text : b.code)).join('');
         expect(first).toContain('Alt+Shift+1 to 9');
     });
@@ -427,5 +429,63 @@ describe('the drop slide (1.12.0)', () => {
         } finally {
             jest.useRealTimers();
         }
+    });
+});
+
+describe('the sender icons slide (1.12.0)', () => {
+    afterEach(() => wizard?.destroy());
+
+    test('icons appear on the rows only on their slide', () => {
+        jest.useFakeTimers();
+        try {
+            const root = mount(makeHost());
+            const stage = root.querySelector<HTMLElement>('.glt-ob-stage')!;
+            expect(root.querySelectorAll('.glt-ob-row .glt-ob-sicon').length).toBe(
+                root.querySelectorAll('.glt-ob-row').length
+            );
+            wizard!.goTo(SENDER_ICONS_SLIDE_INDEX);
+            expect(SLIDES[SENDER_ICONS_SLIDE_INDEX].title).toBe('See who each email is from');
+            jest.advanceTimersByTime(400);
+            expect(stage.dataset.icons).toBe('on');
+            wizard!.goTo(SENDER_ICONS_SLIDE_INDEX + 1);
+            expect(stage.dataset.icons).toBe('off');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('over Gmail, a switch on the slide shows and saves the setting', async () => {
+        const save = jest.fn().mockResolvedValue(undefined);
+        const root = mount(makeHost({ senderIcons: { load: jest.fn().mockResolvedValue(true), save } }));
+        await settle();
+        const row = root.querySelector<HTMLElement>('.glt-ob-switchrow')!;
+        const box = row.querySelector<HTMLInputElement>('input')!;
+        expect(row.hidden).toBe(true);
+        wizard!.goTo(SENDER_ICONS_SLIDE_INDEX);
+        expect(row.hidden).toBe(false);
+        expect(box.checked).toBe(true);
+        expect(box.getAttribute('role')).toBe('switch');
+        box.click();
+        expect(save).toHaveBeenCalledWith(false);
+    });
+
+    test('a failed save puts the switch back and reports it', async () => {
+        const host = makeHost({
+            senderIcons: { load: jest.fn().mockResolvedValue(true), save: jest.fn().mockRejectedValue(new Error('x')) },
+        });
+        const root = mount(host);
+        await settle();
+        wizard!.goTo(SENDER_ICONS_SLIDE_INDEX);
+        const box = root.querySelector<HTMLInputElement>('.glt-ob-switchrow input')!;
+        box.click();
+        await settle();
+        expect(box.checked).toBe(true);
+        expect(host.onError).toHaveBeenCalled();
+    });
+
+    test('with nowhere to save it (the welcome page), the slide has no switch', () => {
+        const root = mount(makeHost());
+        wizard!.goTo(SENDER_ICONS_SLIDE_INDEX);
+        expect(root.querySelector('.glt-ob-switchrow')).toBeNull();
     });
 });

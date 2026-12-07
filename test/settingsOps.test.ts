@@ -58,6 +58,23 @@ function baseSettings(tabs: Tab[] = [], rules: Rule[] = []): Settings {
 // ---------------------------------------------------------------------------
 
 describe('applyOp', () => {
+    test('a sender icon change records that the user chose (ADR-045), other prefs do not', () => {
+        const current = baseSettings();
+        expect(applyOp(current, { kind: 'setPrefs', prefs: { senderIcons: false } }).senderIconsChoice).toBe(true);
+        expect(
+            applyOp(current, { kind: 'setPrefs', prefs: { senderIconsMailbox: 'provider' } }).senderIconsChoice
+        ).toBe(true);
+        expect(
+            applyOp(current, { kind: 'setPrefs', prefs: { showUnreadCount: false } }).senderIconsChoice
+        ).toBeUndefined();
+    });
+
+    test('recording the sender icon choice is idempotent', () => {
+        const op = { kind: 'setPrefs' as const, prefs: { senderIcons: false } };
+        const once = applyOp(baseSettings(), op);
+        expect(applyOp(once, op)).toEqual(once);
+    });
+
     test('never mutates its input', () => {
         const current = baseSettings([tab('a')], [{ tabId: 'a', action: 'trash', daysOld: 30, enabled: true }]);
         const snapshot = JSON.parse(JSON.stringify(current));

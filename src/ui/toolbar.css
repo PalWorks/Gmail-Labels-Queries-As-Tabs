@@ -410,8 +410,8 @@ body.theme-unresolved .gmail-tabs-bar {
 
 /* Tab Menu Button (Chevron) */
 .gmail-tab-menu-btn {
-    width: 20px;
-    height: 20px;
+    width: 24px;
+    height: 24px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -808,16 +808,6 @@ body.theme-unresolved .gmail-tabs-bar {
 }
 
 /* Theme Selector Styles */
-.theme-selector-group {
-    margin-bottom: 16px;
-}
-
-.theme-options {
-    display: flex;
-    background-color: var(--disabled-input-bg);
-    border-radius: 4px;
-    padding: 2px;
-}
 
 :where(.gmail-tabs-modal, .glt-ob-scrim) .theme-btn {
     flex: 1;
@@ -1519,9 +1509,77 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     font-size: 12px;
 }
 .glt-starter-packs {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
     gap: 12px;
+}
+/* Hover and focus: the pack lifts and its tooltip says what it adds (owner,
+   2026-12-07). The tooltip is a sibling of the control, inside a holder. */
+.glt-starter-pack-holder,
+.glt-starter-has-tip {
+    position: relative;
+    min-width: 0;
+}
+.glt-starter-pack-holder > .glt-starter-pack {
+    width: 100%;
+    height: 100%;
+}
+.glt-starter .glt-starter-pack {
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease;
+}
+.glt-starter .glt-starter-pack:hover,
+.glt-starter .glt-starter-pack:focus-visible {
+    transform: translateY(-2px);
+    border-color: currentColor;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+.glt-starter-tidy:hover {
+    border-color: currentColor;
+}
+.glt-starter-tip {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: calc(100% + 6px);
+    z-index: 5;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--modal-text);
+    color: var(--modal-bg);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+    pointer-events: none;
+}
+.glt-starter-has-tip:hover > .glt-starter-tip,
+.glt-starter-has-tip:focus-within > .glt-starter-tip {
+    opacity: 1;
+    transform: none;
+}
+/* Touch screens have no hover: a tooltip that only a tap could open would
+   sit over the next card, so it stays hidden there. */
+@media (hover: none) {
+    .glt-starter-tip {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .glt-starter .glt-starter-pack,
+    .glt-starter-tip {
+        transition: none;
+    }
+    .glt-starter .glt-starter-pack:hover,
+    .glt-starter .glt-starter-pack:focus-visible {
+        transform: none;
+    }
 }
 .glt-starter-pack-name {
     font-size: 15px;
@@ -1631,4 +1689,352 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
 }
 :where(.gmail-tabs-modal) .glt-starter-modal .modal-header {
     align-items: flex-start;
+}
+
+/* ---------------------------------------------------------------------------
+   Configure tabs, 1.12.0 (owner, 2026-12-07): shorter, fits any screen.
+   Every modal fits the window: the body scrolls, the header and footer stay.
+   --------------------------------------------------------------------------- */
+:where(.gmail-tabs-modal) .modal-content {
+    width: min(400px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+}
+
+:where(.gmail-tabs-modal) .modal-content > .modal-header,
+:where(.gmail-tabs-modal) .modal-content > .modal-footer {
+    flex: none;
+}
+
+:where(.gmail-tabs-modal) .modal-content > .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.settings-modal-content .modal-header {
+    padding: 8px 8px 8px 20px;
+}
+
+.settings-modal-content .modal-header .header-icon-btn,
+.settings-modal-content .modal-header .close-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.settings-modal-content .modal-body {
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.settings-modal-content .add-tab-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.settings-add-row {
+    display: flex;
+    gap: 8px;
+}
+
+.settings-add-row input {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: var(--input-bg);
+    color: var(--input-text);
+}
+
+.settings-modal-content .settings-add-row .primary-btn {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 8px;
+}
+
+.settings-modal-content .input-group {
+    margin-bottom: 0;
+}
+
+.settings-starter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 4px 6px 4px 14px;
+    border: 1px solid var(--primary-btn-bg);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--primary-btn-bg);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.settings-starter-row:hover {
+    background-color: var(--gmail-tab-hover-bg);
+}
+
+.settings-starter-row:focus-visible {
+    outline: 2px solid var(--primary-btn-bg);
+    outline-offset: 2px;
+}
+
+/* A plus in a filled circle, drawn so it takes the theme's colours. */
+.settings-plus {
+    position: relative;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--primary-btn-bg);
+    transition: transform 0.25s ease;
+}
+
+.settings-plus::before,
+.settings-plus::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 3px;
+    margin: -1.5px 0 0 -7px;
+    border-radius: 2px;
+    background: var(--primary-btn-text);
+}
+
+.settings-plus::after {
+    transform: rotate(90deg);
+}
+
+.settings-starter-row:hover .settings-plus {
+    transform: rotate(90deg);
+}
+
+.settings-modal-content #modal-labels-list {
+    max-height: min(300px, 38vh);
+    border: 1px solid var(--list-border);
+    border-radius: 10px;
+    padding: 0 8px;
+}
+
+.settings-modal-content .settings-unread-row {
+    margin: 0;
+}
+
+.settings-data-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.settings-modal-content .settings-data-row .secondary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.settings-modal-content .settings-data-row .settings-danger-btn {
+    color: var(--remove-btn-hover);
+}
+
+.settings-modal-footer {
+    padding: 8px 8px 8px 20px;
+    background: var(--disabled-input-bg);
+    border-top: 1px solid var(--list-border);
+    font-size: 12px;
+    color: var(--modal-text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-account {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.settings-account #modal-account-email {
+    font-weight: 600;
+}
+
+.settings-account a {
+    color: inherit;
+}
+
+.settings-modal-footer .header-icon-btn {
+    width: 40px;
+    height: 40px;
+    flex: none;
+}
+
+/* The theme button turns as it steps to the next theme. */
+#modal-theme-cycle.is-turning svg {
+    animation: glt-theme-turn 0.35s ease;
+}
+
+@keyframes glt-theme-turn {
+    from {
+        transform: rotate(-120deg) scale(0.6);
+        opacity: 0;
+    }
+    to {
+        transform: none;
+        opacity: 1;
+    }
+}
+
+/* Very narrow windows: the three buttons show their icons and keep their
+   tooltips, so the row never wraps or squeezes its words. */
+@media (max-width: 340px) {
+    .settings-modal-content .settings-data-row .secondary-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .settings-starter-row,
+    .settings-plus {
+        transition: none;
+    }
+
+    .settings-starter-row:hover .settings-plus {
+        transform: none;
+    }
+
+    #modal-theme-cycle.is-turning svg {
+        animation: none;
+    }
+}
+
+/* ===================================================================
+   Sender icons chip (1.12.0): "Sender icons are on" with Keep and Turn
+   off, on the first Gmail visits. Slides in once; plain-text buttons.
+   =================================================================== */
+#gmail-labels-as-tabs-bar .sender-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 12px;
+    padding: 2px 4px 2px 12px;
+    border: 1px solid var(--primary-btn-bg);
+    border-radius: 16px;
+    color: var(--gmail-tab-text);
+    font-size: 13px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    animation: glt-chip-in 0.4s ease-out both;
+}
+
+#gmail-labels-as-tabs-bar .sender-chip button {
+    font: inherit;
+    min-height: 28px;
+    padding: 0 12px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+    background: transparent;
+    color: var(--gmail-tab-text);
+}
+
+#gmail-labels-as-tabs-bar .sender-chip .sender-chip-keep {
+    background: var(--primary-btn-bg);
+    color: var(--primary-btn-text);
+    font-weight: 500;
+}
+
+#gmail-labels-as-tabs-bar .sender-chip .sender-chip-keep:hover {
+    background: var(--primary-btn-hover-bg);
+}
+
+#gmail-labels-as-tabs-bar .sender-chip .sender-chip-off:hover {
+    background: var(--gmail-tab-hover-bg);
+    color: var(--gmail-tab-hover-text);
+}
+
+#gmail-labels-as-tabs-bar .sender-chip button:focus-visible {
+    outline: 2px solid var(--primary-btn-bg);
+    outline-offset: 2px;
+}
+
+@keyframes glt-chip-in {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* On a narrow Gmail the chip keeps its buttons and says only "Sender icons". */
+@media (max-width: 1100px) {
+    #gmail-labels-as-tabs-bar .sender-chip .sender-chip-text {
+        font-size: 0;
+    }
+
+    #gmail-labels-as-tabs-bar .sender-chip .sender-chip-text::before {
+        content: 'Sender icons';
+        font-size: 13px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #gmail-labels-as-tabs-bar .sender-chip {
+        animation: none;
+    }
+}
+
+/* Targets big enough to hit in the dialogs (1.12.0 responsive audit):
+   24px anywhere, 40px on narrow windows. */
+:where(.gmail-tabs-modal) .close-btn {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+#modal-labels-list .tab-actions .tab-action-btn {
+    min-width: 24px;
+    min-height: 24px;
+}
+
+:where(.gmail-tabs-modal) .checkbox-group label {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+}
+
+@media (max-width: 768px) {
+    #modal-labels-list .tab-actions .tab-action-btn {
+        min-width: 40px;
+        min-height: 40px;
+    }
 }

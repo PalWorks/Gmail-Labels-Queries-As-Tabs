@@ -12,7 +12,7 @@
  *   modules/unread.ts   – Unread count (Atom feed + DOM scraping + XHR updates)
  *   modules/dragdrop.ts – Drag-and-drop for tab bar & modal list
  *   modules/tabs.ts     – Tab rendering, navigation, dropdown menus
- *   modules/senderIcons.ts – Sender chips in the inbox list (opt-in)
+ *   modules/senderIcons.ts – Sender chips in the inbox list (on by default from 1.12.0)
  *   modules/modals/  - All modal dialogs (pin, edit, delete, settings, import, uninstall)
  */
 
@@ -65,6 +65,7 @@ import { isExtensionContextAlive } from './modules/extensionContext';
 import { installSenderIcons, refreshSenderIcons, uninstallSenderIcons, SenderIconPrefs } from './modules/senderIcons';
 import { claimPage, removeOurPageFurniture } from './modules/handover';
 import { initRatingNudge, recordSuccess } from './modules/ratingNudge';
+import { initSenderIconsChip } from './modules/senderIconsChip';
 import { PING_ACTION, SET_UNINSTALL_ADDRESS_ACTION, TOGGLE_SETTINGS_ACTION } from './modules/messages';
 
 // ---------------------------------------------------------------------------
@@ -73,7 +74,7 @@ import { PING_ACTION, SET_UNINSTALL_ADDRESS_ACTION, TOGGLE_SETTINGS_ACTION } fro
 
 // Cache of the browser-wide theme so the OS-theme-change listener (which needs
 // a synchronous getter) can read it without an async storage round-trip.
-let currentGlobalTheme: Theme = 'light';
+let currentGlobalTheme: Theme = 'system';
 
 // Content-script lifecycle primitives (private to this module).
 let observer: MutationObserver | null = null;
@@ -762,6 +763,11 @@ async function init(): Promise<void> {
     initRatingNudge(() => {
         if (!standingDown) renderTabs();
     }).catch((e: unknown) => console.warn('Gmail Tabs: could not read the rating state', e));
+
+    // The sender icons chip (1.12.0) is drawn by renderTabs on the first visits.
+    initSenderIconsChip(() => {
+        if (!standingDown) renderTabs();
+    }).catch((e: unknown) => console.warn('Gmail Tabs: could not read the sender icons chip state', e));
 
     // Badges follow Gmail's own sidebar counts as Gmail changes them.
     disposers.push(

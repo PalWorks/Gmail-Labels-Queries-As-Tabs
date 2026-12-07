@@ -9,7 +9,7 @@
 
 import { getSettings, savePreferences, addTab, getGlobalTheme, setGlobalTheme } from '../../utils/storage';
 import { MODAL_ID, setAppSettings, getUserEmail } from '../state';
-import { applyTheme } from '../theme';
+import { applyTheme, ThemeMode } from '../theme';
 import { renderManagedTabList, parseTabInput, isUrlLikeInput, deriveTitleFromUrl, tabInputError } from '../tabManager';
 import { getRenderCallback } from './index';
 import { exportSettings, showImportModal } from './importModal';
@@ -19,6 +19,38 @@ import { renderContextInvalidatedNotice, reportSettingsWriteFailure } from './co
 import { makeDialog } from './dialogA11y';
 import { showStarterModal } from './starterModal';
 import { OPEN_OPTIONS_PAGE_ACTION } from '../messages';
+
+/** The order the header's theme button steps through. */
+export const THEME_CYCLE: readonly ThemeMode[] = ['system', 'light', 'dark'];
+
+/** What each theme is called on the button. */
+export const THEME_NAMES: Readonly<Record<ThemeMode, string>> = {
+    system: 'Auto (matches Gmail)',
+    light: 'Light',
+    dark: 'Dark',
+};
+
+/** The theme after this one. */
+export function nextTheme(current: ThemeMode): ThemeMode {
+    const i = THEME_CYCLE.indexOf(current);
+    return THEME_CYCLE[(i + 1) % THEME_CYCLE.length];
+}
+
+/* Material icon paths, 24px grid. */
+const THEME_ICON_PATHS: Readonly<Record<ThemeMode, string>> = {
+    system: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18V4a8 8 0 0 1 0 16z',
+    light: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0zM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06z',
+    dark: 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z',
+};
+const WRENCH_PATH =
+    'M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z';
+/** A Material icon from one of the path constants above. Never user data. */
+function settingsIcon(d: string): string {
+    return `<svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 0 24 24" width="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
+}
+const EXPORT_PATH = 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z';
+const IMPORT_PATH = 'M5 20h14v-2H5v2zm0-10h4v6h6v-6h4l-7-7-7 7z';
+const UNINSTALL_PATH = 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z';
 
 /** Contact route on the marketing site (PalWorks/Gmail-Labels-As-Tabs). */
 export const SITE_CONTACT_URL = 'https://palworks.github.io/Gmail-Labels-As-Tabs/contact/';
@@ -134,74 +166,67 @@ function createSettingsModal(): void {
     modal.id = MODAL_ID;
     modal.className = 'gmail-tabs-modal';
 
+    const themeIcons = THEME_CYCLE.map(
+        (t) =>
+            `<span class="theme-cycle-icon" data-theme-icon="${t}" hidden>${settingsIcon(THEME_ICON_PATHS[t])}</span>`
+    ).join('');
+
     modal.innerHTML = `
-        <div class="modal-content">
+        <div class="modal-content settings-modal-content">
             <div class="modal-header">
                 <h3>Configure tabs</h3>
                 <div class="modal-header-actions">
+                    <button type="button" id="modal-theme-cycle" class="header-icon-btn has-tip" data-theme="system"
+                        aria-label="Theme: Auto. Click to change." title="Theme: Auto. Click to change.">
+                        ${themeIcons}
+                    </button>
                     <button type="button" id="modal-open-options" class="header-icon-btn"
                         aria-label="Open the full settings page in a new tab"
-                        title="Open the full settings page: all accounts, automation rules, privacy and logs">
-                        <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg>
+                        title="Full settings: all accounts, rules, privacy and logs">
+                        ${settingsIcon(WRENCH_PATH)}
                     </button>
                     <button type="button" class="close-btn" aria-label="Close settings">✕</button>
                 </div>
             </div>
             <div class="modal-body">
-                <div class="form-group theme-selector-group">
-                    <label>Theme</label>
-                    <div class="theme-options">
-                        <button type="button" class="theme-btn" data-theme="system" aria-pressed="false">System</button>
-                        <button type="button" class="theme-btn" data-theme="light" aria-pressed="false">Light</button>
-                        <button type="button" class="theme-btn" data-theme="dark" aria-pressed="false">Dark</button>
-                    </div>
-                    <small class="muted" style="display:block; margin-top:6px;">Applies to all your Gmail accounts</small>
-                </div>
-                
-                <div style="border-bottom: 1px solid var(--list-border); margin-bottom: 16px;"></div>
-                
                 <div class="add-tab-section">
-                    <div class="input-group">
-                        <input type="text" id="modal-new-label" placeholder="Label name or view URL">
+                    <div class="settings-add-row">
+                        <input type="text" id="modal-new-label" aria-label="Label name or Gmail link" placeholder="Label name or Gmail link">
+                        <button id="modal-add-btn" class="primary-btn" type="button" disabled>Add</button>
                     </div>
                     <div id="modal-error-msg" class="input-error-msg" style="display: none;"></div>
                     <div class="input-group" id="modal-title-group" style="display:none;">
-                        <input type="text" id="modal-new-title" placeholder="Tab title">
+                        <input type="text" id="modal-new-title" aria-label="Tab title" placeholder="Tab title">
                     </div>
-                    <button id="modal-add-btn" class="primary-btn" style="width: 100%; margin-bottom: 8px;" disabled>Add tab</button>
-                    <button id="modal-starter-btn" class="secondary-btn" type="button" style="width: 100%; margin-bottom: 16px;">Add starter tabs</button>
+                    <button id="modal-starter-btn" class="settings-starter-row" type="button">
+                        <span>Add starter tabs</span>
+                        <span class="settings-plus" aria-hidden="true"></span>
+                    </button>
                 </div>
-                <div style="border-bottom: 1px solid var(--list-border); margin-bottom: 16px;"></div>
                 <ul id="modal-labels-list"></ul>
 
-                <div style="border-bottom: 1px solid var(--list-border); margin-bottom: 16px;"></div>
-
-                <div class="form-group checkbox-group">
+                <div class="form-group checkbox-group settings-unread-row">
                     <input type="checkbox" id="modal-unread-toggle">
                     <label for="modal-unread-toggle">Show unread count</label>
                 </div>
 
-                <div style="border-top: 1px solid var(--list-border); margin-top: 16px; padding-top: 16px;">
-                    <h4 style="margin: 0 0 12px 0; font-weight: 500; font-size: 14px; color: var(--modal-text);">Data & Sync</h4>
-                    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
-                        <button id="export-btn" class="secondary-btn" style="flex: 1;">
-                            Export settings
-                        </button>
-                        <button id="import-btn" class="secondary-btn" style="flex: 1;">
-                            Import settings
-                        </button>
-                    </div>
-                    
-                    <div style="border-top: 1px solid var(--list-border); margin-bottom: 16px;"></div>
-                    
-                    <h4 style="margin: 0 0 12px 0; font-weight: 500; font-size: 14px; color: var(--modal-text);">Danger zone</h4>
-                    <button id="uninstall-btn" class="secondary-btn" style="width: 100%;">
-                        Uninstall extension
+                <div class="settings-data-row">
+                    <button id="export-btn" class="secondary-btn" type="button" title="Save your tabs and settings to a file">
+                        ${settingsIcon(EXPORT_PATH)}<span>Export</span>
+                    </button>
+                    <button id="import-btn" class="secondary-btn" type="button" title="Load tabs and settings from a file">
+                        ${settingsIcon(IMPORT_PATH)}<span>Import</span>
+                    </button>
+                    <button id="uninstall-btn" class="secondary-btn settings-danger-btn" type="button" title="Remove the extension">
+                        ${settingsIcon(UNINSTALL_PATH)}<span>Uninstall</span>
                     </button>
                 </div>
             </div>
-            <div class="modal-footer" style="padding: 16px; background: var(--disabled-input-bg); border-top: 1px solid var(--list-border); font-size: 0.8em; color: var(--modal-text); display: flex; justify-content: space-between; align-items: center;">
-                <span>Connected as: <span id="modal-account-email" style="font-weight: bold;">Detecting...</span> &middot; <a href="#" id="modal-manage-accounts" style="color: inherit;">Manage all accounts</a></span>
+            <div class="modal-footer settings-modal-footer">
+                <span class="settings-account">
+                    <span id="modal-account-email">Detecting...</span> &middot;
+                    <a href="#" id="modal-manage-accounts">All accounts</a>
+                </span>
                 <button type="button" id="modal-help-btn" class="header-icon-btn" aria-label="Help and support" title="Help &amp; Support">
                     <svg xmlns="http://www.w3.org/2000/svg" height="20" viewBox="0 -960 960 960" width="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M478-240q21 0 35.5-14.5T528-290q0-21-14.5-35.5T478-340q-21 0-35.5 14.5T428-290q0 21 14.5 35.5T478-240Zm-36-154h74q0-33 7.5-52t42.5-52q26-26 41-49.5t15-56.5q0-56-41-86t-97-30q-57 0-92.5 30T342-618l66 26q5-18 22.5-39t53.5-21q32 0 48 17.5t16 38.5q0 20-13 37t-53 49q-27.5 23-40.5 46T442-394ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg>
                 </button>
@@ -417,19 +442,22 @@ function createSettingsModal(): void {
 
     guardedAction(refreshList());
 
-    // Theme Selector Logic
-    const themeBtns = modal.querySelectorAll('.theme-btn');
-    const updateThemeUI = (activeTheme: string) => {
-        themeBtns.forEach((btn) => {
-            const isActive = (btn as HTMLElement).dataset.theme === activeTheme;
-            btn.classList.toggle('active', isActive);
-            btn.setAttribute('aria-pressed', String(isActive));
+    // Theme: one button in the header that steps Auto, Light, Dark (owner,
+    // 2026-12-07). Browser-wide, shared by all accounts in the window. A click
+    // before the first read resolves wins: on slow storage the late read used
+    // to mark the old theme again (1.10.0 audit).
+    const themeBtn = modal.querySelector('#modal-theme-cycle') as HTMLButtonElement;
+    const updateThemeUI = (activeTheme: ThemeMode) => {
+        themeBtn.dataset.theme = activeTheme;
+        const label = `Theme: ${THEME_NAMES[activeTheme]}. Click to change.`;
+        themeBtn.setAttribute('aria-label', label);
+        themeBtn.title = label;
+        themeBtn.querySelectorAll<HTMLElement>('[data-theme-icon]').forEach((el) => {
+            el.hidden = el.dataset.themeIcon !== activeTheme;
         });
     };
+    updateThemeUI('system');
 
-    // Theme is a browser-wide preference shared by all accounts in the window.
-    // A click before this first read resolves wins: on slow storage the late
-    // read used to mark the old theme as pressed again (1.10.0 audit).
     let themeTouched = false;
     guardedAction(
         getGlobalTheme().then((theme) => {
@@ -437,19 +465,16 @@ function createSettingsModal(): void {
         })
     );
 
-    themeBtns.forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            const theme = (btn as HTMLElement).dataset.theme as 'system' | 'light' | 'dark';
-            themeTouched = true;
-            guardedAction(
-                setGlobalTheme(theme).then(() => {
-                    updateThemeUI(theme);
-                    applyTheme(theme);
-                })
-            );
-        });
+    themeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        themeTouched = true;
+        const theme = nextTheme((themeBtn.dataset.theme as ThemeMode) || 'system');
+        updateThemeUI(theme);
+        themeBtn.classList.remove('is-turning');
+        void themeBtn.offsetWidth; // restart the turn
+        themeBtn.classList.add('is-turning');
+        guardedAction(setGlobalTheme(theme).then(() => applyTheme(theme)));
     });
 
     // Unread Count Toggle

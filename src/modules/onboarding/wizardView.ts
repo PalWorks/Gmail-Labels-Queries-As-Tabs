@@ -34,6 +34,7 @@ import {
     DEMO_RULE,
     DEMO_SCRIPT_LINES,
     CopySegment,
+    SENDER_ICONS_SLIDE_INDEX,
 } from './wizardContent';
 
 /** What the wizard needs from whatever is hosting it. */
@@ -63,6 +64,15 @@ export interface WizardHost {
     onFinish(): void;
     /** The user pressed the last slide's finish button (not a dismiss). Called before onFinish. */
     onComplete?(): void;
+    /**
+     * Sender icons, for the switch on their slide (1.12.0). Only over Gmail,
+     * where there is an account to save it to; the welcome page has none and
+     * shows the slide without a switch.
+     */
+    senderIcons?: {
+        load(): Promise<boolean>;
+        save(on: boolean): Promise<void>;
+    };
     /** Offer a dismiss control. A modal wants one; a full page does not. */
     showClose?: boolean;
     /** Anything that went wrong, so the host can decide whether to say so. */
@@ -160,6 +170,7 @@ export function createWizard(host: WizardHost): WizardHandle {
     demo.dataset.lift = 'off';
     demo.dataset.highlight = 'off';
     demo.dataset.overlay = 'off';
+    demo.dataset.icons = 'off';
     demo.setAttribute('aria-hidden', 'true'); // the caption carries the meaning
     frame.appendChild(demo);
 
@@ -216,6 +227,10 @@ export function createWizard(host: WizardHost): WizardHandle {
         const r = el('div', 'glt-ob-row');
         rowNodes.push(r);
         if (row.unread) r.classList.add('is-unread');
+        // Slide 6: the sender's icon, drawn as a letter in the row's colour.
+        const sicon = el('span', 'glt-ob-sicon glt-ob-color-' + (row.chip ?? 'blue'), row.from.charAt(0).toUpperCase());
+        sicon.setAttribute('aria-hidden', 'true');
+        r.appendChild(sicon);
         r.appendChild(el('span', 'glt-ob-from', row.from));
         r.appendChild(el('span', 'glt-ob-subject', row.subject));
         if (row.chip) {
@@ -233,7 +248,7 @@ export function createWizard(host: WizardHost): WizardHandle {
     const toast = el('div', 'glt-ob-toast', DEMO_DROP.toast);
     frame.appendChild(toast);
 
-    // Slide 6 covers the miniature entirely.
+    // Slide 7 covers the miniature entirely.
     const overlay = el('div', 'glt-ob-overlay');
     const ruleRow = el('div', 'glt-ob-rule');
     ruleRow.appendChild(el('span', '', DEMO_RULE.label));
@@ -289,6 +304,33 @@ export function createWizard(host: WizardHost): WizardHandle {
         themeGrid.appendChild(b);
     }
     copyWrap.appendChild(themeGrid);
+
+    // The sender icons switch, on its slide, when the host can save it.
+    const senderRow = el('label', 'glt-ob-switchrow');
+    senderRow.hidden = true;
+    const senderText = el('span', 'glt-ob-switchtext', 'Sender icons');
+    const senderBox = el('input', 'glt-ob-switch');
+    senderBox.type = 'checkbox';
+    senderBox.setAttribute('role', 'switch');
+    senderRow.append(senderText, senderBox);
+    if (host.senderIcons) {
+        const icons = host.senderIcons;
+        let touched = false;
+        icons
+            .load()
+            .then((on) => {
+                if (!touched) senderBox.checked = on;
+            })
+            .catch((e: unknown) => host.onError?.(e));
+        senderBox.addEventListener('change', () => {
+            touched = true;
+            icons.save(senderBox.checked).catch((e: unknown) => {
+                senderBox.checked = !senderBox.checked;
+                host.onError?.(e);
+            });
+        });
+        copyWrap.appendChild(senderRow);
+    }
     root.appendChild(copyWrap);
 
     // --- Footer -------------------------------------------------------------
@@ -508,6 +550,7 @@ export function createWizard(host: WizardHost): WizardHandle {
         demo.dataset.highlight = 'off';
         demo.dataset.lift = 'off';
         demo.dataset.overlay = 'off';
+        demo.dataset.icons = 'off';
         // Skipping through slide 2 leaves a half-typed query behind, and an
         // empty search box reads as broken.
         searchText.textContent = 'Search mail';
@@ -569,7 +612,8 @@ export function createWizard(host: WizardHost): WizardHandle {
 
         if (i === 3) later(reorder, 450);
         if (i === 4) later(dropOnTab, 450);
-        if (i === 5) later(() => (demo.dataset.overlay = 'on'), 200);
+        if (i === SENDER_ICONS_SLIDE_INDEX) later(() => (demo.dataset.icons = 'on'), 300);
+        if (i === 6) later(() => (demo.dataset.overlay = 'on'), 200);
     }
 
     // -----------------------------------------------------------------------
@@ -588,6 +632,7 @@ export function createWizard(host: WizardHost): WizardHandle {
 
         const last = index === THEME_SLIDE_INDEX;
         themeGrid.hidden = !last;
+        senderRow.hidden = index !== SENDER_ICONS_SLIDE_INDEX;
         nextBtn.textContent = last ? FINISH_LABEL : 'Next';
         // Back on the second slide hides the very button that has focus; hand
         // focus to Next rather than letting it fall behind the dialog (1.10.0 audit).

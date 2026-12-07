@@ -6,13 +6,14 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-07T05:20:00+00:00._
+_Updated 2026-12-07T13:22:35+00:00._
 
 ### Added
 
 - **Starter tabs: a useful bar in one click.** After the first-run tour, and from "Add starter
   tabs" in Manage tabs and in Settings, a chooser offers three layers: your own Gmail labels,
-  busiest first (over Gmail only); one pack for how you use email (Focus, Work or Life admin;
+  busiest first (over Gmail only); one pack for how you use email (Focus, Work, Life admin or
+  Catch up, which adds Unread this week, To me unread and Snoozed;
   Work's "My team" tab searches your company domain, worked out in your browser and never on
   gmail.com or other public addresses); and tidy-up tabs (Big emails, Old unread, Promotions),
   where Promotions can also get a rule that archives it after 30 days. Nothing is ticked for
@@ -26,12 +27,40 @@ _Updated 2026-12-07T05:20:00+00:00._
   label. Dropping an email on the tab you are already viewing says "Already in" and changes
   nothing.
 
-- **Settings is shorter, numbered and two columns wide.** Every card on every page carries a
-  small number in its corner (S1 to S9 on Settings, R, G, P, F and L on the other pages), so a
-  card can be named when asking about it. On wide screens the Settings cards sit in two columns.
-  Text across Settings, Automation rules, the guide, Privacy, Support, Logs, the starter tabs
-  chooser and the first-run tour is cut to the point. Privacy links to the full privacy policy
-  for the detail it no longer repeats.
+- **Settings reads in order, and is shorter.** Every card on every page has a bold number in a
+  filled circle beside its title, 1, 2, 3 in the order to read them, so the eye knows where to
+  start and a card can be named when asking about it. Settings now has seven cards: the tour,
+  starter tabs, Your tabs (adding a tab now sits above the list), sender icons, Preferences
+  (with the theme as its first row), Gmail integration, and Data & sync (Export, Import and
+  Uninstall in one row, each with a tooltip). From 1200px wide the cards sit in two columns,
+  read down the first and then the second; very wide screens centre a wider page. "Add starter
+  tabs" is an accordion with a large plus that turns into a minus. Each pack lifts and shows a
+  tooltip naming every tab it adds; each tidy-up tab has a tooltip too. Text across Settings,
+  Automation rules, the guide, Privacy, Support, Logs, the starter tabs chooser and the tour is
+  cut to the point.
+
+- **Sender icons are on for everyone** (ADR-045). New installs get sender icons with website
+  icons. Existing users get them too, unless they had explored the setting and kept it off. On
+  the first two Gmail visits a chip at the end of the tab bar says "Sender icons are on" with
+  Keep and Turn off; either answer ends it. The tour has a new slide, "See who each email is
+  from", where icons pop onto the miniature's rows, with an on/off switch when it runs in
+  Gmail. Privacy, the store listing and the privacy policy say so, briefly.
+
+- **A shorter Configure tabs dialog.** The three theme buttons become one button in the header
+  that steps Auto, Light and Dark (it turns as it changes). Full settings opens from a wrench.
+  "Add" sits beside the input, "Add starter tabs" is one row with a plus, the tab list scrolls
+  on its own, and Export, Import and Uninstall share one row with icons and tooltips. Every
+  dialog now fits inside the window: the body scrolls and the header and footer stay put.
+
+- **Auto is the default theme** (ADR-046). With no theme chosen, the tab bar and pages follow
+  Gmail's own theme. Anyone who already picked one keeps it.
+
+- **Every screen size is tested** (ADR-047). A new layout audit,
+  `scripts/responsive-audit.mjs`, renders every page and dialog at twelve sizes from a 360px
+  phone to a 3840px monitor and fails on sideways scrolling, overlaps, oversized dialogs and
+  controls too small to hit. Its first run enlarged the account picker, selects, inputs, the
+  tour's buttons, the dialogs' close buttons and the tab list's buttons, and stopped a tab row
+  pushing a phone-width page sideways.
 
 - **A shorter feedback form.** "Send feedback" now sits on the same line as "Include
   diagnostics" (full width below it on a phone), and the two paragraphs explaining the
@@ -41,8 +70,8 @@ _Updated 2026-12-07T05:20:00+00:00._
 - **The first-run tour shows the newest features.** A new slide, "Drop an email on a tab to
   file it", plays the drop in the miniature: an email is carried onto the Clients tab, only that
   tab lights up, the email leaves the inbox, the counts change and Gmail's "Moved to Clients"
-  note appears. The first slide now mentions Alt+Shift+1 to 9. The tour has seven steps instead
-  of six. Leaving the counts slide early no longer leaves its numbers part-way on later slides.
+  note appears. The first slide now mentions Alt+Shift+1 to 9. With the sender icons slide the tour
+  has eight steps instead of six. Leaving the counts slide early no longer leaves its numbers part-way on later slides.
 
 - **Dragging an email onto a tab works again, and the tab it will land on stands out.** Gmail
   changed the cursor it shows while carrying an email (from its own cursor image to the plain

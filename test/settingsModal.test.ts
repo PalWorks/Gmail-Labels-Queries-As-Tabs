@@ -97,7 +97,7 @@ jest.mock('../src/modules/modals/uninstallModal', () => ({
     showUninstallModal: jest.fn(),
 }));
 
-import { toggleSettingsModal } from '../src/modules/modals/settingsModal';
+import { toggleSettingsModal, nextTheme } from '../src/modules/modals/settingsModal';
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -151,14 +151,46 @@ describe('toggleSettingsModal', () => {
         expect(emailSpan?.textContent).toBe('user@gmail.com');
     });
 
-    test('has three theme selector buttons', () => {
+    test('one theme button in the header steps Auto, Light, Dark and back (owner, 2026-12-07)', async () => {
+        mockGetGlobalTheme.mockResolvedValueOnce('system');
         toggleSettingsModal();
+        await new Promise((r) => setTimeout(r, 0));
+        const btn = document.querySelector('.modal-header #modal-theme-cycle') as HTMLButtonElement;
+        expect(btn.tagName).toBe('BUTTON');
+        const shown = () =>
+            Array.from(btn.querySelectorAll<HTMLElement>('[data-theme-icon]'))
+                .filter((el) => !el.hidden)
+                .map((el) => el.dataset.themeIcon);
+        expect(shown()).toEqual(['system']);
+        expect(btn.getAttribute('aria-label')).toBe('Theme: Auto (matches Gmail). Click to change.');
 
-        const themeBtns = document.querySelectorAll('.theme-btn');
-        expect(themeBtns.length).toBe(3);
+        btn.click();
+        expect(shown()).toEqual(['light']);
+        expect(mockSetGlobalTheme).toHaveBeenLastCalledWith('light');
+        btn.click();
+        expect(shown()).toEqual(['dark']);
+        expect(btn.getAttribute('aria-label')).toBe('Theme: Dark. Click to change.');
+        btn.click();
+        expect(shown()).toEqual(['system']);
+        expect(mockSetGlobalTheme).toHaveBeenLastCalledWith('system');
+    });
 
-        const themes = Array.from(themeBtns).map((btn) => (btn as HTMLElement).dataset.theme);
-        expect(themes).toEqual(['system', 'light', 'dark']);
+    test('nextTheme cycles through every theme', () => {
+        expect(nextTheme('system')).toBe('light');
+        expect(nextTheme('light')).toBe('dark');
+        expect(nextTheme('dark')).toBe('system');
+    });
+
+    test('export, import and uninstall sit in one row, each with words and a tooltip', () => {
+        toggleSettingsModal();
+        const row = document.querySelector('.settings-data-row')!;
+        for (const id of ['#export-btn', '#import-btn', '#uninstall-btn']) {
+            const btn = row.querySelector(id) as HTMLElement;
+            expect(btn).not.toBeNull();
+            expect(btn.textContent!.trim().length).toBeGreaterThan(0);
+            expect(btn.title.length).toBeGreaterThan(10);
+            expect(btn.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+        }
     });
 
     test('closes modal on close button click', () => {
@@ -200,10 +232,10 @@ describe('settings modal behavior', () => {
     test('clicking a theme button persists the browser-wide theme', () => {
         toggleSettingsModal();
 
-        const darkBtn = document.querySelector('.theme-btn[data-theme="dark"]') as HTMLElement;
-        darkBtn.click();
+        const btn = document.querySelector('#modal-theme-cycle') as HTMLElement;
+        btn.click();
 
-        expect(mockSetGlobalTheme).toHaveBeenCalledWith('dark');
+        expect(mockSetGlobalTheme).toHaveBeenCalledWith('light');
     });
 
     test('adding a label tab calls addTab with the entered value', async () => {
@@ -262,7 +294,7 @@ describe('settings modal behavior', () => {
         const modal = document.getElementById('gmail-tabs-settings-modal')!;
         expect(modal.querySelector('h3')!.textContent).toBe('Configure tabs');
 
-        (modal.querySelector('[data-theme="dark"]') as HTMLElement).click();
+        (modal.querySelector('#modal-theme-cycle') as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 0));
 
         expect(document.getElementById('gmail-tabs-settings-modal')!.textContent).toContain('Reload Gmail to continue');
@@ -274,7 +306,7 @@ describe('settings modal behavior', () => {
         mockSetGlobalTheme.mockRejectedValueOnce(new Error('QUOTA_BYTES_PER_ITEM quota exceeded'));
 
         toggleSettingsModal();
-        (document.querySelector('[data-theme="dark"]') as HTMLElement).click();
+        (document.querySelector('#modal-theme-cycle') as HTMLElement).click();
         await new Promise((r) => setTimeout(r, 0));
 
         expect(document.getElementById('gmail-tabs-settings-modal')!.textContent).not.toContain(
@@ -349,7 +381,7 @@ describe('settings modal behavior', () => {
         // control was exactly that until v1.5.0.
         toggleSettingsModal();
         const modal = document.getElementById('gmail-tabs-settings-modal')!;
-        const iconControls = ['#modal-open-options', '#modal-help-btn'];
+        const iconControls = ['#modal-theme-cycle', '#modal-open-options', '#modal-help-btn'];
 
         for (const selector of iconControls) {
             const el = modal.querySelector(selector);
@@ -376,15 +408,12 @@ describe('settings modal accessibility', () => {
         expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe('Configure tabs');
     });
 
-    test('theme buttons say which one is pressed', async () => {
+    test('the theme button says which theme is on', async () => {
         mockGetGlobalTheme.mockResolvedValueOnce('dark');
         toggleSettingsModal();
         await new Promise((r) => setTimeout(r, 0));
-        const pressed = (theme: string) =>
-            document.querySelector(`.theme-btn[data-theme="${theme}"]`)!.getAttribute('aria-pressed');
-        expect(pressed('dark')).toBe('true');
-        expect(pressed('light')).toBe('false');
-        expect(pressed('system')).toBe('false');
+        const btn = document.querySelector('#modal-theme-cycle')!;
+        expect(btn.getAttribute('aria-label')).toBe('Theme: Dark. Click to change.');
     });
 
     test('focus goes back to the control that opened it', () => {

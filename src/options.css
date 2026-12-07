@@ -21,6 +21,9 @@
     /* Secondary text: subtitles, hints, row action glyphs, version tag. */
     --text-muted: #9aa4b8;
     --text-danger: #f56565;
+    /* Tooltips: the inverse of the card, so they read over anything. */
+    --tip-bg: #e8eaed;
+    --tip-text: #16213e;
 }
 
 body.theme-light {
@@ -29,6 +32,8 @@ body.theme-light {
     --text-accent: #1967d2;
     --text-muted: #5f6b7c;
     --text-danger: #c5221f;
+    --tip-bg: #202124;
+    --tip-text: #ffffff;
 }
 
 /* ── Reset & Base ──────────────────────────────────────────────── */
@@ -273,32 +278,211 @@ a:hover {
     position: relative;
 }
 
-/* S1, R2…: a card's name, for anyone asking about it. */
-.card-id {
-    position: absolute;
-    top: 10px;
-    right: 12px;
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    opacity: 0.8;
+/* 1, 2, 3 in a filled circle beside each card's title: the reading order,
+   and a name for the card (owner, 2026-12-07). Numbered by options.ts. */
+.card-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    margin-right: 10px;
+    border-radius: 50%;
+    background: var(--text-accent);
+    color: var(--surface-card);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+    vertical-align: middle;
     pointer-events: none;
 }
 
-/* Settings: two columns where there is room, cards kept whole. */
+.card > h3,
+.card > h2 {
+    display: flex;
+    align-items: center;
+}
+
+/* Settings: two columns where there is room, each read top to bottom, so the
+   numbers run down the first and then the second; one column below that.
+   Explicit columns, not column-count: an accordion opening must not move
+   cards from one column to the other. */
+.settings-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 16px;
+    align-items: start;
+}
+
+.settings-col {
+    min-width: 0;
+}
+
 @media (min-width: 1200px) {
-    #section-settings {
-        column-count: 2;
-        column-gap: 16px;
+    .settings-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Large screens: more room for the content, centred beside the sidebar, so a
+   4K monitor does not show a narrow strip pinned to the left. */
+@media (min-width: 1600px) {
+    .content {
+        max-width: 1400px;
+        margin-left: max(240px, calc(120px + (100vw - 1400px) / 2));
+    }
+}
+
+/* Starter tabs accordion: a plus that turns into a minus. */
+.accordion-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 8px 6px 16px;
+    border: 1px solid var(--text-accent);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-accent);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.accordion-btn:hover {
+    background: rgba(127, 127, 127, 0.1);
+}
+
+.accordion-btn:focus-visible {
+    outline: 2px solid var(--text-accent);
+    outline-offset: 2px;
+}
+
+.accordion-icon {
+    position: relative;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--text-accent);
+    transition: transform 0.25s ease;
+}
+
+.accordion-icon::before,
+.accordion-icon::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 14px;
+    height: 3px;
+    margin: -1.5px 0 0 -7px;
+    border-radius: 2px;
+    background: var(--surface-card);
+    transition: transform 0.25s ease;
+}
+
+.accordion-icon::after {
+    transform: rotate(90deg);
+}
+
+.accordion-btn[aria-expanded='true'] .accordion-icon {
+    transform: rotate(180deg);
+}
+
+.accordion-btn[aria-expanded='true'] .accordion-icon::after {
+    transform: rotate(0deg);
+}
+
+.accordion-panel {
+    margin-top: 16px;
+    animation: accordionOpen 0.25s ease;
+}
+
+@keyframes accordionOpen {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Your tabs: the input and its button on one row, wrapping on a phone. */
+.add-tab-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.add-tab-row .input-text {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.add-tab-row .btn-primary {
+    margin-top: 0;
+    min-height: 44px;
+    padding: 0 22px;
+    justify-content: center;
+}
+
+.list-hint {
+    margin-top: 16px;
+}
+
+/* Data & sync: three buttons in one row, wrapping only when they must. */
+.data-actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+    gap: 8px;
+}
+
+.data-actions > button {
+    justify-content: center;
+    min-height: 44px;
+    margin: 0;
+}
+
+/* Theme in Preferences: Auto, Light and Dark side by side. */
+.pref-row .theme-btn-group {
+    flex: 0 1 300px;
+    min-width: 0;
+}
+
+.pref-row .theme-btn {
+    min-height: 40px;
+    padding: 8px 10px;
+}
+
+/* Cards answer the pointer, gently. */
+.card {
+    transition: box-shadow 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card,
+    .accordion-btn,
+    .accordion-icon,
+    .accordion-icon::before,
+    .accordion-icon::after {
+        transition: none;
     }
 
-    #section-settings > .section-header {
-        column-span: all;
-    }
-
-    #section-settings > .card {
-        break-inside: avoid;
+    .accordion-panel {
+        animation: none;
     }
 }
 
@@ -670,10 +854,6 @@ input:checked+.toggle-slider::before {
 }
 
 /* ── Button Row & Danger ─────────────────────────────────── */
-.btn-row {
-    display: flex;
-    gap: 12px;
-}
 
 .btn-danger {
     display: inline-flex;
@@ -1905,9 +2085,77 @@ body.theme-light .feedback-status.is-success {
     font-size: 12px;
 }
 .glt-starter-packs {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
     gap: 12px;
+}
+/* Hover and focus: the pack lifts and its tooltip says what it adds (owner,
+   2026-12-07). The tooltip is a sibling of the control, inside a holder. */
+.glt-starter-pack-holder,
+.glt-starter-has-tip {
+    position: relative;
+    min-width: 0;
+}
+.glt-starter-pack-holder > .glt-starter-pack {
+    width: 100%;
+    height: 100%;
+}
+.glt-starter .glt-starter-pack {
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        border-color 0.18s ease;
+}
+.glt-starter .glt-starter-pack:hover,
+.glt-starter .glt-starter-pack:focus-visible {
+    transform: translateY(-2px);
+    border-color: currentColor;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+.glt-starter-tidy:hover {
+    border-color: currentColor;
+}
+.glt-starter-tip {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: calc(100% + 6px);
+    z-index: 5;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--tip-bg);
+    color: var(--tip-text);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(4px);
+    transition:
+        opacity 0.15s ease,
+        transform 0.15s ease;
+    pointer-events: none;
+}
+.glt-starter-has-tip:hover > .glt-starter-tip,
+.glt-starter-has-tip:focus-within > .glt-starter-tip {
+    opacity: 1;
+    transform: none;
+}
+/* Touch screens have no hover: a tooltip that only a tap could open would
+   sit over the next card, so it stays hidden there. */
+@media (hover: none) {
+    .glt-starter-tip {
+        display: none;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .glt-starter .glt-starter-pack,
+    .glt-starter-tip {
+        transition: none;
+    }
+    .glt-starter .glt-starter-pack:hover,
+    .glt-starter .glt-starter-pack:focus-visible {
+        transform: none;
+    }
 }
 .glt-starter-pack-name {
     font-size: 15px;
@@ -2005,4 +2253,58 @@ body.theme-light .feedback-status.is-success {
     .glt-starter-foot > * {
         flex: 1 1 100%;
     }
+}
+
+/* ── Targets big enough to hit (1.12.0 responsive audit) ─────────
+   scripts/responsive-audit.mjs measures every control: 24px anywhere,
+   40px on touch-sized screens (1024px and below). */
+.input-select,
+.input-text,
+.account-select {
+    min-height: 40px;
+}
+
+.add-tab-row .input-text {
+    min-height: 44px;
+}
+
+@media (max-width: 1024px) {
+    .tab-action-btn {
+        min-width: 40px;
+        min-height: 40px;
+    }
+}
+
+/* Your tabs on a phone: the name takes the line, the actions wrap under it
+   rather than push the page sideways. */
+.tab-info-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+    .settings-tab-list li {
+        flex-wrap: wrap;
+        gap: 4px 8px;
+    }
+
+    .settings-tab-list li .tab-info-text {
+        flex: 1 1 calc(100% - 40px);
+    }
+
+    .settings-tab-list li .tab-actions {
+        margin-left: auto;
+    }
+}
+
+.feedback-select,
+.feedback-input,
+.input-number {
+    min-height: 40px;
+}
+
+.feedback-checkbox {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
 }

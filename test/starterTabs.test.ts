@@ -21,6 +21,7 @@ import {
     searchValue,
     sortLabels,
     starterPacks,
+    packTip,
     teamDomain,
     TIDY_ITEMS,
 } from '../src/modules/starterTabs';
@@ -65,8 +66,20 @@ describe('teamDomain', () => {
 });
 
 describe('packs', () => {
-    test('three packs, nothing more', () => {
-        expect(starterPacks('a@gmail.com').map((p) => p.id)).toEqual(['focus', 'work', 'life']);
+    test('four packs, nothing more (Catch up added 2026-12-07)', () => {
+        expect(starterPacks('a@gmail.com').map((p) => p.id)).toEqual(['focus', 'work', 'life', 'catchup']);
+    });
+
+    test('each pack has a tooltip naming every tab it adds', () => {
+        for (const p of starterPacks('a@acme.com')) {
+            const tip = packTip(p);
+            expect(tip).toContain(`Adds ${p.tabs.length} tabs`);
+            for (const t of p.tabs) expect(tip).toContain(t.title);
+        }
+    });
+
+    test('every tidy-up item has a tooltip', () => {
+        for (const item of TIDY_ITEMS) expect(item.tip.length).toBeGreaterThan(10);
     });
 
     test('"My team" only for an organisation address, filled in with its domain', () => {

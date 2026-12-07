@@ -7,7 +7,8 @@
  *
  *  1. the user's own labels, busiest first (read from Gmail's sidebar by the
  *     Gmail surface; the options page has no sidebar and skips this layer);
- *  2. one pack for how they use email: Focus, Work or Life admin;
+ *  2. one pack for how they use email: Focus, Work, Life admin or Catch up
+ *     (the fourth added 2026-12-07, owner);
  *  3. tidy-up tabs, one of which can carry a cleanup rule.
  *
  * Every starter tab is an ordinary label, search or category tab, renamed,
@@ -34,7 +35,7 @@ export interface StarterTab {
 }
 
 export interface StarterPack {
-    id: 'focus' | 'work' | 'life';
+    id: 'focus' | 'work' | 'life' | 'catchup';
     name: string;
     blurb: string;
     tabs: StarterTab[];
@@ -45,6 +46,8 @@ export interface TidyItem {
     tab: StarterTab;
     /** What the tab finds, shown under its name. */
     shows: string;
+    /** One sentence on what ticking it does, for the tooltip. */
+    tip: string;
     /** A cleanup rule offered beside it, only where a rule can run. */
     rule?: { action: RuleAction; daysOld: number; text: string };
 }
@@ -70,7 +73,7 @@ export function teamDomain(email: string | null | undefined): string | null {
     return isMailboxProvider(domain) ? null : domain;
 }
 
-/** The three packs, with "My team" filled in only for an organisation address. */
+/** The four packs, with "My team" filled in only for an organisation address. */
 export function starterPacks(email: string | null | undefined): StarterPack[] {
     const domain = teamDomain(email);
     return [
@@ -109,17 +112,45 @@ export function starterPacks(email: string | null | undefined): StarterPack[] {
                 search('Newsletters', 'unsubscribe -category:primary newer_than:30d'),
             ],
         },
+        {
+            id: 'catchup',
+            name: 'Catch up',
+            blurb: 'Back from a break.',
+            tabs: [
+                search('Unread this week', 'is:unread newer_than:7d'),
+                search('To me, unread', 'to:me is:unread'),
+                search('Snoozed', 'in:snoozed'),
+            ],
+        },
     ];
+}
+
+/** The tooltip for a pack: what pressing it adds. */
+export function packTip(pack: StarterPack): string {
+    const names = pack.tabs.map((t) => t.title).join(', ');
+    const n = pack.tabs.length;
+    return `Adds ${n} ${n === 1 ? 'tab' : 'tabs'}: ${names}. Rename or remove any later.`;
 }
 
 /** The tidy-up layer. */
 export const TIDY_ITEMS: readonly TidyItem[] = [
-    { id: 'big', tab: search('Big emails', 'larger:10M'), shows: 'larger:10M' },
-    { id: 'old-unread', tab: search('Old unread', 'is:unread older_than:3m'), shows: 'is:unread older_than:3m' },
+    {
+        id: 'big',
+        tab: search('Big emails', 'larger:10M'),
+        shows: 'larger:10M',
+        tip: 'Emails over 10 MB, to free up space.',
+    },
+    {
+        id: 'old-unread',
+        tab: search('Old unread', 'is:unread older_than:3m'),
+        shows: 'is:unread older_than:3m',
+        tip: 'Unread mail older than 3 months.',
+    },
     {
         id: 'promotions',
         tab: { title: 'Promotions', type: 'hash', value: '#category/promotions' },
         shows: 'category:promotions',
+        tip: 'Your Promotions in one tab. The rule archives them after 30 days.',
         rule: { action: 'archive', daysOld: 30, text: 'Also archive after 30 days' },
     },
 ];

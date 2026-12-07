@@ -111,6 +111,10 @@
                     <p class="section-subtitle">Tabs, preferences and data.</p>
                 </div>
 
+                <!-- Two columns where there is room, each read top to bottom; one on narrow screens. -->
+                <div class="settings-cols">
+                <div class="settings-col">
+
                 <!-- Tour -->
                 <div class="card">
                     <h3>New here?</h3>
@@ -118,53 +122,89 @@
                     <button type="button" id="settings-tour-btn" class="btn-secondary">Show me around</button>
                 </div>
 
-                <!-- Theme -->
-                <div class="card">
-                    <h3>Theme</h3>
-                    <div class="theme-btn-group" id="settings-theme-group">
-                        <button type="button" class="theme-btn" data-theme="system">System</button>
-                        <button type="button" class="theme-btn" data-theme="light">Light</button>
-                        <button type="button" class="theme-btn" data-theme="dark">Dark</button>
-                    </div>
+                <!-- Starter tabs (1.12.0): an accordion -->
+                <div class="card" id="starter-card">
+                    <h3>Starter tabs</h3>
+                    <p class="muted">Ready-made tabs to get going.</p>
+                    <button type="button" id="settings-starter-btn" class="accordion-btn" aria-expanded="false" aria-controls="settings-starter-picker">
+                        <span>Add starter tabs</span>
+                        <span class="accordion-icon" aria-hidden="true"></span>
+                    </button>
+                    <div id="settings-starter-picker" class="accordion-panel" hidden></div>
                 </div>
 
-                <!-- Add Tab -->
+                <!-- Your tabs: add one, then the list -->
                 <div class="card">
-                    <h3>Add tab</h3>
-                    <p class="muted">A label name, or a Gmail link such as #search/…</p>
+                    <h3>Your tabs</h3>
                     <div class="add-tab-controls">
-                        <input type="text" id="settings-add-input" class="input-text full-width"
-                            aria-label="Label name or view URL" aria-describedby="settings-add-error"
-                            placeholder="Label name or view URL">
+                        <div class="add-tab-row">
+                            <input type="text" id="settings-add-input" class="input-text"
+                                aria-label="Label name or Gmail link" aria-describedby="settings-add-error"
+                                placeholder="Label name or Gmail link">
+                            <button type="button" id="settings-add-btn" class="btn-primary" disabled>Add</button>
+                        </div>
                         <div id="settings-add-title-group" class="add-title-group hidden">
                             <input type="text" id="settings-add-title" class="input-text full-width"
                                 aria-label="Tab title" placeholder="Tab title">
                         </div>
                         <div id="settings-add-error" class="input-error hidden" role="alert"></div>
-                        <button type="button" id="settings-add-btn" class="btn-primary full-width" disabled>Add tab</button>
                     </div>
-                </div>
-
-                <!-- Starter tabs (1.12.0) -->
-                <div class="card" id="starter-card">
-                    <h3>Starter tabs</h3>
-                    <p class="muted">Ready-made tabs to get going.</p>
-                    <button type="button" id="settings-starter-btn" class="btn-secondary full-width" aria-expanded="false" aria-controls="settings-starter-picker">Add starter tabs</button>
-                    <div id="settings-starter-picker" hidden></div>
-                </div>
-
-                <!-- Tab List -->
-                <div class="card">
-                    <h3>Your tabs</h3>
-                    <p class="muted">Drag to reorder.</p>
+                    <p class="muted list-hint">Drag to reorder.</p>
                     <ul id="settings-tab-list" class="settings-tab-list">
                         <li class="muted">Loading...</li>
                     </ul>
                 </div>
 
-                <!-- Preferences -->
+                </div>
+                <div class="settings-col">
+
+                <!-- Sender icons (ADR-027, on by default from 1.12.0: ADR-045) -->
+                <div class="card" id="sender-icons-card">
+                    <h3>Sender icons</h3>
+                    <p class="muted">See who each email is from at a glance.</p>
+                    <div class="pref-row">
+                        <span id="pref-sender-icons-label">Show sender icons</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="pref-sender-icons" aria-labelledby="pref-sender-icons-label">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="pref-row">
+                        <span id="pref-sender-favicons-label">Use website icons</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="pref-sender-favicons" aria-labelledby="pref-sender-favicons-label"
+                                aria-describedby="pref-sender-favicons-note">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="pref-row">
+                        <span id="pref-sender-domain-label">Show the domain beside it</span>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="pref-sender-domain" aria-labelledby="pref-sender-domain-label">
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+                    <div class="pref-row pref-row-wrap">
+                        <label for="pref-sender-mailbox" id="pref-sender-mailbox-label">Mail from Gmail, Outlook and similar</label>
+                        <select id="pref-sender-mailbox" class="input-select">
+                            <option value="initial">The sender&rsquo;s initial</option>
+                            <option value="provider">The provider&rsquo;s icon</option>
+                        </select>
+                    </div>
+                    <p class="muted" id="pref-sender-favicons-note">Website icons come from Google (t0.gstatic.com, www.google.com).</p>
+                </div>
+
+                <!-- Preferences, theme first -->
                 <div class="card">
                     <h3>Preferences</h3>
+                    <div class="pref-row pref-row-wrap">
+                        <span id="settings-theme-label">Theme</span>
+                        <div class="theme-btn-group" id="settings-theme-group" role="group" aria-labelledby="settings-theme-label">
+                            <button type="button" class="theme-btn" data-theme="system" title="Matches your Gmail theme">Auto</button>
+                            <button type="button" class="theme-btn" data-theme="light">Light</button>
+                            <button type="button" class="theme-btn" data-theme="dark">Dark</button>
+                        </div>
+                    </div>
                     <div class="pref-row">
                         <span id="pref-unread-label">Show unread count</span>
                         <label class="toggle-switch">
@@ -194,42 +234,6 @@
                     </div>
                 </div>
 
-                <!-- Sender icons (ADR-027) -->
-                <div class="card" id="sender-icons-card">
-                    <h3>Sender icons</h3>
-                    <p class="muted">An icon on each inbox row showing who the mail is from.</p>
-                    <div class="pref-row">
-                        <span id="pref-sender-icons-label">Show sender icons</span>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="pref-sender-icons" aria-labelledby="pref-sender-icons-label">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                    <div class="pref-row">
-                        <span id="pref-sender-domain-label">Show the domain beside the icon</span>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="pref-sender-domain" aria-labelledby="pref-sender-domain-label">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                    <div class="pref-row">
-                        <span id="pref-sender-favicons-label">Load website icons</span>
-                        <label class="toggle-switch">
-                            <input type="checkbox" id="pref-sender-favicons" aria-labelledby="pref-sender-favicons-label"
-                                aria-describedby="pref-sender-favicons-note">
-                            <span class="toggle-slider"></span>
-                        </label>
-                    </div>
-                    <p class="muted" id="pref-sender-favicons-note">Sends only the sender&rsquo;s domain to Google&rsquo;s icon service.</p>
-                    <div class="pref-row">
-                        <label for="pref-sender-mailbox" id="pref-sender-mailbox-label">Mail from Gmail, Outlook and similar</label>
-                        <select id="pref-sender-mailbox" class="input-select">
-                            <option value="initial">The sender&rsquo;s initial</option>
-                            <option value="provider">The provider&rsquo;s icon</option>
-                        </select>
-                    </div>
-                </div>
-
                 <!-- Gmail integration health -->
                 <div class="card">
                     <h3>Gmail integration</h3>
@@ -253,16 +257,17 @@
                     <button type="button" id="health-copy-btn" class="btn-secondary full-width">Copy diagnostics</button>
                 </div>
 
-                <!-- Data & Sync -->
+                <!-- Data & Sync: one row -->
                 <div class="card">
-                    <h3>Data & sync</h3>
-                    <div class="btn-row">
-                        <button type="button" id="settings-export-btn" class="btn-secondary">Export settings</button>
-                        <button type="button" id="settings-import-btn" class="btn-secondary">Import settings</button>
+                    <h3>Data &amp; sync</h3>
+                    <div class="data-actions">
+                        <button type="button" id="settings-export-btn" class="btn-secondary" title="Save your tabs and settings to a file">Export</button>
+                        <button type="button" id="settings-import-btn" class="btn-secondary" title="Load tabs and settings from a file">Import</button>
+                        <button type="button" id="settings-uninstall-btn" class="btn-danger" title="Remove the extension">Uninstall</button>
                     </div>
-                    <hr class="card-divider">
-                    <h4>Danger zone</h4>
-                    <button type="button" id="settings-uninstall-btn" class="btn-danger">Uninstall extension</button>
+                </div>
+
+                </div>
                 </div>
 
             </section>
@@ -370,16 +375,15 @@
                 </div>
                 <div class="card">
                     <h3>No tracking</h3>
-                    <p>No analytics, no telemetry, no background requests. Only two things ever leave your browser,
-                        and only when you ask: website icons, if you turn them on, and feedback you send.</p>
+                    <p>No analytics, no tracking. Only website icons and the feedback you send leave your browser.</p>
                     <a href="https://palworks.github.io/Gmail-Labels-As-Tabs/privacy/" target="_blank" rel="noopener"
                         class="link-subtle">Full privacy policy ↗</a>
                 </div>
                 <div class="card">
-                    <h3>Website icons, only if you ask</h3>
-                    <p>Off unless you turn them on. Then only each sender&rsquo;s domain, such as
-                        <code>mashreq.com</code>, goes to Google&rsquo;s icon service (<code>t0.gstatic.com</code> or
-                        <code>www.google.com</code>).</p>
+                    <h3>Website icons</h3>
+                    <p>To show a sender&rsquo;s icon, only their domain, such as <code>mashreq.com</code>, goes to
+                        Google&rsquo;s icon service (<code>t0.gstatic.com</code>, <code>www.google.com</code>).
+                        Turn it off in Settings.</p>
                 </div>
                 <div class="card">
                     <h3>When you leave</h3>

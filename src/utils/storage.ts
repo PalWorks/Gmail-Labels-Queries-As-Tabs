@@ -63,6 +63,7 @@ export type PrefKey =
     | 'senderIconsFavicons'
     | 'senderIconsDomain'
     | 'senderIconsMailbox'
+    | 'senderIconsChoice'
     | 'keyboardShortcuts'
     | 'dropAction';
 
@@ -99,17 +100,25 @@ export interface Settings {
     labels?: LegacyTabLabel[];
     theme: Theme;
     showUnreadCount: boolean;
-    /** Sender icons in the inbox list. Off until the user turns it on. See ADR-027. */
+    /** Sender icons in the inbox list. On by default from 1.12.0 (ADR-045, was ADR-027). */
     senderIcons: boolean;
     /**
-     * Fetch website icons for sender icons. A second, separate opt-in because
-     * it is the one part of the feature that makes a request.
+     * Fetch website icons for sender icons: the one part of the feature that
+     * makes a request (the sender's domain to Google's icon service). On by
+     * default from 1.12.0 (ADR-045), still its own switch.
      */
     senderIconsFavicons: boolean;
     /** Show the sender's domain as text beside the icon. */
     senderIconsDomain: boolean;
     /** Mailbox-provider senders (gmail.com and the like): their initial, or the provider's icon. */
     senderIconsMailbox: SenderIconsMailbox;
+    /**
+     * True once the user has changed any sender icon setting in 1.12.0 or
+     * later. Before that, a stored "off" cannot be told apart from the old
+     * default, so `getSettings` decides (ADR-045). Set by `applyOp`, never by
+     * callers directly.
+     */
+    senderIconsChoice?: boolean;
     /**
      * Alt+Shift+1 to 9 open the first nine tabs (1.12.0). On unless turned off.
      * Optional in the type because settings written before 1.12.0 lack it;
@@ -135,6 +144,9 @@ export interface Settings {
 // retained only for backward compatibility and one-time migration seeding.
 const GLOBAL_THEME_KEY = 'globalTheme';
 
+/** The settings whose change counts as a sender icon choice (ADR-045). */
+const SENDER_ICON_KEYS = ['senderIcons', 'senderIconsFavicons', 'senderIconsDomain', 'senderIconsMailbox'] as const;
+
 const DEFAULT_SETTINGS: Settings = {
     tabs: [
         {
@@ -151,10 +163,10 @@ const DEFAULT_SETTINGS: Settings = {
         },
     ],
     rules: [],
-    theme: 'light',
+    theme: 'system',
     showUnreadCount: true,
-    senderIcons: false,
-    senderIconsFavicons: false,
+    senderIcons: true,
+    senderIconsFavicons: true,
     senderIconsDomain: true,
     senderIconsMailbox: 'initial',
     keyboardShortcuts: true,
@@ -164,9 +176,8 @@ const DEFAULT_SETTINGS: Settings = {
 
 /**
  * Sender icon preferences are read from storage that can be hand-edited,
- * corrupt, or written by a future version. A privacy opt-in in particular must
- * never read as "on" because a value was malformed, so anything that is not
- * exactly a boolean falls back to the default, which for both opt-ins is off.
+ * corrupt, or written by a future version. Anything that is not exactly a
+ * boolean falls back to the default.
  */
 function sanitizeSenderIconPrefs(settings: Settings): void {
     for (const key of ['senderIcons', 'senderIconsFavicons', 'senderIconsDomain'] as const) {
@@ -175,6 +186,33 @@ function sanitizeSenderIconPrefs(settings: Settings): void {
     if (settings.senderIconsMailbox !== 'initial' && settings.senderIconsMailbox !== 'provider') {
         settings.senderIconsMailbox = DEFAULT_SETTINGS.senderIconsMailbox;
     }
+    if (settings.senderIconsChoice !== true) delete settings.senderIconsChoice;
+}
+
+/**
+ * Sender icons became on by default in 1.12.0 (owner, 2026-12-07, ADR-045):
+ * on for everyone, except someone who had looked at the setting and kept it
+ * off. Before 1.12.0 "off" was the default, so a stored `false` alone says
+ * nothing. Any other sender icon setting changed from its old default (the
+ * domain hidden, the provider's icon chosen, website icons turned on) shows
+ * the card was explored, and that person's "off" is kept.
+ *
+ * Runs only while `senderIconsChoice` is unset, on what storage holds, so it
+ * is pure and the same answer comes back on every read. The first write after
+ * it stores the answer, since every write starts from `getSettings`.
+ */
+export function resolveSenderIconsDefault(stored: Partial<Settings> | undefined, settings: Settings): void {
+    if (!stored || stored.senderIconsChoice === true) return;
+    if (stored.senderIcons === true) return;
+    if (stored.senderIcons === false) {
+        const explored =
+            stored.senderIconsDomain === false ||
+            stored.senderIconsMailbox === 'provider' ||
+            stored.senderIconsFavicons === true;
+        if (explored) return;
+    }
+    settings.senderIcons = true;
+    settings.senderIconsFavicons = true;
 }
 
 /** Anything but an explicit `false` reads as on: the shortcuts are on by default. */
@@ -298,6 +336,7 @@ export async function getSettings(accountId: string): Promise<Settings> {
                         .map((t) => (typeof t.title === 'string' ? t : { ...t, title: t.value }))
                         .map(sanitizeTabColor);
                     sanitizeSenderIconPrefs(settings);
+                    resolveSenderIconsDefault(stored, settings);
                     sanitizeShortcutPref(settings);
                     sanitizeDropAction(settings);
                     resolve(settings);
@@ -402,8 +441,12 @@ export function applyOp(current: Settings, op: SettingsOp): Settings {
             return { ...current, tabs: ordered };
         }
 
-        case 'setPrefs':
-            return { ...current, ...op.prefs };
+        case 'setPrefs': {
+            const next = { ...current, ...op.prefs };
+            // Any sender icon change is the user's own choice from here on (ADR-045).
+            if (SENDER_ICON_KEYS.some((k) => k in op.prefs)) next.senderIconsChoice = true;
+            return next;
+        }
 
         case 'addRule': {
             if (current.rules.some((r) => r.tabId === op.rule.tabId)) return current;
@@ -887,7 +930,7 @@ export async function patchRule(
 // ---------------------------------------------------------------------------
 
 /**
- * Reads the browser-wide theme preference. Falls back to 'light' if unset
+ * Reads the browser-wide theme preference. Falls back to 'system' (Auto: match Gmail, ADR-046) if unset
  * or unavailable. This value is shared by every Gmail account in the profile.
  */
 export async function getGlobalTheme(): Promise<Theme> {
@@ -895,14 +938,14 @@ export async function getGlobalTheme(): Promise<Theme> {
         try {
             chrome.storage.local.get([GLOBAL_THEME_KEY], (items) => {
                 if (chrome.runtime.lastError) {
-                    resolve('light');
+                    resolve('system');
                     return;
                 }
                 const t = items[GLOBAL_THEME_KEY];
-                resolve(t === 'light' || t === 'dark' || t === 'system' ? t : 'light');
+                resolve(t === 'light' || t === 'dark' || t === 'system' ? t : 'system');
             });
         } catch {
-            resolve('light');
+            resolve('system');
         }
     });
 }
@@ -1052,7 +1095,7 @@ export async function migrateThemeToGlobalIfNeeded(accountId: string): Promise<v
         const settings = await getSettings(accountId);
         await setGlobalTheme(settings.theme);
     } catch {
-        await setGlobalTheme('light');
+        await setGlobalTheme('system');
     }
 }
 

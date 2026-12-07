@@ -15,11 +15,11 @@
  *
  *  - If this browser has painted a theme before, open in that one. It is what
  *    the user last saw, and is right unless they changed it elsewhere since.
- *  - If it never has, open in light. That is not a guess about the user, it is
- *    the extension's stored default: `getGlobalTheme()` returns 'light' when
- *    nothing is stored. Asking the OS here would reintroduce exactly the bug
- *    1.6.1 fixed, because the OS says nothing about the theme this extension
- *    is set to.
+ *  - If it never has, open in light. Since 1.12.0 the stored default is
+ *    'system' (Auto: match Gmail, ADR-046), and with no Gmail tab ever seen
+ *    there is nothing to match yet; light is the neutral first frame. Asking
+ *    the OS here would reintroduce exactly the bug 1.6.1 fixed, because the OS
+ *    says nothing about the theme Gmail is in.
  *
  * The page's own script corrects this a few milliseconds later if the cache
  * was stale. Nothing here is authoritative; it only decides the first frame.

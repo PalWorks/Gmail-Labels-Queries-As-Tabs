@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
 
 ## Storage areas
 
@@ -21,6 +21,7 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | The Gmail account last on screen, key `uninstallReplyAddress` | Put after `#` in the uninstall page's link so its optional reply field is filled in; kept so a restarted worker sets the same link. Written only from our own content script in a Gmail tab, never transmitted by the extension (ADR-039) |
 | `chrome.storage.local` | What Gmail called its inbox rows and subject containers the last time sender icons found them by ARIA, key `senderIconsLearned` | A fresher fallback than the one a release shipped with, for the day an ARIA attribute goes missing. Two class tokens and a timestamp, written only on change, never transmitted. See ADR-028 |
 | `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows, successes, momentAsked }` (the last two from 1.11.0, ADR-042) | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
+| `chrome.storage.local` | The sender icons chip's progress, key `senderIconsChip`: `{ visits, done }` (1.12.0, ADR-045) | Per device, never synced and never transmitted. Counts the Gmail page loads it has shown on (at most two); Keep or Turn off sets `done` in every Gmail tab. See [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
 
 Nothing about the user's tabs, labels or mail is kept anywhere else. The one server-side store
@@ -159,10 +160,11 @@ interface Settings {
   labels?: LegacyTabLabel[];  // legacy, retained only for migration
   theme: Theme;               // retained for migration seeding, see note below
   showUnreadCount: boolean;
-  senderIcons: boolean;           // v1.8.0: chips in the inbox list, off by default
-  senderIconsFavicons: boolean;   // v1.8.0: fetch website icons, a second opt-in, off by default
+  senderIcons: boolean;           // v1.8.0: chips in the inbox list; on by default from 1.12.0
+  senderIconsFavicons: boolean;   // v1.8.0: fetch website icons; on by default from 1.12.0
   senderIconsDomain: boolean;     // v1.8.0: show the domain beside the icon
   senderIconsMailbox: 'initial' | 'provider'; // v1.8.0: gmail.com and the like
+  senderIconsChoice?: true;       // 1.12.0: set by applyOp on any sender icon change (ADR-045)
   rev?: number;               // optimistic-concurrency token, see below
 }
 
@@ -170,18 +172,20 @@ type Theme = 'system' | 'light' | 'dark';
 ```
 
 The four sender icon fields are sanitised on every read in `getSettings`: anything that is
-not exactly a boolean (or one of the two mailbox styles) reads as the default. For the two
-opt-ins the default is off, so a corrupt or hand-edited value can never switch on a request
-the user did not agree to. Settings written before v1.8.0 lack the fields and read them as
-defaults, which is why no migration exists for them. They are not part of export or import,
+not exactly a boolean (or one of the two mailbox styles) reads as the default, on for both
+switches since 1.12.0. While `senderIconsChoice` is unset, `resolveSenderIconsDefault` reads
+a stored `senderIcons: false` as on unless the card was clearly explored (domain hidden,
+provider's icon chosen, or website icons on), because before 1.12.0 "off" was simply the
+default (ADR-045). The first write stores the answer. Any `setPrefs` that touches a sender
+icon field sets `senderIconsChoice`, and from then the stored values are final. They are not part of export or import,
 the same as `showUnreadCount`.
 
 ### Default settings
 
 New accounts start with two `hash` tabs (Inbox `#inbox`, Sent `#sent`), no rules,
-`showUnreadCount: true`, `theme: 'light'`, sender icons off (`senderIcons: false`,
-`senderIconsFavicons: false`, `senderIconsDomain: true`, `senderIconsMailbox: 'initial'`)
-and `rev: 0`.
+`showUnreadCount: true`, `theme: 'system'` (Auto, ADR-046), sender icons on (`senderIcons:
+true`, `senderIconsFavicons: true`, `senderIconsDomain: true`, `senderIconsMailbox:
+'initial'`) and `rev: 0`.
 
 ### rev
 

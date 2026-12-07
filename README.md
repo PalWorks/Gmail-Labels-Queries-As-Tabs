@@ -60,7 +60,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 |----------|-----|
 | **Power Gmail users** | Navigate labels and saved searches without the sidebar |
 | **Multi-account users** | Independent tab configurations per Gmail account |
-| **Privacy-focused users** | Client-side tool with no background network requests. Three things can ever leave the browser and none happens on its own: feedback you choose to send, a one-question page on our website that Chrome opens after you uninstall, and website icons for sender icons if you turn them on |
+| **Privacy-focused users** | Client-side tool with no background network requests. Three things can ever leave the browser and none happens on its own: feedback you choose to send, a one-question page on our website that Chrome opens after you uninstall, and website icons for sender icons, on by default and one click to turn off |
 | **Teams** | Exportable configs let you share tab setups across team members |
 
 ## Features
@@ -71,7 +71,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 |---------|-------------|
 | **Custom Tabs** | Pin tabs for Gmail labels, search queries (`is:unread from:boss`), or hash views (`#starred`, `#sent`) |
 | **"Show as Tabs" in Gmail's own menu** | The three-dot menu beside any label, including sublabels, ends with "Show as Tabs", or "Remove from Tabs" if it already has one. The item hardcodes no Gmail class name: it clones one of Gmail's own menu items, so it inherits Gmail's styling and survives a Gmail rename. It lights up under the pointer like Gmail's own items, using a highlight learned from them at runtime. See ADR-022 and ADR-024 |
-| **Sender icons (opt-in)** | A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with a coloured letter, or the organisation's own icon if you also turn on website icons. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
+| **Sender icons** | On by default from 1.12.0 (ADR-045). A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with the organisation's own icon, or a coloured letter if website icons are off. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab (accent dot + active underline); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
@@ -88,7 +88,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Keyboard Support** | <kbd>Esc</kbd> to close modals and exit move mode |
 | **Rating ask** | After a week and 30 tab clicks, one line at the end of the bar asks for a rating, with "Not now" and "Don't ask again"; and once, at the third successful moment (a drop that labelled mail, or a tab added from inside Gmail), outside those three asks. Its state stays on the device. See ADR-032 and ADR-042 |
 | **Integration health** | Rows on the options page saying whether the tab bar, the Gmail menu item, drop on a tab and sender icons are working, or working only because a fallback held, with a button that copies a short diagnostic. Nothing is transmitted; the copying is yours to do |
-| **Privacy First** | No background network requests, no telemetry; everything stays local. The one optional request is website icons, which you turn on yourself |
+| **Privacy First** | No background network requests, no telemetry; everything stays local. The one automatic request is website icons for sender icons (the sender's domain only), which you can turn off |
 | **Chromium browsers** | Tested in Chrome, Microsoft Edge, Opera and Chromium |
 
 ## Architecture
@@ -247,7 +247,7 @@ interface Settings {
   theme: 'system' | 'light' | 'dark'; // retained for migration; the live theme is global (see below)
   showUnreadCount: boolean;
   senderIcons: boolean;                // off by default
-  senderIconsFavicons: boolean;        // a second opt-in, off by default
+  senderIconsFavicons: boolean;        // website icons, on by default from 1.12.0
   senderIconsDomain: boolean;
   senderIconsMailbox: 'initial' | 'provider';
 }
@@ -378,7 +378,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── labelMenu.ts              # "Show as Tabs" inside Gmail's own label menu
 │   │   ├── dropToTab.ts              # Conversations dropped on a label tab get the label
 │   │   ├── dropToast.ts              # The notice after a drop: green, or why nothing changed
-│   │   ├── senderIcons.ts            # Sender chips in the inbox list (opt-in)
+│   │   ├── senderIcons.ts            # Sender chips in the inbox list (on by default)
 │   │   ├── health.ts                 # Whether the Gmail integrations are working, locally
 │   │   ├── unread.ts                 # Unread count (Gmail's sidebar, then the Atom feed)
 │   │   ├── ratingNudge.ts            # The rating ask at the end of the tab bar
@@ -491,7 +491,7 @@ npx jest test/modals/
 | Drop notice | `dropToast.test.ts` | The words for each outcome, green or grey, filled after it is on the page, replaced by the next, removed on time, label kept as text |
 | Gmail label menu | `labelMenu.test.ts` | Reading which label was clicked, cloning one of Gmail's items, the toggle, sublabel titles, Quick settings open beside it, and every way it gives up |
 | Integration health | `health.test.ts` | Recording only on change, one key per component, surviving an orphaned context, and carrying nothing identifying |
-| Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only on opt-in, slow and blocked networks, the observer not looping |
+| Sender icons | `senderIcons.test.ts`, `domain.test.ts` | Every fallback layer, the badge before any request, website icons only while switched on, slow and blocked networks, the observer not looping |
 | Drift canary tooling | `canaryAccounts.test.ts`, `canaryNotify.test.ts`, `canaryRun.test.ts`, `canaryPropose.test.ts` | Which account is measured and that its address is never printed, Google Chat alerts, escalation streaks and recovery, and what a selector proposal may write, all as real processes against stubs |
 | Options Page | `options.test.ts` | Account detection, section navigation, rule UI, the feedback reply address filled in |
 | Import/Export | `importExport.test.ts` | Schema validation, export format, round-trip |
@@ -750,7 +750,7 @@ Quick start:
 - All user-facing strings must be HTML escaped (XSS prevention), including ids; `test/htmlSinks.test.ts` enforces this against the AST
 - All settings writes go through `mutateSettings`, never read-modify-save; see ADR-013
 - No colour literals outside the stylesheets; `test/contrast.test.ts` enforces this
-- No background network requests (privacy-first principle). The user-initiated exceptions are the feedback relay and opt-in website icons; see ADR-012 and ADR-027 in DECISIONS.md
+- No background network requests (privacy-first principle). The exceptions are the feedback relay, which the user starts, and website icons for sender icons, on by default and one click to turn off; see ADR-012, ADR-027 and ADR-045 in DECISIONS.md
 - Production builds strip all `console.log` via esbuild's `drop` option
 - Keep modules focused with a single responsibility per file
 - Format code with Prettier before committing: `npm run format`
@@ -774,7 +774,7 @@ This extension is designed with privacy as a non-negotiable principle:
 - **One user-initiated exception**: Pressing Send feedback posts your message, an optional reply address (filled in with your Gmail address; clear it to send without one), and diagnostics unless you untick them (version, browser build, and counts of tabs, rules and accounts) to our relay on Cloudflare, which posts it to the maintainer's Google Chat space, or emails it through Resend if Chat fails (from 1.11.0). Never label names, tab titles, contacts or mail
 - **Local storage only**: All data stored in `chrome.storage.sync` (Google's infrastructure, synced via your Google account)
 - **No user data collection**: no tracking, no account, no database of users. The one server we run is the feedback relay in [worker/](worker/), reached only when someone presses Send. From 1.11.0 it keeps each message, with no network address, for 365 days for release planning (ADR-040); besides that, a rate-limit counter named by a keyed hash of the network address, for up to a day, and a tally of delivered messages (product, category and time, nothing about the sender) for up to 400 days
-- **Website icons, only if you turn them on**: sender icons are off by default and draw a coloured letter without any request. With **Load website icons** also on, the sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027)
+- **Website icons, on by default, one click to turn off**: sender icons and **Use website icons** are on from 1.12.0 (ADR-045). The sender's domain alone (such as `mashreq.com`) is sent to Google's icon service at `t0.gstatic.com`, or `www.google.com` if that cannot be reached, with no referrer, once per domain (ADR-027). With website icons off, a coloured letter is drawn and nothing is requested
 - **One page on uninstall**: removing the extension opens a one-question page on our own website (`palworks.github.io`) so we can learn why. The link carries the extension version, and your Gmail address after `#` (never sent to the server) so the optional reply field is filled in; you can clear it, and the extension sends nothing itself (ADR-014, ADR-031, ADR-039)
 - **Minimal permissions**: Only `storage`, `downloads` and `scripting`, the last of which injects this extension's own content script into Gmail and nothing else
 - **Open source**: Full codebase available for audit

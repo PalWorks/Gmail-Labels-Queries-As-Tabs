@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-04T17:39:15+00:00 (v1.11.0)
+Last updated: 2026-12-07T13:22:35+00:00 (1.12.0 in progress)
 
 ## Philosophy
 
@@ -323,6 +323,40 @@ Two layers, because neither alone is enough:
 
 The token test is the guardrail; the browser script is the proof. A palette change should
 pass both before it ships.
+
+## Every screen size (ADR-047)
+
+jsdom has no layout, so nothing in `npm test` can see a page scroll sideways or a dialog grow
+past the window. [scripts/responsive-audit.mjs](scripts/responsive-audit.mjs) is that half
+of the suite. It loads the built extension in a headless Chromium and renders every surface
+at twelve sizes, 360x740, 390x844, 412x915, 768x1024, 1024x768, 1280x720, 1366x768,
+1440x900, 1536x864, 1920x1080, 2560x1440 and 3840x2160:
+
+- the options page, each of its six sections, and Settings with starter tabs open;
+- the welcome page;
+- over a blank page, drawn by [scripts/responsive/harness.ts](scripts/responsive/harness.ts)
+  with an in-memory `chrome.*`: Configure tabs, starter tabs, the tour, the tour's sender
+  icons slide, and the tab bar with the sender icons chip.
+
+**Table TS6: What the responsive audit fails on**
+
+| Check | Rule |
+|---|---|
+| Sideways scroll | The page is never wider than the window |
+| Off screen | No visible element runs past either edge, unless it sits in something that scrolls or clips on purpose, or is `aria-hidden` |
+| Targets | Every control at least 24px; at 768px and below, 40px (a checkbox counts with its label, a tab's name with its tab). Gmail's own bar is held to 24px |
+| Cards | No two cards overlap; the card numbers in the section showing run 1, 2, 3 |
+| Dialogs | Configure tabs, starter tabs and the tour fit inside the window |
+| Settings | Two columns side by side from 1200px, one column below |
+
+```
+npm run build
+CHROMIUM_PATH=~/.cache/ms-playwright/chromium-<n>/chrome-linux64/chrome \
+  NODE_PATH=$(npm root -g) node scripts/responsive-audit.mjs [--shots <dir>] [--only <surface>]
+```
+
+`--shots` saves a full-page screenshot of every pair, for a look by eye. Run it after any
+visual change; a new surface joins `SURFACES` in the same change.
 
 ## Writing a new test
 

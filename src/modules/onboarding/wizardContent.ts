@@ -86,6 +86,15 @@ export const SLIDES: readonly Slide[] = [
         caption: 'A client’s email is dropped on Clients and moves there',
     },
     {
+        title: 'See who each email is from',
+        body: [
+            {
+                text: 'An icon on every row, from the sender’s website.',
+            },
+        ],
+        caption: 'An icon appears beside each sender',
+    },
+    {
         title: 'Cleanup rules that run in your account, not ours',
         body: [
             {
@@ -106,6 +115,9 @@ export const SLIDES: readonly Slide[] = [
         caption: 'The bar, in the theme you choose',
     },
 ];
+
+/** Index of the sender icons slide (1.12.0), which carries its own switch over Gmail. */
+export const SENDER_ICONS_SLIDE_INDEX = 5;
 
 /** Index of the slide that carries the theme chooser. */
 export const THEME_SLIDE_INDEX = SLIDES.length - 1;
@@ -144,7 +156,7 @@ export const THEME_OPTIONS: readonly ThemeOption[] = [
     },
     {
         id: 'system',
-        label: 'System',
+        label: 'Auto',
         path: 'M20 18c1.1 0 1.99-.9 1.99-2L22 6c0-1.1-.9-2-2-2H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6z',
     },
 ];
@@ -204,7 +216,7 @@ export const DEMO_DROP = { row: 0, tab: 'clients', toast: 'Moved to Clients' } a
 export const DEMO_QUERY = 'is:unread has:attachment';
 
 /**
- * The rule and script shown on slide 6.
+ * The rule and script shown on slide 7.
  *
  * Kept close to what `generateAppsScript` actually emits: the quoted label, the
  * inbox-only search an archive rule makes, the 200-thread cap, and batches of

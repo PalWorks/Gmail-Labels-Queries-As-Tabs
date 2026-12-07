@@ -31,7 +31,7 @@ and did not propagate live.
 consistency). A `storage.local` change event fans the theme out to every open Gmail tab.
 `Settings.theme` is kept only for migration seeding. See [DATA_MODEL.md](DATA_MODEL.md).
 
-## ADR-003: Default theme is light
+## ADR-003: Default theme is light (superseded by ADR-046)
 
 **Decision.** When no theme is stored, default to `light` (previously `system`).
 
@@ -1548,3 +1548,72 @@ everyone, announced in the release notes. Removing the old label by unticking it
 **Consequences.** People who relied on a drop only adding the label get a move until they
 change the setting. A drop from a category tab presses one more Gmail button, so it depends on
 one more measured id; the canary's D1 now also looks for `46743` beside 56752 and 56747.
+
+## ADR-045: Sender icons and website icons are on by default
+
+Decided 2026-12-07 by the owner (Tables H1 to H3 in that session: "Option B" twice). Recorded
+2026-12-07T13:22:35+00:00. Supersedes the "off by default" part of ADR-027.
+
+**Context.** Sender icons were off until turned on, and website icons were a second, separate
+opt-in. Few people found the card, so few saw the feature. The only request it makes is the
+sender's domain to Google's icon service, which the owner judged acceptable to make by default
+as long as it is disclosed and one click turns it off.
+
+**Decision.** `senderIcons` and `senderIconsFavicons` default to `true`. For settings saved
+before 1.12.0, a stored `false` cannot be told apart from the old default, so `getSettings`
+(`resolveSenderIconsDefault` in `src/utils/storage.ts`) keeps "off" only where the card was
+clearly explored: the domain hidden, the provider's icon chosen, or website icons turned on.
+Everyone else reads as on. From 1.12.0 any sender icon change sets `senderIconsChoice: true`
+in `applyOp`, and from then the stored values are final. Someone who turned icons on but left
+website icons off keeps website icons off.
+
+To make "off" one click away, a chip at the end of the tab bar says "Sender icons are on" with
+Keep and Turn off (`src/modules/senderIconsChip.ts`), on the first two Gmail page loads after
+the change and only while no choice has been made; either button ends it. The tour gains a
+sender icons slide, with a switch when it runs over Gmail.
+
+**Rejected.** Letters on, website icons still opt-in (the earlier recommendation): plainer
+icons, and the owner preferred the full feature on. Switching everyone on regardless: would
+undo a deliberate "off".
+
+**Consequences.** AGENTS.md hard constraint 1, SECURITY.md, the store listing and its privacy
+answers, the in-extension privacy page and the website's privacy policy now say website icons
+are on by default and can be turned off. Someone who opened the card and left it off without
+changing anything else is switched on; the chip lets them turn it off again. Sender icons now
+meet Gmail drift for every user, which the health panel and the canary already watch.
+
+## ADR-046: The theme defaults to Auto, and the Gmail dialog cycles it from one button
+
+Decided 2026-12-07 by the owner ("improve our default theme detection"). Recorded
+2026-12-07T13:22:35+00:00. Supersedes ADR-003.
+
+**Context.** ADR-003 made Light the default because Auto then followed the operating system,
+which often disagreed with Gmail. Since 1.6.1 Auto follows Gmail's own rendered theme
+(`detectGmailTheme`, which reads Gmail's text colour first, so photo themes work).
+
+**Decision.** With no theme stored, the theme is `system`, shown as "Auto". Existing users keep
+the theme they have. In Configure tabs the three theme buttons become one header button that
+steps Auto, Light, Dark; its label and tooltip say which is on.
+
+**Consequences.** New installs match Gmail from the first frame Gmail can be read. A first
+extension page opened before any Gmail tab paints light, as before (`themeBoot.ts`).
+
+## ADR-047: Every surface is checked at every screen size
+
+Decided 2026-12-07 by the owner: "always do a responsive design that will cater to all sizes.
+Please write tests for the same too." Recorded 2026-12-07T13:22:35+00:00.
+
+**Decision.** `scripts/responsive-audit.mjs` renders each surface (the options page's six
+sections, Settings with starter tabs open, the welcome page, and over a blank page Configure
+tabs, starter tabs, the tour, its sender icons slide and the tab bar with the chip) at twelve
+sizes from 360x740 to 3840x2160, and fails on sideways scrolling, anything off screen, cards
+overlapping, a dialog bigger than the window, card numbers out of order, Settings not in two
+columns from 1200px, and controls under 24px (40px at 768px and below, except Gmail's own
+dense bar). It is part of the verification gate for any visual change.
+
+**Rejected.** Layout assertions in Jest: jsdom has no layout. A screenshot diff: catches
+change, not breakage, and would fail on every intended redesign.
+
+**Consequences.** Needs a global Playwright and a Chromium that loads extensions headless
+(`CHROMIUM_PATH`), like the other audits. Its first run found and fixed small controls across
+the options page, the tour and the dialogs, and a tab row that pushed a 360px page sideways.

@@ -57,13 +57,22 @@ function isSuccess(outcome: DropOutcome): boolean {
 
 /** Show the notice for a finished drop. */
 export function showDropToast(outcome: DropOutcome, label: string): void {
+    const ok = isSuccess(outcome);
+    showNotice(toastText(outcome, label), ok, ok ? SUCCESS_MS : NOTICE_MS);
+}
+
+/**
+ * Show a short notice in the same place and style (1.12.0: also the answer to
+ * the sender icons chip). `ok` adds the tick and the green.
+ */
+export function showNotice(message: string, ok: boolean, ms: number = ok ? SUCCESS_MS : NOTICE_MS): void {
     hideDropToast();
     const toast = document.createElement('div');
     toast.id = DROP_TOAST_ID;
-    toast.className = isSuccess(outcome) ? 'glt-drop-toast glt-drop-toast-ok' : 'glt-drop-toast glt-drop-toast-info';
+    toast.className = ok ? 'glt-drop-toast glt-drop-toast-ok' : 'glt-drop-toast glt-drop-toast-info';
     toast.setAttribute('role', 'status');
     toast.setAttribute('aria-live', 'polite');
-    if (isSuccess(outcome)) {
+    if (ok) {
         const mark = document.createElement('span');
         mark.className = 'glt-drop-toast-mark';
         mark.setAttribute('aria-hidden', 'true');
@@ -78,16 +87,13 @@ export function showDropToast(outcome: DropOutcome, label: string): void {
     // arrive in a live region that already exists, which is what makes screen
     // readers announce them (a region inserted already filled is often skipped).
     requestAnimationFrame(() => {
-        text.textContent = toastText(outcome, label);
+        text.textContent = message;
         toast.classList.add('glt-drop-toast-in');
     });
-    hideTimer = setTimeout(
-        () => {
-            toast.classList.remove('glt-drop-toast-in');
-            removeTimer = setTimeout(() => toast.remove(), FADE_MS);
-        },
-        isSuccess(outcome) ? SUCCESS_MS : NOTICE_MS
-    );
+    hideTimer = setTimeout(() => {
+        toast.classList.remove('glt-drop-toast-in');
+        removeTimer = setTimeout(() => toast.remove(), FADE_MS);
+    }, ms);
 }
 
 /** Remove any notice at once, with its timers (a new drop, or the content script standing down). */

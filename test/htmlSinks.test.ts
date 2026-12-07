@@ -42,10 +42,11 @@ const SAFE_IDENTIFIERS = new Map<string, string>([
     ['removeBtn', 'Module-local literal markup'],
     ['colorClass', 'isValidTabColor() is checked before this is built'],
     ['RELOAD_BUTTON_ID', 'Module constant: a literal element id in contextNotice.ts'],
+    ['themeIcons', 'settingsModal.ts: THEME_CYCLE mapped through settingsIcon over constant paths'],
 ]);
 
 /** Functions whose return value is markup assembled under the same rules. */
-const SAFE_CALLS = new Set(['tabColorClass', 'renderRuleRow', 'buildRuleRow']);
+const SAFE_CALLS = new Set(['tabColorClass', 'renderRuleRow', 'buildRuleRow', 'settingsIcon']);
 
 interface Finding {
     file: string;

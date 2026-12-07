@@ -145,7 +145,7 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 
 📑 Tabs for labels, saved searches and Gmail views, in a bar above your inbox
 ➕ Add a label straight from Gmail: its own three-dot menu now offers "Show as Tabs"
-🏷️ Optional sender icons: a small chip in each inbox row showing which organisation the mail is from
+🏷️ Sender icons: a small chip in each inbox row showing which organisation the mail is from
 🔢 Live unread counts on every tab, the same numbers Gmail shows in its sidebar
 🎨 Twelve tab colors, so the views that matter stand out
 ↕️ Drag to reorder, across as many rows as you need
@@ -174,13 +174,11 @@ Cleanup rules never run on our side. The extension writes a Google Apps Script t
 🔒 PRIVACY
 ━━━━━━━━━━━━━━━━━━━━
 
-No analytics. No telemetry. No tracking pixels. No remote configuration. Your tabs, labels and settings stay in your browser's own storage, synced by Chrome through your Google account the same way your bookmarks are.
+No analytics. No tracking. Your tabs and settings stay in Chrome's own storage.
 
-Nothing is sent anywhere on its own. There are two outbound requests, and each happens only because you asked for it. Pressing Send feedback on the Support page sends your message, your optional reply address (filled in with your Gmail address, which you can clear), and, if you leave the box ticked, the extension version, your browser build, and how many tabs, rules and accounts you have. Never your label names, tab names, contacts or mail. Your message reaches our team and is kept for a year so we can plan fixes from it, without your network address.
+Only two things leave your browser. Feedback you choose to send. And, for sender icons, each sender's domain (such as example.com) to Google's icon service at t0.gstatic.com or www.google.com. Never an address, a name or anything in a message. Turn website icons off in Settings.
 
-Sender icons are off until you turn them on, and even then they draw a coloured letter and request nothing. Only if you also turn on "Load website icons" does the extension ask Google's icon service, at t0.gstatic.com or www.google.com, for each sender's website icon. What it sends is the domain alone, such as example.com: never the address, the name, the subject or anything in the message.
-
-One page opens after you have already left: uninstalling opens a one-question page on our own website, so we can learn why. The link carries the extension version and, after a # that browsers never send to a server, your Gmail address, so the optional reply field is filled in; you can clear it. Nothing is sent from the extension, and closing the tab answers nothing.
+Uninstalling opens a one-question page on our website. Answering is optional.
 
 🛡️ Three permissions, one use each. Storage saves your tabs. Downloads writes the backup file when you press Export. Scripting starts the extension in a Gmail tab you already had open, so installing or updating it does not make you reload Gmail by hand. All three work only on mail.google.com.
 
@@ -210,13 +208,13 @@ Run the search in Gmail as usual, for example from:accounts@ has:attachment newe
 Yes. Click the three dots beside any label in Gmail's sidebar and the menu ends with "Show as Tabs", or "Remove from Tabs" if it is already there. Sublabels work the same way.
 
 🔹 Does it work with Gmail dark mode?
-Yes. Light, Dark and System are all supported, and System follows Gmail's own theme, so a light Gmail on a dark desktop still gets a light tab bar.
+Yes. Auto, Light and Dark are all supported, and Auto (the default) follows Gmail's own theme, so a light Gmail on a dark desktop still gets a light tab bar.
 
 🔹 Does it slow Gmail down?
-No. It draws one small bar on a page you have already loaded, and it fetches nothing of its own unless you turn on website icons for sender icons.
+No. It draws one small bar on a page you have already loaded. The only thing it fetches is small website icons for sender icons.
 
 🔹 Can it show who an email is from at a glance?
-Yes, if you turn on sender icons in Settings. Each inbox row gets a small chip naming the sender's organisation, such as mashreq.com, with a coloured letter or, if you allow it, the organisation's own icon. Mail from gmail.com and similar providers shows the sender's initial instead of the provider's logo.
+Yes. Each inbox row gets a small chip naming the sender's organisation, such as mashreq.com, with its icon. Mail from gmail.com and similar shows the sender's initial. Turn it off in Settings.
 
 🔹 Is it free?
 Yes. Free, no account, no upsell, and open source under the GNU AGPL 3.0.
@@ -326,10 +324,9 @@ never any code from anywhere else.
 The extension's entire function is inside Gmail, so it must run on Gmail's own pages to
 inject the tab bar, read the user's label list, copy unread counts from Gmail's own sidebar
 (with Gmail's Atom feed and its own network responses for views the sidebar does not show),
-and, if the user turns sender icons on, mark each inbox row
-with its sender's organisation. It requests no other host permission. Website icons for
-sender icons, which are off unless the user turns them on, are ordinary image loads from
-Google's icon service and need no permission.
+and mark each inbox row with its sender's organisation (sender icons, on by default, can be
+turned off). It requests no other host permission. Website icons for sender icons are
+ordinary image loads from Google's icon service and need no permission.
 ```
 
 **Remote code**
@@ -350,7 +347,7 @@ rejection.
 |---|---|---|
 | `gmail-tabs-feedback.sunmooncal.workers.dev` | Only when the user presses Send feedback | The message, an optional reply address, and optional version and counts |
 | `palworks.github.io` | Only after uninstall, opened by Chrome, not by the extension | The extension version in the query; the Gmail address after `#` (never sent to the server), to fill in the optional reply field (ADR-039) |
-| `t0.gstatic.com` | Only with sender icons on **and** "Load website icons" on, both off by default | The domain of a sender shown in the inbox, such as `example.com`, as an image request with no referrer |
+| `t0.gstatic.com` | While sender icons and "Use website icons" are on: both on by default from 1.12.0 (ADR-045), each can be turned off | The domain of a sender shown in the inbox, such as `example.com`, as an image request with no referrer |
 | `www.google.com` (`/s2/favicons`) | As above, only when `t0.gstatic.com` could not be reached | The same domain, the same way |
 
 `https://mail.google.com/*` is the host permission, not an outbound call of our own.
@@ -367,7 +364,7 @@ Tick exactly these, and no others.
 | Health information | No | |
 | Financial and payment information | No | |
 | Authentication information | No | |
-| Personal communications | **Yes, only if the user turns on website icons** | Message content is never read, stored or transmitted. With sender icons and website icons both on, the domain part of each visible sender's address is sent to Google's icon service to fetch that organisation's icon. Declared here because a sender's domain comes from the email's header |
+| Personal communications | **Yes** | Message content is never read, stored or transmitted. With sender icons and website icons on (the default from 1.12.0), the domain part of each visible sender's address is sent to Google's icon service to fetch that organisation's icon. Declared here because a sender's domain comes from the email's header |
 | Location | No | |
 | Web history | No | |
 | User activity | No | No analytics, no clickstream, no telemetry |
@@ -391,6 +388,10 @@ default, the icons are a second switch, and what leaves is the sender's domain, 
 purpose the user can see on screen. That use is within the single purpose above and within
 the Limited Use certifications. If you would rather keep the answer No, remove the website
 icons switch before submitting; the lettered badges make no request.
+
+**1.12.0 keeps that answer Yes and changes its condition**: sender icons and website icons
+are on by default (ADR-045). Same data (the sender's domain), same purpose, still one click
+to turn off in Settings or from the chip on the tab bar.
 
 The uninstall URL (our own `palworks.github.io/Gmail-Labels-As-Tabs/uninstalled/`, ADR-014 and ADR-031; `tally.so` until 1.8.1) does not change any answer above. Chrome navigates
 to it after removal. From 1.10.0 the link carries the Gmail address after `#` to fill in the
@@ -475,7 +476,7 @@ Those strings, in upload order, are:
 | # | Headline | Subhead |
 |---|---|---|
 | 1 | Your Gmail labels and searches, as tabs. | Every view you use all day, one click away, with live unread counts. |
-| 2 | See who every email is from. | An optional chip names the sender's organisation. Off until you turn it on. |
+| 2 | See who every email is from. | A chip names the sender's organisation. Turn it off in Settings. |
 | 3 | Add any label from Gmail's own menu. | Its three-dot menu now ends with Show as Tabs. Sublabels work too. |
 | 4 | Cleanup that runs in your own account. | Starter templates write a Google Apps Script you can read, schedule and stop. |
 | 5 | No analytics. No account. No tracking. | Message content is never read, stored or sent. The whole policy is inside the extension. |

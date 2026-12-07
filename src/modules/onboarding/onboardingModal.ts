@@ -15,7 +15,8 @@
  * listening for that key.
  */
 
-import { getGlobalTheme, setGlobalTheme, Theme } from '../../utils/storage';
+import { getGlobalTheme, setGlobalTheme, Theme, getSettings, savePreferences } from '../../utils/storage';
+import { getUserEmail, setAppSettings } from '../state';
 import { applyTheme, resolveSystemTheme } from '../theme';
 import { isExtensionContextAlive, isContextInvalidatedError } from '../extensionContext';
 import { renderContextInvalidatedNotice } from '../modals/contextNotice';
@@ -84,6 +85,15 @@ export function showOnboarding(afterComplete?: () => void): void {
         // on. The same resolver the tab bar itself uses, so the wizard and
         // the bar behind it can never disagree.
         resolveSystem: () => resolveSystemTheme(),
+        // The switch on the sender icons slide, for this Gmail account.
+        senderIcons: getUserEmail()
+            ? {
+                  load: async () => (await getSettings(getUserEmail()!)).senderIcons,
+                  save: async (on: boolean) => {
+                      setAppSettings(await savePreferences(getUserEmail()!, { senderIcons: on }));
+                  },
+              }
+            : undefined,
         // Set only on the first run: once the tour is finished (not dismissed),
         // the starter tabs chooser follows it (1.12.0). Deferred a turn so it
         // opens after the tour has closed and handed focus back.
