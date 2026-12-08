@@ -950,7 +950,13 @@ something, a single reading is worth nothing.
       conversations at once, Starred and refused tabs, the first-drop note and its Open Settings,
       clearing a color, the outline, greyed sender icon rows (2026-12-08).
 - [x] No new permission or host: privacy tab, data usage and the website privacy policy unchanged.
-- [x] Screenshots and video unchanged (1.12.0's); description 1.4 updated in the dashboard draft.
+- [x] Screenshots and video unchanged (1.12.0's).
+- [x] Uploaded with `cws-upload.mjs --confirm` (SUCCEEDED) and submitted with `--submit`:
+      PENDING_REVIEW, read back at 2026-12-08T18:21:13+00:00.
+- [ ] Description 1.4 (three changed lines: outline colors, drops off other tabs, refresh and
+      tab sets) not yet pasted: the dashboard asked to sign in again in the 9222 browser, and the
+      9226 browser was not running. Paste it when the dashboard is open; a listing edit goes
+      through review on its own.
 - [ ] On approval: website `LIVE_VERSION` 1.12.1 with its release entry and feature text
       (release/1.12.1 branch of the website repository), deployed; tell David Shalev.
 
