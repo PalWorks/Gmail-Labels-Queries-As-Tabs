@@ -84,7 +84,10 @@ export function starterPacks(email: string | null | undefined): StarterPack[] {
             tabs: [
                 search('People, unread', 'is:unread in:inbox -category:(promotions OR social OR updates OR forums)'),
                 search('Important', 'is:important is:unread'),
-                search('Starred', 'is:starred'),
+                // Gmail's own Starred view, not the is:starred search: the
+                // same mail, and a drop on it stars (1.12.1; a search tab
+                // refuses drops, ADR-048).
+                { title: 'Starred', type: 'hash', value: '#starred' },
             ],
         },
         {

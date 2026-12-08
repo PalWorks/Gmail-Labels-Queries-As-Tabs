@@ -89,8 +89,9 @@ describe('packs', () => {
         expect(team.value).toBe(searchValue('from:@acme.com'));
     });
 
-    test('every pack tab is a search tab', () => {
-        for (const p of starterPacks('a@acme.com')) for (const t of p.tabs) expect(t.value).toMatch(/^#search\//);
+    test("every pack tab is a search tab, except Focus's Starred, which is Gmail's own view", () => {
+        for (const p of starterPacks('a@acme.com'))
+            for (const t of p.tabs) expect(t.value).toMatch(t.title === 'Starred' ? /^#starred$/ : /^#search\//);
     });
 });
 
@@ -121,9 +122,20 @@ describe('sortLabels and isOnBar', () => {
     });
 });
 
+describe('the Focus pack', () => {
+    test("its Starred tab is Gmail's own Starred view, so a drop on it stars (1.12.1)", () => {
+        const focus = starterPacks('a@gmail.com').find((p) => p.id === 'focus')!;
+        expect(focus.tabs.find((t) => t.title === 'Starred')).toEqual({
+            title: 'Starred',
+            type: 'hash',
+            value: '#starred',
+        });
+    });
+});
+
 describe('buildStarterAdditions', () => {
     test('labels, a pack and tidy tabs, skipping what is on the bar and repeats', () => {
-        const current: Tab[] = [{ id: 'x', title: 'Starred', type: 'hash', value: searchValue('is:starred') }];
+        const current: Tab[] = [{ id: 'x', title: 'Starred', type: 'hash', value: '#starred' }];
         const { tabs, rules } = buildStarterAdditions(
             {
                 labels: ['Clients', 'Bills/Finance'],

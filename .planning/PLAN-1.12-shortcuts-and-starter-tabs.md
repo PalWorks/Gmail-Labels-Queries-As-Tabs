@@ -76,7 +76,7 @@ import". Hidden when the user has no labels.
 
 | Pack | Tabs (name: search) | Why these |
 |---|---|---|
-| **Focus** (everyone) | People, unread: `is:unread in:inbox -category:(promotions OR social OR updates OR forums)`; Important: `is:important is:unread`; Starred: `is:starred` | The Superhuman "Important / Other" idea, in plain Gmail search: mail from humans, not robots |
+| **Focus** (everyone) | People, unread: `is:unread in:inbox -category:(promotions OR social OR updates OR forums)`; Important: `is:important is:unread`; Starred: `is:starred` (from 1.12.1, Gmail's own Starred view, `#starred`, so drops star) | The Superhuman "Important / Other" idea, in plain Gmail search: mail from humans, not robots |
 | **Work** | My team: `from:@yourcompany.com` (the domain read from the signed-in account; not offered on gmail.com and other public domains); Meetings: `filename:ics newer_than:30d`; Files: `has:attachment newer_than:30d`; Sent, last 2 weeks: `in:sent newer_than:14d` | Team and Calendar are Superhuman defaults; the team tab is the one no generic list can give, and it is filled in for the user |
 | **Life admin** | Receipts and bills: `subject:(receipt OR invoice OR order OR payment) newer_than:1y`; Travel: `subject:(flight OR booking OR reservation OR itinerary OR "boarding pass") newer_than:6m`; Deliveries: `subject:(shipped OR delivery OR delivered OR tracking) newer_than:30d`; Newsletters: `unsubscribe -category:primary newer_than:30d` | Shortwave's default bundles are travel, purchases, finance and newsletters |
 

@@ -6,7 +6,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-08T17:10:13+00:00._
+_Updated 2026-12-08T17:36:45+00:00._
 
 ### Added
 
@@ -38,6 +38,9 @@ _Updated 2026-12-08T17:10:13+00:00._
   options page and over Gmail, because the change crossed to the background worker as JSON,
   which drops a field set to nothing. A cleared field now travels by name (reported by a user,
   2026-12-08).
+- **The Focus starter set's Starred tab takes drops.** It was the `is:starred` search, a search
+  tab, so a drop on it was refused. It is now Gmail's own Starred view: the same mail, and a drop
+  stars it. Starred tabs added before stay as they were.
 - **Sender icon settings grey out while sender icons are off.** They were already disabled, but
   looked the same, so they seemed to do nothing.
 - **Clicking the tab you're already on reloads the list**, as clicking the current label in
