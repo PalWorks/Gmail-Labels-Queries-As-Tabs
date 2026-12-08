@@ -29,6 +29,8 @@
  *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
  *   R1  Gmail's list Refresh button carries jslog 110081 (clicking the tab
  *       already showing presses it, 1.12.1)
+ *   D4  a "Labels" item has one tick box that ticks without applying, and an
+ *       "Apply" item appears (the default drop, ADR-051); closed without Apply
  *   D3  the ticked row has its star button, and in a label view the toolbar's
  *       "Move to Inbox" or "Move to" offers the inbox once, by the sidebar's word
  *       for it (drops on Starred and Inbox, ADR-048)
@@ -338,6 +340,9 @@ const DROP_PROBE = async () => {
         labelItems: 0,
         star: false,
         refresh: null,
+        tickBox: 0,
+        tickToggles: false,
+        apply: 0,
         ok: false,
     };
     const box = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')].find(visible);
@@ -378,8 +383,38 @@ const DROP_PROBE = async () => {
     if (labels) {
         press(labels.el);
         await wait(1200);
-        r.labelItems = menu() ? [...menu().querySelectorAll('[role="menuitemcheckbox"][title]')].length : 0;
-        await close();
+        const m = menu();
+        r.labelItems = m ? [...m.querySelectorAll('[role="menuitemcheckbox"][title]')].length : 0;
+        // D4 (1.12.1): the default drop ticks and unticks labels by each item's
+        // tick box (its one empty element), then presses the "Apply" that
+        // appears. One box is pressed here and the menu closed without Apply,
+        // which changes nothing (measured 2026-12-08). Closed by its own button
+        // and a press outside, never Escape, which this menu ignores.
+        const item = m && [...m.querySelectorAll('[role="menuitemcheckbox"][title]')].find(visible);
+        if (item) {
+            const empties = [...item.querySelectorAll('*')].filter((e) => e.childNodes.length === 0);
+            r.tickBox = empties.length;
+            if (empties.length === 1) {
+                const shown = new Set([...m.querySelectorAll('[role="menuitem"]')].filter(visible));
+                const was = item.getAttribute('aria-checked');
+                press(empties[0]);
+                await wait(600);
+                r.tickToggles = !!menu() && item.getAttribute('aria-checked') !== was;
+                // Gmail's own items only; ours is never in this menu (labelMenu.ts).
+                r.apply = [...m.querySelectorAll('[role="menuitem"]')].filter(
+                    (i) => visible(i) && !shown.has(i) && i.id !== 'glt-show-as-tabs'
+                ).length;
+            }
+        }
+        if (menu()) press(labels.el);
+        await wait(600);
+        if (menu()) {
+            for (const t of ['mousedown', 'mouseup']) {
+                document.body.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }));
+            }
+            await wait(600);
+        }
+        if (menu()) await close();
     }
     if (!wasTicked && box.getAttribute('aria-checked') === 'true') press(box);
     r.ok = r.moveTo === 'jslog' && r.labels === 'jslog' && r.archive === 'jslog' && r.moveItems > 0 && r.labelItems > 0;
@@ -1086,6 +1121,9 @@ function record(result, verdict, failures, probe) {
             D2: probe?.dragSigns ? probe.dragSigns.ok : 'n/a',
             D3: probe?.drop?.row && probe?.dropInbox ? Boolean(probe.drop.star && probe.dropInbox.ok) : 'n/a',
             R1: probe?.drop?.row ? probe.drop.refresh === 'jslog' : 'n/a',
+            D4: probe?.drop?.labelItems
+                ? Boolean(probe.drop.tickBox === 1 && probe.drop.tickToggles && probe.drop.apply === 1)
+                : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
         // Sender icons. Structure only: counts change with the inbox every
@@ -1556,6 +1594,14 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
                 : 'the inbox part was not read (no label view with conversations)');
         checks.push(['D3', ok, why, 'weak']);
         if (!ok) degradations.push(`D3: ${why}`);
+    }
+    if (probe.drop?.labelItems) {
+        // D4: not weak. The default drop (replace, ADR-051) needs both; without
+        // them every such drop fails closed and says so in red.
+        const d = probe.drop;
+        const ok = d.tickBox === 1 && d.tickToggles && d.apply === 1;
+        const why = `a "Labels" item has ${d.tickBox} empty element(s) for its tick box, pressing it ${d.tickToggles ? 'ticks without applying' : 'does not tick'}, and ${d.apply} "Apply" item(s) appear`;
+        checks.push(['D4', ok, why]);
     }
     if (probe.drop?.row) {
         // R1: weak. Without it, clicking the tab already showing says so instead of reloading.

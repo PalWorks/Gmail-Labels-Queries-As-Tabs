@@ -10,11 +10,13 @@
  * button, and stays longer. Every later drop shows the usual short notice.
  *
  * Shown once per device: the flag lives in chrome.storage.local, like the
- * rating ask, and nothing about it leaves the browser.
+ * rating ask, and nothing about it leaves the browser. Two Gmail tabs
+ * dropping at the same moment could each show it once; that is harmless.
  */
 
 import type { DropAction } from '../utils/storage';
-import { isExtensionContextAlive, catchChromeError } from './extensionContext';
+import { isExtensionContextAlive, catchChromeError, isContextInvalidatedError } from './extensionContext';
+import { reportSettingsWriteFailure } from './modals/contextNotice';
 import { OPEN_OPTIONS_PAGE_ACTION } from './messages';
 import { showNotice } from './notice';
 import { getUserEmail } from './state';
@@ -33,7 +35,7 @@ export function dropTipText(action: DropAction, name: string): string {
         return `Moved to ${name} and removed from your other tabs. To keep it on them too, change this in Settings.`;
     }
     if (action === 'move') {
-        return `Moved to ${name}. It stays on your other tabs. To remove it from them, change this in Settings.`;
+        return `Moved to ${name}. It keeps its other labels. To remove it from your other tabs, change this in Settings.`;
     }
     return `Added to ${name}. It stays where it was. To move it instead, change this in Settings.`;
 }
@@ -42,8 +44,8 @@ let shownHere = false;
 
 /**
  * True the first time it is asked on this device, and from then on false. The
- * flag is written before answering, so two drops in quick succession, or two
- * Gmail tabs, show it once. Without storage it answers once per page.
+ * flag is written before answering, so later drops, here or in another Gmail
+ * tab, do not show it again. Without storage it answers once per page.
  */
 export async function takeDropTip(): Promise<boolean> {
     if (shownHere) return false;
@@ -60,17 +62,32 @@ export async function takeDropTip(): Promise<boolean> {
     }
 }
 
+/** What "Open Settings" says when Chrome will not open it: never silence (AGENTS.md 19). */
+export const OPEN_SETTINGS_FAILED = "Couldn't open Settings. Use the extension's icon in Chrome's toolbar.";
+
+/** A dead context gets the reload notice (AGENTS.md 14); anything else, the red notice. */
+function openSettingsFailed(e: unknown): void {
+    if (isContextInvalidatedError(e)) reportSettingsWriteFailure(e);
+    else {
+        console.error('Gmail Tabs: could not open Settings from the drop tip', e);
+        showNotice(OPEN_SETTINGS_FAILED, 'error');
+    }
+}
+
 /** Open Settings on this Gmail account, where the drop setting is. */
 function openSettings(): void {
-    if (!isExtensionContextAlive()) return;
+    if (!isExtensionContextAlive()) {
+        openSettingsFailed(new Error('Extension context invalidated.'));
+        return;
+    }
     const account = getUserEmail();
     try {
         catchChromeError(
             chrome.runtime.sendMessage({ action: OPEN_OPTIONS_PAGE_ACTION, ...(account ? { account } : {}) }),
-            (e) => console.error('Gmail Tabs: could not open Settings from the drop tip', e)
+            openSettingsFailed
         );
     } catch (e: unknown) {
-        console.error('Gmail Tabs: could not open Settings from the drop tip', e);
+        openSettingsFailed(e);
     }
 }
 

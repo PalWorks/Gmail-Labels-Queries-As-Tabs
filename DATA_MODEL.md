@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-08T17:10:13+00:00 (v1.12.1)
+Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
 
 ## Storage areas
 
@@ -23,7 +23,7 @@ The extension uses two Chrome storage areas deliberately, plus one browser-local
 | `chrome.storage.local` | The rating ask's progress, key `ratingNudge`: `{ firstSeen, tabClicks, done, snoozedUntil, shows, successes, momentAsked }` (the last two from 1.11.0, ADR-042) | Per device, never synced and never transmitted. A malformed record starts over rather than throws. Every Gmail tab follows changes to it, so "Don't ask again" in one tab ends the ask in all of them. See ADR-032 and [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | `chrome.storage.local` | The sender icons chip's progress, key `senderIconsChip`: `{ visits, done }` (1.12.0, ADR-045) | Per device, never synced and never transmitted. Counts the Gmail page loads it has shown on (at most two); Got it, Turn off or the close cross sets `done` in every Gmail tab. See [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
 | `chrome.storage.local` | Which definite breaks have been told in Gmail, key `healthNotified`: one reason per component, for example `{ labelMenu: 'no-model' }` (1.12.0, ADR-049) | Per device, never transmitted. A component's entry goes when it works again, so a later break is told again. See [src/modules/healthNotice.ts](src/modules/healthNotice.ts) |
-| `chrome.storage.local` | Whether the first drop's tip has been shown, key `dropTipShown` (a timestamp, 1.12.1, ADR-051) | Per device, never transmitted. Written before the tip shows, so two Gmail tabs show it once. See [src/modules/dropTip.ts](src/modules/dropTip.ts) |
+| `chrome.storage.local` | Whether the first drop's tip has been shown, key `dropTipShown` (a timestamp, 1.12.1, ADR-051) | Per device, never transmitted. Written before the tip shows, so later drops in any Gmail tab do not show it again. See [src/modules/dropTip.ts](src/modules/dropTip.ts) |
 | `localStorage` (extension origin) | The theme this browser last painted, key `glt.resolvedTheme` | The only storage a page can read **without yielding**. See below |
 
 Nothing about the user's tabs, labels or mail is kept anywhere else. The one server-side store

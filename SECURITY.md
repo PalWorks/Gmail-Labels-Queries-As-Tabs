@@ -2,7 +2,7 @@
 
 Security and privacy policy for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
+Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
 
 ## Privacy promise
 
@@ -56,6 +56,8 @@ nothing. Its progress, a first-run time, a click count, a success count and the 
 is kept in `chrome.storage.local` under `ratingNudge` on this
 device only, and the Chrome Web Store reviews page opens only when the user clicks
 "Rate it".
+From 1.12.1, `dropTipShown` in `chrome.storage.local` is a timestamp saying the first drop's
+note has been shown on this device; it is never transmitted.
 
 v1.7.1 added a record of whether the "Show as Tabs" item is working, in
 `chrome.storage.local`, since 1.8.0 one key per component (`integrationHealth.labelMenu`,

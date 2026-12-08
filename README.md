@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-08T17:10:13+00:00 (v1.12.1)
+Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
 
 ## Table of Contents
 
@@ -526,7 +526,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 61 test files, 1611 test cases.**
+**Total: 61 test files, 1617 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -559,7 +559,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1611 tests across 61 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1617 tests across 61 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -717,12 +717,13 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.1: In progress on `fix/1.12.1-active-tab-refresh`
+### v1.12.1: Submitted to the Chrome Web Store on 2026-12-08
 
 - Clicking the tab already showing reloads Gmail's list instead of doing nothing (from a store review); the canary watches Gmail's Refresh button (R1)
 - Paste a tab set: an AI assistant writes it, Settings or Configure tabs shows it and adds it, instead of a CLI (ADR-050, [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md))
+- A drop moves the email off your other tabs by default, tab colours show as an outline, a colour can be removed again, and the first drop says how to change it (ADR-051); the canary watches the "Labels" menu's tick boxes and "Apply" (D4)
 
-### v1.12.0: Submitted to the Chrome Web Store on 2026-12-07
+### v1.12.0: Live on the Chrome Web Store since 2026-12-08
 
 - Keyboard shortcuts <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd>, one-click starter tabs, and a setting for whether a drop moves or only labels ([.planning/PLAN-1.12-shortcuts-and-starter-tabs.md](.planning/PLAN-1.12-shortcuts-and-starter-tabs.md))
 - Sender icons on by default, with a chip to turn them off (ADR-045); Auto as the default theme (ADR-046)
@@ -792,7 +793,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1611 tests across 61 suites)
+npm test          # Jest (1617 tests across 61 suites)
 npm run build     # Verify production build
 ```
 

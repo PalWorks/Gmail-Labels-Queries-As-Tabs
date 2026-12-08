@@ -215,6 +215,23 @@ describe('reading which label was clicked', () => {
         expect(resolveLabelName(trigger)).toBe('Banking/ADCB Bank');
     });
 
+    test('a press inside an open menu is not a label, though the menu itself has aria-haspopup (1.12.1)', () => {
+        // Gmail's toolbar "Labels" menu, measured 2026-12-08: role="menu" with
+        // aria-haspopup, placed where a walk up its parents meets a label link.
+        const row = document.querySelector('[data-label-name="Receipts"]')!.parentElement!;
+        const menu = document.createElement('div');
+        menu.setAttribute('role', 'menu');
+        menu.setAttribute('aria-haspopup', 'true');
+        const item = document.createElement('div');
+        item.setAttribute('role', 'menuitemcheckbox');
+        item.title = 'Banking';
+        const tick = document.createElement('div');
+        item.appendChild(tick);
+        menu.appendChild(item);
+        row.appendChild(menu);
+        expect(resolveLabelName(tick)).toBeNull();
+    });
+
     test('a click on something that opens no menu is not a label', () => {
         // Without this gate, `data-tooltip` alone would match half of Gmail.
         const elsewhere = document.createElement('div');

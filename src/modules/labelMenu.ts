@@ -142,6 +142,12 @@ export function resolveLabelName(target: EventTarget | null): string | null {
     // ours) has a target that is not an Element and has no `closest`.
     if (!target || typeof (target as Element).closest !== 'function') return null;
     const element = target as Element;
+    // A press inside a menu that is already open is never a sidebar label's
+    // trigger. Gmail's menus carry aria-haspopup themselves, and the toolbar's
+    // "Labels" menu sits near the sidebar, so a tick in it used to read as a
+    // label's trigger and put "Show as Tabs" (or "Remove from Tabs") in that
+    // menu, for some label of the sidebar (found 2026-12-08).
+    if (element.closest('[role="menu"]')) return null;
 
     const direct = element.closest('[data-label-name]');
     if (direct) {

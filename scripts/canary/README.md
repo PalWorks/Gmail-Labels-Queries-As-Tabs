@@ -1,6 +1,6 @@
 # The Gmail drift canary
 
-Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
+Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
 
 Gmail is a third-party page we do not control. This watches the handful of
 structural facts the label-menu and sender-icons features depend on, and says
@@ -52,6 +52,7 @@ they stop matching, so a miss is DEGRADED rather than FAIL (ADR-030).
 | B1 | The tab bar is the next sibling of the visible inbox toolbar (`.G-atb`), inside `[role="main"]` and touching it, and still is after a search and back (added 2026-12-03T04:46:55+00:00, ADR-034) | The bar is below the list or out of sight, which users reported on 2026-12-02 (FAIL) |
 | D1 | With one inbox row ticked, Gmail's "Move to" and "Labels" buttons carry `jslog` 56752 and 56747 and their menus list labels by `title`; read-only (added 2026-12-03T07:25:35+00:00, ADR-037) | Drop on a tab cannot apply a label (FAIL), or works only in English (DEGRADED) |
 | D2 | Pressing a row and carrying it 30px with the real mouse shows Gmail's drag cursor (its image or `grabbing`) and its "Move 1 conversation" box; released back over the list (added 2026-12-07, 1.12.0) | Neither: drops stop and say so (FAIL). One: DEGRADED |
+| D4 | A "Labels" menu item has one tick box (its one empty element) that ticks without applying, and one "Apply" item then appears; the menu is closed without "Apply", which changes nothing (added 2026-12-08T18:09:28+00:00, ADR-051) | The default drop (replace) fails closed and says so in red, recording `no-tick-box`, `tick-mismatch` or `no-apply` (FAIL) |
 | D3 | The ticked row has its star button, and, read from a label view (in the inbox Gmail offers neither), the toolbar has one "Move to Inbox" button or "Move to" lists the inbox once, untitled, by the sidebar's word for it; read-only (added 2026-12-07T15:34:09+00:00, ADR-048; label view since 2026-12-08T07:59:12+00:00) | Drops on Starred or Inbox fail closed and say so (DEGRADED) |
 | R1 | Gmail's list Refresh button carries `jslog` 110081; read-only (added 2026-12-07T17:09:46+00:00) | Clicking the tab already showing says "Already showing" instead of reloading the list (DEGRADED) |
 

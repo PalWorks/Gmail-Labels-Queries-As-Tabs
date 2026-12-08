@@ -120,7 +120,7 @@ Gmail labels and searches as tabs above your inbox: one click per view, live unr
 
 ### 1.4 Description (detailed, 16,000 characters max)
 
-About 9,000 characters, counting each emoji as one (1.12.0 text, 2026-12-07); the dashboard may count some emoji as
+About 7,800 characters (7,796 counted, each emoji as one; 1.12.1 text, 2026-12-08); the dashboard may count some emoji as
 two, which still leaves about half the 16,000 allowed. Plain text: the store renders no
 markdown, so the structure is made of characters. Each section opens with a heavy rule
 (`━`) above and below an emoji heading, each feature starts with its own emoji, and each
@@ -149,9 +149,11 @@ Add any label as a tab. Add any Gmail search as a tab too, so "invoices from las
 ➕ Add a label straight from Gmail: its own three-dot menu now offers "Show as Tabs"
 🏷️ Sender icons: a small chip in each inbox row showing which organisation the mail is from
 🔢 Live unread counts on every tab, the same numbers Gmail shows in its sidebar
-🎨 Twelve tab colors, so the views that matter stand out
+🎨 Twelve tab colors, as an outline round the tab, so the views that matter stand out
 ↕️ Drag to reorder, across as many rows as you need
-📥 Drag emails onto a tab: a label tab moves them there, Inbox brings them back, Starred stars them
+📥 Drag emails onto a tab: a label tab moves them there and off your other tabs, Inbox brings them back, Starred stars them
+🔁 Click the tab you're on to bring in new mail
+🤖 Ask an AI assistant for a tab set and paste it into Settings; it only ever adds
 🔄 Your tabs sync to every Chrome you sign into
 👤 Multi-account: each Gmail account keeps its own tabs, colors, order and rules
 🌓 Auto, Light and Dark themes, where Auto follows Gmail's own theme and not your desktop
@@ -500,9 +502,27 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.12.0
+## 5. Release notes for 1.12.1
 
-Written 2026-12-07T16:30:19+00:00. Paste this when 1.12.0 is submitted. 1.11.0 is live; its notes follow below.
+Written 2026-12-08T18:10:24+00:00. Paste this when 1.12.1 is submitted. 1.12.0 is live; its notes follow below.
+
+```
+New: dropping an email on a tab now removes it from your other tabs, so it shows in one place. Settings can keep it on your other tabs, or only add the label. The first drop says so.
+
+New: tab colors show as an outline around the tab, so a colored tab takes no extra room. The dot is one setting away.
+
+New: ask an AI assistant (Claude, ChatGPT, Gemini) for a tab set and paste it into Settings. You see the tabs first, and it only ever adds.
+
+New: click the tab you are on to bring in new mail, as Gmail's own sidebar does.
+
+Fixed: a tab's color can be removed again; sender icon settings grey out while sender icons are off; the Focus starter set's Starred tab takes drops.
+```
+
+No new permission and no new host, so the privacy tab and data usage answers stay as they are.
+
+### Release notes for 1.12.0 (live since 2026-12-08)
+
+Written 2026-12-07T16:30:19+00:00.
 
 ```
 New: Alt+Shift+1 to 9 (Option+Shift on a Mac) open your first nine tabs. Turn them off in Settings.
@@ -920,6 +940,20 @@ something, a single reading is worth nothing.
 
 ## 10. Pre-submission checklist
 
+### For 1.12.1
+
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.1; the whole suite as submitted passes in parallel,
+      serially and with coverage; lint has no errors; no `console.log` in the build; the layout
+      audit passes every pair; the drift canary passes, D4 included (2026-12-08).
+- [x] Master audit of the phase (an independent review plus live runs in the 9222 browser, on a
+      slow network too): drops from the inbox, a category, a label view and a search, several
+      conversations at once, Starred and refused tabs, the first-drop note and its Open Settings,
+      clearing a color, the outline, greyed sender icon rows (2026-12-08).
+- [x] No new permission or host: privacy tab, data usage and the website privacy policy unchanged.
+- [x] Screenshots and video unchanged (1.12.0's); description 1.4 updated in the dashboard draft.
+- [ ] On approval: website `LIVE_VERSION` 1.12.1 with its release entry and feature text
+      (release/1.12.1 branch of the website repository), deployed; tell David Shalev.
+
 ### For 1.12.0
 
 - [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.0; the whole suite as submitted passes in parallel,
@@ -935,7 +969,7 @@ something, a single reading is worth nothing.
       saved in the dashboard draft and read back after a reload; data usage unchanged (personal
       information and personal communications); uploaded and submitted: PENDING_REVIEW, read
       with `node scripts/cws-upload.mjs` at 2026-12-07T16:43:21+00:00. Video unchanged (1.11.0).
-- [ ] On approval: website `LIVE_VERSION` 1.12.0, its FAQ and feature text (release/1.12.0
+- [x] On approval: website `LIVE_VERSION` 1.12.0, its FAQ and feature text (release/1.12.0
       branch of the website repository), deployed.
 
 ### For 1.11.0

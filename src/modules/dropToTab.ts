@@ -55,13 +55,15 @@ import {
     TOOLBAR_SELECTORS,
 } from '../utils/selectors';
 import type { DropAction } from '../utils/storage';
+import { dropActionOf } from '../utils/dropAction';
 import { decodeGmailHashSegment } from '../utils/gmailHash';
 import { openGmailMenus } from '../utils/gmailMenus';
-import { recordIntegrationHealth } from './health';
+import { recordIntegrationHealth, type HealthReason } from './health';
 import { recordSuccess } from './ratingNudge';
 import { hideDropToast, showDropToast } from './dropToast';
 import { clearLabelMissing, markLabelMissing } from './missingLabels';
 import { showDropTip, takeDropTip } from './dropTip';
+import { MENU_ITEM_ID } from './labelMenu';
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_THRESHOLD_PX = 6;
@@ -186,7 +188,7 @@ const MAX_QUEUED = 5;
 let queued: { subject: DropSubject; target: DropTarget; mode: Mode }[] = [];
 let litTab: HTMLElement | null = null;
 /** The user's setting, read at each drop. */
-let dropAction: () => DropAction = () => 'move';
+let dropAction: () => DropAction = () => dropActionOf(undefined);
 
 /** The user label a tab stands for, or null for a search, a system view or anything else. */
 export function labelForTab(tab: HTMLElement): string | null {
@@ -523,8 +525,9 @@ async function tickForReplace(
     item: HTMLElement,
     remove: string[],
     several: boolean
-): Promise<boolean | null> {
+): Promise<{ changed: boolean; unticked: HTMLElement[] } | null> {
     let changed = false;
+    const unticked: HTMLElement[] = [];
     if (!isChecked(item)) {
         if (!(await toggleBox(item))) return null;
         changed = true;
@@ -541,13 +544,14 @@ async function tickForReplace(
     for (const name of remove) {
         const found = all.filter((i) => (i.getAttribute('title') ?? '').toLowerCase() === name.toLowerCase());
         // Missing (no such label) or named twice: left alone, never guessed at.
-        if (found.length !== 1) continue;
+        if (found.length !== 1 || !isChecked(found[0])) continue;
+        unticked.push(found[0]);
         for (let n = 0; n < 2 && isChecked(found[0]); n++) {
             if (!(await toggleBox(found[0]))) return null;
             changed = true;
         }
     }
-    return changed;
+    return { changed, unticked };
 }
 
 /** A drop on any tab. The Starred tab needs no menu; the others drive Gmail's. */
@@ -739,7 +743,7 @@ async function driveGmail(
     }
     const item = items[0];
     if (target.kind === 'label' && isReplace(mode)) {
-        return replaceInMenu(subject, menu, item, target, button, box, mode, restore);
+        return replaceInMenu(subject, menu, item, target, button, box, mode, restore, disposed);
     }
     const already = !viaMoveTo && isChecked(item);
     let closed: boolean;
@@ -789,34 +793,48 @@ async function replaceInMenu(
     button: { el: HTMLElement; fallback: boolean },
     box: Element,
     mode: Mode,
-    restore: () => void
+    restore: () => void,
+    disposed: () => boolean
 ): Promise<DropOutcome> {
+    // Gmail's own items only: never an item another script, or ours, added.
     const shownItems = (): HTMLElement[] =>
-        Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(visible);
+        Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"]')).filter(
+            (i) => visible(i) && !i.closest(`#${MENU_ITEM_ID}`)
+        );
     const before = new Set(shownItems());
     const several = threadRows().filter((r) => isChecked(r.querySelector('[role="checkbox"]'))).length > 1;
-    const changed = await tickForReplace(menu, item, target.remove ?? [], several);
-    if (changed === null || !stillSame(subject)) {
-        // Closing without "Apply" leaves every label as it was (measured 2026-12-08).
+    const ticked = await tickForReplace(menu, item, target.remove ?? [], several);
+    // Closing without "Apply" leaves every label as it was (measured 2026-12-08),
+    // so any doubt from here to "Apply" ends with the menu closed and nothing changed.
+    const abandon = async (reason?: HealthReason): Promise<DropOutcome> => {
         await closeMenu(button.el);
         restore();
-        if (changed === null) {
-            recordIntegrationHealth('dropToTab', 'unavailable', 'no-tick-box');
-            return 'failed';
-        }
-        return 'changed';
-    }
+        if (!reason) return 'changed';
+        if (!disposed()) recordIntegrationHealth('dropToTab', 'unavailable', reason);
+        return 'failed';
+    };
+    if (ticked === null) return abandon('no-tick-box');
+    if (disposed()) return abandon('menu-closed');
+    if (!stillSame(subject)) return abandon();
+    // Every press is read back before "Apply": the target ticked, the labels to
+    // take off unticked. A tick Gmail did not take must never let "Apply" take
+    // labels off without putting the new one on.
+    const right = (): boolean => isChecked(item) && ticked.unticked.every((i) => !isChecked(i));
+    if (!(await until(right, 1000))) return abandon('tick-mismatch');
     let closed: boolean;
-    if (changed) {
-        const apply = shownItems().filter((i) => !before.has(i));
-        if (apply.length !== 1) {
-            await closeMenu(button.el);
-            restore();
-            recordIntegrationHealth('dropToTab', 'unavailable', 'no-apply');
-            return 'failed';
-        }
+    let applied = false;
+    if (ticked.changed) {
+        // Gmail may draw "Apply" a frame or two after the last tick.
+        const applyItem = (): HTMLElement[] => shownItems().filter((i) => !before.has(i));
+        await until(() => applyItem().length === 1, 1000);
+        const apply = applyItem();
+        if (apply.length !== 1) return abandon('no-apply');
+        if (disposed()) return abandon('menu-closed');
         press(apply[0]);
-        closed = await until(() => !openMenu(), 1500);
+        applied = true;
+        // Pressed, the change is Gmail's to make: wait longer on a slow page
+        // before treating the menu as stuck.
+        closed = await until(() => !openMenu(), 4000);
     } else {
         closed = await closeMenu(button.el);
     }
@@ -828,19 +846,28 @@ async function replaceInMenu(
         await closeMenu(button.el);
         restore();
         recordIntegrationHealth('dropToTab', 'unavailable', 'menu-stuck');
-        return 'failed';
+        // After "Apply" the labels have most likely changed: never say "Nothing changed".
+        return applied ? 'labelled' : 'failed';
     }
     clearLabelMissing(target.label);
-    const already = !changed;
+    const already = !ticked.changed;
     // "Apply" redraws the conversation's row (measured 2026-12-08: the old
     // row left the page at once, a new one for the same conversation took
-    // its place, still ticked), so what comes next acts on the new one.
-    const fresh = changed ? rowOfThread(subject) : null;
+    // its place, still ticked), so what comes next acts on the new one. In a
+    // label view whose label came off, the row leaves the list for good.
+    const leaves = mode === 'replace' && labelOfView(subject.hash) !== null;
+    if (applied && !leaves) await until(() => subject.row.isConnected || !!rowOfThread(subject), 1500);
+    const fresh = applied ? rowOfThread(subject) : null;
     const now: DropSubject = fresh ? { ...subject, row: fresh } : subject;
     const nowBox = fresh?.querySelector('[role="checkbox"]') ?? box;
+    if (fresh && !subject.rowChecked) drivenRow = fresh;
     const restoreNow = (): void => {
         if (!subject.rowChecked && nowBox.isConnected && isChecked(nowBox)) press(nowBox);
     };
+    if (disposed()) {
+        restoreNow();
+        return already ? 'already' : 'labelled';
+    }
     if (mode === 'replace-archive') return archiveAfterLabel(now, nowBox, button.fallback, already, restoreNow);
     // From a label view the row has gone with its label; from a search it stays, ticked by us.
     restoreNow();
@@ -966,9 +993,13 @@ function run(subject: DropSubject, target: DropTarget, mode: Mode): void {
         .then((outcome) => {
             if (generation !== started) return;
             showDropToast(outcome, targetName(target));
-            // The first drop that labels or moves says what else a drop can do (1.12.1).
-            if (target.kind === 'label' && (outcome === 'labelled' || outcome === 'moved')) {
-                const action = dropAction();
+            // The first drop that did what its setting says tells how to change it
+            // (1.12.1): a move that could only label, or a queue still running,
+            // keeps it for a later drop rather than say something untrue or be
+            // replaced at once.
+            const action = dropAction();
+            const asSet = action === 'label' ? outcome === 'labelled' : outcome === 'moved';
+            if (target.kind === 'label' && asSet && queued.length === 0) {
                 // takeDropTip never rejects: a storage failure answers false.
                 void takeDropTip().then((first) => {
                     if (first && generation === started) showDropTip(action, targetName(target));
@@ -1056,7 +1087,7 @@ function onMouseUp(e: MouseEvent): void {
 }
 
 /** Start listening; returns the teardown. */
-export function installDropToTab(getDropAction: () => DropAction = () => 'move'): () => void {
+export function installDropToTab(getDropAction: () => DropAction = () => dropActionOf(undefined)): () => void {
     queued = [];
     dropAction = getDropAction;
     document.addEventListener('mousedown', onMouseDown, true);

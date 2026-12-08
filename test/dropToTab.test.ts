@@ -95,6 +95,10 @@ function buildGmail(
         noApply?: boolean;
         /** "Apply" redraws each ticked row as a new element, as Gmail does (measured 2026-12-08). */
         redrawOnApply?: boolean;
+        /** These labels' tick boxes take a press but never change (a tick Gmail did not take). */
+        deadTicks?: string[];
+        /** "Apply" shows this long after the tick that calls for it. */
+        lateApplyMs?: number;
     } = {}
 ): Fixture {
     document.body.innerHTML = '';
@@ -184,6 +188,7 @@ function buildGmail(
                     tick.getBoundingClientRect = () => visibleRect(120, 0, 16, 16);
                     tick.addEventListener('click', (e) => {
                         e.stopPropagation();
+                        if (opts.deadTicks?.includes(name)) return;
                         const now = item.dataset.state!;
                         const next =
                             now === 'all'
@@ -222,8 +227,12 @@ function buildGmail(
             );
         const syncApply = (): void => {
             const shown = pending().length > 0 && !opts.noApply;
-            apply.getBoundingClientRect = () => (shown ? visibleRect(160) : visibleRect(0, 0, 0, 0));
-            createNew.getBoundingClientRect = () => (shown ? visibleRect(0, 0, 0, 0) : visibleRect(160));
+            const draw = (): void => {
+                apply.getBoundingClientRect = () => (shown ? visibleRect(160) : visibleRect(0, 0, 0, 0));
+                createNew.getBoundingClientRect = () => (shown ? visibleRect(0, 0, 0, 0) : visibleRect(160));
+            };
+            if (shown && opts.lateApplyMs) setTimeout(draw, opts.lateApplyMs);
+            else draw();
         };
         apply.addEventListener('click', () => {
             const ticked = fx.rows.filter((r, i) => fx.boxes[i].getAttribute('aria-checked') === 'true');
@@ -588,6 +597,54 @@ describe('applyDrop', () => {
             expect(document.querySelector('[role="menu"]')).toBeNull();
         });
 
+        test('a tick Gmail did not take: nothing applied, never labels off without the new one on', async () => {
+            const fx = buildGmail(['Old', 'New'], { deadTicks: ['New'] });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace-archive', ['Old']);
+            expect(outcome).toBe('failed');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Old']);
+            expect(fx.menuClicks).not.toContain('apply');
+            expect(fx.menuClicks.some((c) => c.startsWith('archive'))).toBe(false);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'tick-mismatch');
+        });
+
+        test('a label to take off that would not untick: nothing applied', async () => {
+            const fx = buildGmail(['Old', 'New'], { deadTicks: ['Old'] });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('failed');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Old']);
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'tick-mismatch');
+        });
+
+        test('"Apply" drawn a little late on a slow page is still found', async () => {
+            const fx = buildGmail(['Old', 'New'], { lateApplyMs: 400 });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+        });
+
+        test('our own "Show as Tabs" item in the menu is never taken for "Apply"', async () => {
+            const fx = buildGmail(['Old', 'New'], {
+                onOpen: (menu) => {
+                    const ours = document.createElement('div');
+                    ours.id = 'glt-show-as-tabs';
+                    ours.setAttribute('role', 'menuitem');
+                    ours.textContent = 'Show as Tabs';
+                    ours.getBoundingClientRect = () => visibleRect(0, 0, 0, 0);
+                    menu.appendChild(ours);
+                    // It shows only once something in the menu is pressed.
+                    menu.addEventListener('click', () => (ours.getBoundingClientRect = () => visibleRect(180)), true);
+                },
+            });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.menuClicks).toContain('apply');
+        });
+
         test('no tick box in the menu: nothing applied, the menu closed, and it is recorded', async () => {
             const fx = buildGmail(['Old', 'New'], { noTickBox: true });
             fx.labelsOnRow.get(fx.rows[0])!.push('Old');
@@ -921,13 +978,23 @@ describe('the drag itself', () => {
         await new Promise((r) => setTimeout(r, 800));
     };
 
-    test('moving (the default) from the inbox uses "Move to"', async () => {
+    test('set to move (1.12.0 default), a drop from the inbox uses "Move to"', async () => {
+        window.location.hash = '#inbox';
+        const fx = buildGmail(['Work']);
+        addTab('Work');
+        stop = installDropToTab(() => 'move');
+        await dragRowToTab(fx);
+        expect(fx.menuClicks).toEqual(['menuitem:Work']);
+    });
+
+    test('by default (1.12.1) a drop from the inbox ticks in "Labels", applies, then archives', async () => {
         window.location.hash = '#inbox';
         const fx = buildGmail(['Work']);
         addTab('Work');
         stop = installDropToTab();
         await dragRowToTab(fx);
-        expect(fx.menuClicks).toEqual(['menuitem:Work']);
+        await waitUntil(() => fx.menuClicks.includes('archive:0'), 3000);
+        expect(fx.menuClicks).toEqual(['tick:Work:all', 'apply', 'archive:0']);
     });
 
     test('set to only add the label, a drop from the inbox uses "Labels" and archives nothing', async () => {
@@ -1024,7 +1091,7 @@ describe('the drag itself', () => {
     test('a drop shows a green notice naming the label, and it goes away on its own', async () => {
         const fx = buildGmail(['Work']);
         addTab('Work');
-        stop = installDropToTab();
+        stop = installDropToTab(() => 'label');
         setGmailCursor(true);
         mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
         mouse('mousemove', 50, 60);

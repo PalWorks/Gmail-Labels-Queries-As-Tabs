@@ -1080,6 +1080,14 @@ body.theme-unresolved .gmail-tabs-bar {
     box-shadow: inset 0 0 0 2px var(--tab-accent), inset 0 -4px 0 var(--tab-accent);
 }
 
+/* Under a drag, an outlined tab keeps its outline and gets the lift the
+   drop target has (the outline rule above would otherwise win). */
+.gmail-tabs-bar.glt-color-outline .gmail-tab.drop-target[class*="tab-color-"] {
+    box-shadow:
+        inset 0 0 0 2px var(--tab-accent),
+        0 2px 8px color-mix(in srgb, var(--primary-btn-bg) 40%, transparent);
+}
+
 /* Swatch picker (edit modal + settings list popover) */
 .color-swatch-row {
     display: flex;

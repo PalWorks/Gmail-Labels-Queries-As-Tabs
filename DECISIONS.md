@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-08T17:10:13+00:00 (v1.12.1)
+Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1730,10 +1730,12 @@ Gmail's twelve stars it shows; which one is only in a Gmail class.
 
 **Decision.**
 1. A third drop setting, `replace`, the default: "Labels", tick the target, untick the labels
-   of the other label tabs on the bar and of the label view the drop came from, press "Apply",
-   then Gmail's Archive from the inbox or an inbox category (`labelsToTakeOff`, `replaceInMenu`
-   in `src/modules/dropToTab.ts`). Only labels with a tab come off: a label kept for something
-   else is never touched. "Apply" is found as the one menu item that was not shown before
+   of the other label tabs on the bar and of the label view the drop came from (as Gmail's own
+   Move to takes that one off), read every tick back, press "Apply", then Gmail's Archive from
+   the inbox or an inbox category (`labelsToTakeOff`, `replaceInMenu` in
+   `src/modules/dropToTab.ts`). No other label comes off: a label kept for something else is
+   never touched. A tick that does not read back as set closes the menu without "Apply"
+   (`tick-mismatch`), so labels never come off without the new one going on. "Apply" is found as the one menu item that was not shown before
    anything was ticked, so it works in any language. Without a tick box or an "Apply" nothing
    is applied, the menu is closed, and the drop says so in red (`no-tick-box`, `no-apply`).
 2. The default applies to everyone who has not picked in Settings: 1.12.0 stored "move" for
@@ -1757,5 +1759,9 @@ reach a star not in the user's "In use" list. Not reliable enough to ship; the S
 working with the plain star.
 
 **Consequences.** One more Gmail detail to watch (the "Labels" menu's tick box and "Apply"),
-caught by the health row and the red notice if it changes. A user who wants 1.12.0's behaviour
-chooses "Move it there, keep its other labels".
+watched by the drift canary's D4 and caught by the health row and the red notice if it changes.
+Gmail's Undo after a drop from the inbox reverses only the archive (measured 2026-12-08); the
+label change stays, as it would after the same two steps by hand. While devices sync across
+1.12.0 and 1.12.1, a 1.12.0 device reads a stored `replace` as `move` and may write that back;
+accepted, as it ends when every device has updated. A user who wants 1.12.0's behaviour
+chooses "Move it there, keep it on other tabs".

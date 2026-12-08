@@ -1246,6 +1246,9 @@ function setupAccountSwitcher(): void {
         rememberAccountInAddress(currentAccountId);
         currentSettings = loaded;
         setAppSettings(currentSettings);
+        // A starter picker or tab set opened for the previous account would
+        // preview this one's tabs and add to that one's: closed instead.
+        accountPanelClosers.forEach((closePanel) => closePanel());
 
         // Theme is global, so it stays put when switching accounts.
         renderSettingsTabList(currentSettings.tabs);
@@ -1452,6 +1455,9 @@ function setupDragAwareness(): void {
  * minus. The user's own labels live in Gmail's sidebar, so that layer is
  * offered over Gmail only.
  */
+/** Panels that add to one account, closed when the page switches to another. */
+const accountPanelClosers: (() => void)[] = [];
+
 function setupStarterTabs(): void {
     const openBtn = document.getElementById('settings-starter-btn') as HTMLButtonElement | null;
     const holder = document.getElementById('settings-starter-picker');
@@ -1464,6 +1470,7 @@ function setupStarterTabs(): void {
         holder.replaceChildren();
         openBtn.setAttribute('aria-expanded', 'false');
     };
+    accountPanelClosers.push(close);
     const open = (): void => {
         if (!currentAccountId) return;
         const accountId = currentAccountId;
@@ -1516,6 +1523,7 @@ function setupTabSet(): void {
         holder.replaceChildren();
         openBtn.setAttribute('aria-expanded', 'false');
     };
+    accountPanelClosers.push(close);
     openBtn.addEventListener('click', () => {
         if (openBtn.getAttribute('aria-expanded') === 'true') {
             close();

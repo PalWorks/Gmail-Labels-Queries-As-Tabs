@@ -6,24 +6,27 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-08T17:36:45+00:00._
+## [1.12.1] - 2026-12-08
+
+_Updated 2026-12-08T18:09:44+00:00._
 
 ### Added
 
 - **A drop moves the conversation off your other tabs** (ADR-051). A new drop setting, now the
-  default: "Move it there, off your other tabs". It adds the tab's label and takes off the labels
-  of the other label tabs on the bar, and from the inbox it also archives, as a move does. Labels
-  that have no tab are never touched. Asked for by a user whose conversations piled up on several
-  tabs. The 1.12.0 choices remain ("Move it there, keep its other labels" and "Add the label,
+  default: "Move it there, remove it from other tabs". It adds the tab's label and takes off the labels
+  of the other label tabs on the bar and of the label you dragged it from, and from the inbox it
+  also archives, as a move does. Other labels are never touched. Asked for by a user whose conversations piled up on several
+  tabs. The 1.12.0 choices remain ("Move it there, keep it on other tabs" and "Add the label,
   keep it where it is"); anyone who chose "Add the label" keeps it. Done through Gmail's own
-  "Labels" menu: its tick boxes, then its "Apply", so one Undo in Gmail puts it all back.
+  "Labels" menu: its tick boxes, then its "Apply". Every tick is read back before "Apply", so a
+  tick Gmail did not take changes nothing and says so. Gmail's Undo after a drop from the inbox
+  puts it back in the inbox; the label change stays (measured 2026-12-08).
 - **The first drop says what happened and how to change it**, in a longer green notice with an
   Open Settings button, once per device: "Moved to Work and removed from your other tabs. To
   keep it on them too, change this in Settings."
 - **Tab colors as an outline, now the default** (ADR-051). A colored tab gets an outline in its
   color instead of a dot before its name, so it is no wider than a plain one, for a bar with many
   tabs. Settings, Preferences, Tab colors brings the dot back.
-
 - **Paste a tab set** (ADR-050). Ask an AI assistant (Claude, ChatGPT, Gemini) for a Gmail
   Labels as Tabs tab set, paste what it writes into Settings, Your tabs, Paste a tab set (or
   Configure tabs over Gmail), see the tabs it will add, and press Add. A tab set only ever adds;
@@ -34,6 +37,11 @@ _Updated 2026-12-08T17:36:45+00:00._
 
 ### Fixed
 
+- **"Show as Tabs" no longer appears in Gmail's "Labels" menu.** Ticking a box in the toolbar's
+  "Labels" menu read as opening a sidebar label's menu, so our "Show as Tabs" (or "Remove from
+  Tabs") item was added there, for some sidebar label.
+- **A tab set's "important" view opens.** Gmail did not open `#important`; it now opens the
+  search for the same mail, `is:important`.
 - **A tab's color can be taken off again.** Choosing Default (no color) changed nothing, on the
   options page and over Gmail, because the change crossed to the background worker as JSON,
   which drops a field set to nothing. A cleared field now travels by name (reported by a user,

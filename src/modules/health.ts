@@ -94,6 +94,7 @@ export type HealthReason =
     | 'no-inbox'
     | 'no-tick-box'
     | 'no-apply'
+    | 'tick-mismatch'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -323,6 +324,8 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail’s Labels menu did not let labels be ticked and unticked';
         case 'no-apply':
             return 'Unavailable: Gmail’s Labels menu showed no Apply button';
+        case 'tick-mismatch':
+            return 'Unavailable: Gmail’s Labels menu did not keep the ticks a drop set';
         case 'no-items':
             return 'Unavailable: Gmail’s menu no longer names its labels where this expects them';
         case 'no-toolbar':

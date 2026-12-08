@@ -62,6 +62,16 @@ export const VIEWS: readonly string[] = [
     'category/promotions',
 ];
 
+/**
+ * Views whose address is not `#` and the name. Gmail's Important view did not
+ * open as `#important` (nor as `#imp`) on an account that hides it (measured
+ * 2026-12-08), so it opens as the search for the same mail, which works on
+ * every account.
+ */
+const VIEW_ADDRESS: Readonly<Record<string, string>> = {
+    important: '#search/is%3Aimportant',
+};
+
 /** Friendly names for views, for a tab with no title of its own. */
 const VIEW_TITLES: Readonly<Record<string, string>> = {
     inbox: 'Inbox',
@@ -182,7 +192,7 @@ export function parseTabSet(text: string): ParsedTabSet {
         } else {
             const view = typeof t.view === 'string' ? t.view.trim().toLowerCase().replace(/^#/, '') : '';
             if (!VIEWS.includes(view)) problems.push(`Tab ${n}: "${quote(t.view)}" is not a Gmail view.`);
-            else tab = { title: VIEW_TITLES[view] ?? view, type: 'hash', value: `#${view}` };
+            else tab = { title: VIEW_TITLES[view] ?? view, type: 'hash', value: VIEW_ADDRESS[view] ?? `#${view}` };
         }
         if (!tab) return;
         if (t.title !== undefined) {

@@ -106,8 +106,12 @@ describe('parseTabSet', () => {
         expect(r.tabs[0].title.length).toBeLessThanOrEqual(60);
     });
 
-    test('every view it accepts is one Gmail opens by address', () => {
-        for (const v of VIEWS) expect(parseTabSet(set([{ view: v }])).tabs[0].value).toBe(`#${v}`);
+    test('every view it accepts is one Gmail opens by address; Important as its search (1.12.1)', () => {
+        for (const v of VIEWS) {
+            const want = v === 'important' ? '#search/is%3Aimportant' : `#${v}`;
+            expect(parseTabSet(set([{ view: v }])).tabs[0].value).toBe(want);
+        }
+        expect(parseTabSet(set([{ view: 'important' }])).tabs[0].title).toBe('Important');
     });
 
     test('empty text is no problem, just nothing yet', () => {

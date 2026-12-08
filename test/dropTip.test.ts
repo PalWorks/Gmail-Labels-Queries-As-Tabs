@@ -36,7 +36,7 @@ describe('dropTipText', () => {
             'Moved to Work and removed from your other tabs. To keep it on them too, change this in Settings.'
         );
         expect(dropTipText('move', 'Work')).toBe(
-            'Moved to Work. It stays on your other tabs. To remove it from them, change this in Settings.'
+            'Moved to Work. It keeps its other labels. To remove it from your other tabs, change this in Settings.'
         );
         expect(dropTipText('label', 'Work')).toBe(
             'Added to Work. It stays where it was. To move it instead, change this in Settings.'
