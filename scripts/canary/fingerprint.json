@@ -1,13 +1,13 @@
 {
-  "observedAt": "2026-12-04T18:56:01.852Z",
+  "observedAt": "2026-12-08T07:58:59.964Z",
   "verdict": "PASS",
   "account": "account 1 of 2",
   "gmailBuild": "fbb486d87c",
   "chrome": "158.0.8127.107",
   "labelRowsPresent": true,
   "extensionActive": true,
-  "menuOpenedAfterMs": 118,
-  "menuOpenedSinceClickMs": 118,
+  "menuOpenedAfterMs": 119,
+  "menuOpenedSinceClickMs": 119,
   "labelTriggersPresent": true,
   "labelNameSource": "data-label-name",
   "menuClasses": "J-M J-M-ayU aka",
@@ -31,7 +31,10 @@
     "HOVER": "recorded, not asserted",
     "U1": true,
     "B1": true,
-    "D1": true
+    "D1": true,
+    "D2": true,
+    "D3": true,
+    "R1": true
   },
   "ownItemText": "Show as Tabs",
   "senderRowClass": "zA",
@@ -40,7 +43,7 @@
     "S1": true,
     "S2": true,
     "S3": true,
-    "S4": false,
+    "S4": true,
     "W1": true,
     "W2": true,
     "W3": {

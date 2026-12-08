@@ -6,7 +6,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-07T17:09:46+00:00._
+_Updated 2026-12-08T07:59:12+00:00._
 
 ### Added
 
@@ -27,6 +27,10 @@ _Updated 2026-12-07T17:09:46+00:00._
   showing. Inside a conversation the tab still goes back to the list. Measured the same day:
   returning to a search tab already shows new mail, so search results do not go stale. The
   drift canary watches the Refresh button (R1).
+- **The drift canary no longer reports DEGRADED for a healthy Gmail.** Check D3 looked for
+  "Inbox" in "Move to" while showing the inbox, where Gmail never offers it. It now reads that
+  from a label view, where a drop on an Inbox tab comes from, and accepts the toolbar's "Move to
+  Inbox" button too, as the drop itself does.
 
 ## [1.12.0] - 2026-12-07
 

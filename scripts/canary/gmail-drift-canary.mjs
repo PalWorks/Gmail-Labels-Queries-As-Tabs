@@ -29,8 +29,9 @@
  *       56752 and 56747 and list labels by title (drop on a tab, ADR-037)
  *   R1  Gmail's list Refresh button carries jslog 110081 (clicking the tab
  *       already showing presses it, 1.12.1)
- *   D3  the ticked row has its star button, and "Move to" lists the inbox once
- *       by the sidebar's word for it (drops on Starred and Inbox, ADR-048)
+ *   D3  the ticked row has its star button, and in a label view the toolbar's
+ *       "Move to Inbox" or "Move to" offers the inbox once, by the sidebar's word
+ *       for it (drops on Starred and Inbox, ADR-048)
  *   D2  a real mouse drag of a row shows at least one of Gmail's two drag signs
  *       (page cursor image or `grabbing`, drag box `body > div.lE`); one alone is weak
  *
@@ -336,7 +337,6 @@ const DROP_PROBE = async () => {
         moveItems: 0,
         labelItems: 0,
         star: false,
-        inboxItems: 0,
         refresh: null,
         ok: false,
     };
@@ -364,21 +364,15 @@ const DROP_PROBE = async () => {
     r.moveTo = move?.via ?? null;
     r.labels = labels?.via ?? null;
     r.archive = find('46743', 'Archive')?.via ?? null;
-    // D3 (1.12.0): the row's star, pressed by a drop on Starred, and the inbox
-    // in "Move to", chosen by a drop on Inbox by the sidebar's word for it.
+    // D3 (1.12.0): the row's star, pressed by a drop on Starred. The inbox half
+    // of D3 is read by INBOX_PROBE from a label view: in the inbox itself Gmail
+    // never offers "Inbox" in "Move to", as the mail is already there.
     const row = box.closest('tr');
     r.star = !!row?.querySelector('.T-KT[role="button"]');
-    const inboxLink = document.querySelector('.aim a[href$="#inbox"], [role="navigation"] a[href$="#inbox"]');
-    const inboxName = (inboxLink?.textContent ?? '').trim().toLowerCase() || 'inbox';
     if (move) {
         press(move.el);
         await wait(1200);
         r.moveItems = menu() ? [...menu().querySelectorAll('[role="menuitem"][title]')].length : 0;
-        r.inboxItems = menu()
-            ? [...menu().querySelectorAll('[role="menuitem"]:not([title])')].filter(
-                  (i) => visible(i) && (i.textContent ?? '').trim().toLowerCase() === inboxName
-              ).length
-            : 0;
         await close();
     }
     if (labels) {
@@ -389,6 +383,70 @@ const DROP_PROBE = async () => {
     }
     if (!wasTicked && box.getAttribute('aria-checked') === 'true') press(box);
     r.ok = r.moveTo === 'jslog' && r.labels === 'jslog' && r.archive === 'jslog' && r.moveItems > 0 && r.labelItems > 0;
+    return r;
+};
+
+/**
+ * D3, its inbox half: what a drop on an Inbox tab presses (dropToTab.ts,
+ * findInboxButton, then the untitled "Move to" item by the sidebar's word for
+ * the inbox). Run in a label view, where such a drop comes from: in the inbox
+ * Gmail offers neither. Up to three rows are tried, since a row that is also
+ * in the inbox may not be offered the inbox either. Read-only: the menu is
+ * opened and closed, nothing is chosen, and each row is unticked again.
+ */
+const INBOX_PROBE = async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const visible = (el) => !!el && el.getBoundingClientRect().height > 0;
+    const press = (el) => {
+        const b = el.getBoundingClientRect();
+        const init = {
+            bubbles: true,
+            cancelable: true,
+            view: window,
+            clientX: b.left + b.width / 2,
+            clientY: b.top + b.height / 2,
+        };
+        for (const t of ['mouseover', 'mousedown', 'mouseup', 'click']) el.dispatchEvent(new MouseEvent(t, init));
+    };
+    const menu = () => [...document.querySelectorAll('[role="menu"]')].find(visible);
+    const close = async () => {
+        document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true })
+        );
+        await wait(600);
+    };
+    const r = { rows: 0, button: 0, menuItems: 0, ok: false };
+    const inboxLink = document.querySelector('.aim a[href$="#inbox"], [role="navigation"] a[href$="#inbox"]');
+    const name = (inboxLink?.textContent ?? '').trim().toLowerCase() || 'inbox';
+    const boxes = [...document.querySelectorAll('[role="main"] tr[role="row"] [role="checkbox"]')]
+        .filter(visible)
+        .slice(0, 3);
+    for (const box of boxes) {
+        if (box.getAttribute('aria-checked') === 'true') continue;
+        r.rows++;
+        press(box);
+        await wait(800);
+        const buttons = [...document.querySelectorAll('[role="button"][aria-label]')].filter(visible);
+        r.button = buttons.filter((b) => {
+            const l = (b.getAttribute('aria-label') ?? '').toLowerCase();
+            return !(b.getAttribute('jslog') ?? '').startsWith('56752;') && l.includes(name) && l !== name;
+        }).length;
+        const move = buttons.find((b) => (b.getAttribute('jslog') ?? '').startsWith('56752;'));
+        if (move) {
+            press(move);
+            await wait(1200);
+            r.menuItems = menu()
+                ? [...menu().querySelectorAll('[role="menuitem"]:not([title])')].filter(
+                      (i) => visible(i) && (i.textContent ?? '').trim().toLowerCase() === name
+                  ).length
+                : 0;
+            await close();
+        }
+        if (box.getAttribute('aria-checked') === 'true') press(box);
+        await wait(400);
+        r.ok = r.button === 1 || r.menuItems === 1;
+        if (r.ok) break;
+    }
     return r;
 };
 
@@ -1026,7 +1084,7 @@ function record(result, verdict, failures, probe) {
                 : 'n/a',
             D1: probe?.drop ? probe.drop.ok : 'n/a',
             D2: probe?.dragSigns ? probe.dragSigns.ok : 'n/a',
-            D3: probe?.drop?.row ? Boolean(probe.drop.star && probe.drop.inboxItems === 1) : 'n/a',
+            D3: probe?.drop?.row && probe?.dropInbox ? Boolean(probe.drop.star && probe.dropInbox.ok) : 'n/a',
             R1: probe?.drop?.row ? probe.drop.refresh === 'jslog' : 'n/a',
         },
         ownItemText: probe?.ours?.text ?? null,
@@ -1247,6 +1305,28 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
             placement.afterSearch = await page.evaluate(BAR_PLACEMENT).catch(() => null);
             probe.barPlacement = placement;
         }
+        if (probe?.signedIn && probe.drop?.row) {
+            // D3's inbox half, from a label view (INBOX_PROBE). The first of up to
+            // three sidebar labels with conversations in it; its name is never kept.
+            const hashes = await page
+                .evaluate(() =>
+                    [...document.querySelectorAll('a[href*="#label/"]')]
+                        .filter((a) => a.getBoundingClientRect().height > 0)
+                        .map((a) => a.getAttribute('href').replace(/^[^#]*/, ''))
+                        .slice(0, 3)
+                )
+                .catch(() => []);
+            for (const hash of hashes) {
+                await page.evaluate((h) => (location.hash = h), hash).catch(() => {});
+                await page.waitForTimeout(4000);
+                const inbox = await page.evaluate(INBOX_PROBE).catch(() => null);
+                if (inbox?.rows) {
+                    probe.dropInbox = inbox;
+                    if (inbox.ok) break;
+                }
+            }
+            await page.evaluate(() => (location.hash = '#inbox')).catch(() => {});
+        }
     } catch (err) {
         say(`navigation failed: ${hideAccount(err.message.split('\n')[0])}`);
     } finally {
@@ -1466,8 +1546,14 @@ async function runAgainst(chrome, src, target = { account: null, accountIndex: 0
     if (probe.drop?.row) {
         // D3: weak. Without them only drops on Starred and Inbox stop, and they say so.
         const d = probe.drop;
-        const ok = d.star && d.inboxItems === 1;
-        const why = `the ticked row has ${d.star ? 'a' : 'no'} star button, and "Move to" lists the inbox ${d.inboxItems} time(s)`;
+        const i = probe.dropInbox;
+        const inboxOk = i ? i.ok : true;
+        const ok = d.star && inboxOk;
+        const why =
+            `the ticked row has ${d.star ? 'a' : 'no'} star button, and ` +
+            (i
+                ? `in a label view the toolbar has ${i.button} "Move to Inbox" button(s) and "Move to" lists the inbox ${i.menuItems} time(s) (${i.rows} row(s) tried)`
+                : 'the inbox part was not read (no label view with conversations)');
         checks.push(['D3', ok, why, 'weak']);
         if (!ok) degradations.push(`D3: ${why}`);
     }
