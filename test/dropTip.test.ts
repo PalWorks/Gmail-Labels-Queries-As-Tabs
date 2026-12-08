@@ -32,13 +32,15 @@ beforeEach(() => {
 
 describe('dropTipText', () => {
     test('names the target and the other choices, for each setting', () => {
-        expect(dropTipText('replace', 'Work', true)).toBe(
-            'Moved to Work and off your other tabs. You can also keep its other labels, or only add this one.'
+        expect(dropTipText('replace', 'Work')).toBe(
+            'Moved to Work and removed from your other tabs. To keep it on them too, change this in Settings.'
         );
-        expect(dropTipText('move', 'Work', true)).toBe(
-            'Moved to Work. You can also take it off your other tabs, or only add this label.'
+        expect(dropTipText('move', 'Work')).toBe(
+            'Moved to Work. It stays on your other tabs. To remove it from them, change this in Settings.'
         );
-        expect(dropTipText('label', 'Work', false)).toBe('Added to Work. A drop can also move it there instead.');
+        expect(dropTipText('label', 'Work')).toBe(
+            'Added to Work. It stays where it was. To move it instead, change this in Settings.'
+        );
     });
 });
 
@@ -62,14 +64,14 @@ describe('takeDropTip', () => {
 
 describe('showDropTip', () => {
     test('a green notice with a Settings button that opens Settings on this account', async () => {
-        showDropTip('replace', 'Work', true);
+        showDropTip('replace', 'Work');
         const shown = await shownNotice();
         expect(shown).toEqual({
-            text: 'Moved to Work and off your other tabs. You can also keep its other labels, or only add this one.',
+            text: 'Moved to Work and removed from your other tabs. To keep it on them too, change this in Settings.',
             kind: 'ok',
         });
         const button = document.querySelector<HTMLButtonElement>('.glt-drop-toast-action');
-        expect(button?.textContent).toBe('Settings');
+        expect(button?.textContent).toBe('Open Settings');
         button!.click();
         expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ action: 'OPEN_OPTIONS_PAGE' }));
     });

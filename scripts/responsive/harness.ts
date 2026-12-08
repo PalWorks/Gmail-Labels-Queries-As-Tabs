@@ -135,7 +135,7 @@ async function main(): Promise<void> {
         // The first drop's notice at its longest: the longest words and a long tab name.
         const { showNotice } = await import('../../src/modules/notice');
         const { dropTipText } = await import('../../src/modules/dropTip');
-        showNotice(dropTipText('replace', 'Professional Newsletters and Industry Updates', true), 'ok', {
+        showNotice(dropTipText('replace', 'Professional Newsletters and Industry Updates'), 'ok', {
             ms: 600000,
             action: { label: 'Settings', run: () => {} },
         });

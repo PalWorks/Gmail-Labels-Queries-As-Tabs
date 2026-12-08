@@ -148,7 +148,7 @@ export interface Settings {
      * applies (see `resolveDropActionDefault`).
      */
     dropActionChoice?: boolean;
-    /** How tab colours show on the bar (1.12.1). "dot" unless set. */
+    /** How tab colours show on the bar (1.12.1). "outline" unless set to "dot" (owner, 2026-12-08). */
     tabColorStyle?: TabColorStyle;
     /**
      * Optimistic-concurrency token, bumped on every successful write. Absent in
@@ -191,7 +191,7 @@ const DEFAULT_SETTINGS: Settings = {
     senderIconsMailbox: 'initial',
     keyboardShortcuts: true,
     dropAction: 'replace',
-    tabColorStyle: 'dot',
+    tabColorStyle: 'outline',
     rev: 0,
 };
 

@@ -23,15 +23,19 @@ export const DROP_TIP_KEY = 'dropTipShown';
 /** Long enough to read two short lines and reach the button. */
 export const DROP_TIP_MS = 12000;
 
-/** The words, by what the drop just did. The name is user data and only ever reaches textContent. */
-export function dropTipText(action: DropAction, name: string, moved: boolean): string {
+/**
+ * The words, by what the drop just did: what happened, then the one other
+ * choice most people would want, and where to make it. The name is user data
+ * and only ever reaches textContent.
+ */
+export function dropTipText(action: DropAction, name: string): string {
     if (action === 'replace') {
-        return `Moved to ${name} and off your other tabs. You can also keep its other labels, or only add this one.`;
+        return `Moved to ${name} and removed from your other tabs. To keep it on them too, change this in Settings.`;
     }
     if (action === 'move') {
-        return `Moved to ${name}. You can also take it off your other tabs, or only add this label.`;
+        return `Moved to ${name}. It stays on your other tabs. To remove it from them, change this in Settings.`;
     }
-    return `${moved ? 'Moved' : 'Added'} to ${name}. A drop can also move it there instead.`;
+    return `Added to ${name}. It stays where it was. To move it instead, change this in Settings.`;
 }
 
 let shownHere = false;
@@ -71,10 +75,10 @@ function openSettings(): void {
 }
 
 /** Show the first-drop notice in place of the usual one. */
-export function showDropTip(action: DropAction, name: string, moved: boolean): void {
-    showNotice(dropTipText(action, name, moved), 'ok', {
+export function showDropTip(action: DropAction, name: string): void {
+    showNotice(dropTipText(action, name), 'ok', {
         ms: DROP_TIP_MS,
-        action: { label: 'Settings', run: openSettings },
+        action: { label: 'Open Settings', run: openSettings },
     });
 }
 

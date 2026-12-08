@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-08T16:52:01+00:00 (v1.12.1)
+Last updated: 2026-12-08T17:10:13+00:00 (v1.12.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1740,11 +1740,12 @@ Gmail's twelve stars it shows; which one is only in a Gmail class.
    everyone on their first write, chosen or not, so a stored "move" alone says nothing; "label"
    was never a default and is kept. Picking in Settings sets `dropActionChoice`, after which
    nothing overrides it (`resolveDropActionDefault`).
-3. The first drop that labels or moves shows a longer green notice naming the other choices,
-   with a Settings button (`src/modules/dropTip.ts`), once per device (`dropTipShown` in
+3. The first drop that labels or moves shows a longer green notice saying what happened and
+   how to change it, with an Open Settings button (`src/modules/dropTip.ts`), once per device (`dropTipShown` in
    `chrome.storage.local`).
-4. Tab colors can show as an outline instead of a dot (`tabColorStyle`), at the same user's
-   request. Clearing a color sends the field by name (`clear` on the `updateTab` op), because
+4. Tab colors show as an outline instead of a dot (`tabColorStyle`), at the same user's
+   request; the outline is the default for everyone (owner, 2026-12-08), and Settings brings
+   the dot back. Clearing a color sends the field by name (`clear` on the `updateTab` op), because
    an op crosses to the worker as JSON, which drops `undefined`.
 
 **Rejected.** Taking off every user label, not only those with a tab: it would quietly strip

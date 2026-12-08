@@ -118,18 +118,18 @@ describe('renderTabs', () => {
         expect(bar.children.length).toBe(0);
     });
 
-    test('tab colors show as outlines only when chosen (1.12.1)', () => {
+    test('tab colors show as outlines unless the dot is chosen (1.12.1)', () => {
         const bar = createTabsBar();
         document.body.appendChild(bar);
         mockState.currentSettings = { tabs: mockTabs, showUnreadCount: false, theme: 'system', rules: [] };
-        renderTabs();
-        expect(bar.classList.contains('glt-color-outline')).toBe(false);
-        mockState.currentSettings = { ...mockState.currentSettings, tabColorStyle: 'outline' };
         renderTabs();
         expect(bar.classList.contains('glt-color-outline')).toBe(true);
         mockState.currentSettings = { ...mockState.currentSettings, tabColorStyle: 'dot' };
         renderTabs();
         expect(bar.classList.contains('glt-color-outline')).toBe(false);
+        mockState.currentSettings = { ...mockState.currentSettings, tabColorStyle: 'outline' };
+        renderTabs();
+        expect(bar.classList.contains('glt-color-outline')).toBe(true);
     });
 
     test('the first nine tabs name their shortcut; none when turned off', () => {

@@ -971,7 +971,7 @@ function run(subject: DropSubject, target: DropTarget, mode: Mode): void {
                 const action = dropAction();
                 // takeDropTip never rejects: a storage failure answers false.
                 void takeDropTip().then((first) => {
-                    if (first && generation === started) showDropTip(action, targetName(target), outcome === 'moved');
+                    if (first && generation === started) showDropTip(action, targetName(target));
                 });
             }
             // A drop that labelled mail is a successful moment (rating ask, 1.11.0).

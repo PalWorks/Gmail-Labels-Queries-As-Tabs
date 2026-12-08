@@ -197,9 +197,9 @@ export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
     bar.innerHTML = '';
-    // How tab colours show (1.12.1): a dot before the name, or an outline,
-    // which takes no width, for a bar with many tabs.
-    bar.classList.toggle(COLOR_OUTLINE_CLASS, getAppSettings()!.tabColorStyle === 'outline');
+    // How tab colours show (1.12.1): an outline, which takes no width, unless
+    // the user chose the dot before the name that 1.12.0 and earlier drew.
+    bar.classList.toggle(COLOR_OUTLINE_CLASS, getAppSettings()!.tabColorStyle !== 'dot');
 
     const handleDrop = createHandleDrop(renderTabs);
 

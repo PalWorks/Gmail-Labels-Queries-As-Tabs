@@ -573,7 +573,7 @@ function setupPreferences(): void {
     if (styleSelect) {
         styleSelect.addEventListener('change', async () => {
             if (!currentAccountId) return;
-            const value: TabColorStyle = styleSelect.value === 'outline' ? 'outline' : 'dot';
+            const value: TabColorStyle = styleSelect.value === 'dot' ? 'dot' : 'outline';
             try {
                 currentSettings = await savePreferences(currentAccountId, { tabColorStyle: value });
             } catch (e) {
@@ -668,7 +668,7 @@ function renderPreferences(settings: Settings): void {
     }
     const styleSelect = document.getElementById('pref-color-style') as HTMLSelectElement | null;
     if (styleSelect) {
-        styleSelect.value = settings.tabColorStyle === 'outline' ? 'outline' : 'dot';
+        styleSelect.value = settings.tabColorStyle === 'dot' ? 'dot' : 'outline';
     }
     const c = senderIconControls();
     if (c) {
@@ -1645,7 +1645,7 @@ function settingsFingerprint(settings: Settings): string {
         settings.showUnreadCount,
         settings.keyboardShortcuts !== false,
         dropActionOf(settings),
-        settings.tabColorStyle === 'outline' ? 'outline' : 'dot',
+        settings.tabColorStyle === 'dot' ? 'dot' : 'outline',
         settings.senderIcons,
         settings.senderIconsFavicons,
         settings.senderIconsDomain,

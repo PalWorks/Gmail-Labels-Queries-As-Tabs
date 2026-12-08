@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-08T16:52:01+00:00 (v1.12.1)
+Last updated: 2026-12-08T17:10:13+00:00 (v1.12.1)
 
 ## Table of Contents
 
@@ -72,7 +72,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tabs** | Pin tabs for Gmail labels, search queries (`is:unread from:boss`), or hash views (`#starred`, `#sent`). Clicking the tab already showing reloads the list, as Gmail's sidebar does (1.12.1) |
 | **"Show as Tabs" in Gmail's own menu** | The three-dot menu beside any label, including sublabels, ends with "Show as Tabs", or "Remove from Tabs" if it already has one. The item hardcodes no Gmail class name: it clones one of Gmail's own menu items, so it inherits Gmail's styling and survives a Gmail rename. It lights up under the pointer like Gmail's own items, using a highlight learned from them at runtime. See ADR-022 and ADR-024 |
 | **Sender icons** | On by default from 1.12.0 (ADR-045). A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with the organisation's own icon, or a coloured letter if website icons are off. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
-| **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab, shown as a dot before the name or, from 1.12.1, an outline around the tab (Settings, Tab colors); editable from the in-Gmail modal and the options page |
+| **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab, shown from 1.12.1 as an outline around the tab, or as a dot before the name (Settings, Tab colors); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
 | **Drop on a tab** | Drag conversations from the list onto a tab. A label tab moves them there and, by default from 1.12.1, off your other label tabs (Gmail's "Labels" menu, its "Apply", then Archive from the inbox; ADR-051). Settings can keep their other labels (Gmail's own "Move to") or only add the label. The first drop says so, with a Settings button. The Inbox tab puts them back in the inbox and the Starred tab stars them (1.12.0). Any other tab, such as a search, shows a "not allowed" look under the drag and says why. Gmail's menu stays out of sight, Gmail shows its own confirmation and Undo, and a notice confirms in green, or says in grey or red why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037, ADR-043, ADR-044 and ADR-048 |

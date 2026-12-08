@@ -6,7 +6,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-08T16:52:01+00:00._
+_Updated 2026-12-08T17:10:13+00:00._
 
 ### Added
 
@@ -17,11 +17,12 @@ _Updated 2026-12-08T16:52:01+00:00._
   tabs. The 1.12.0 choices remain ("Move it there, keep its other labels" and "Add the label,
   keep it where it is"); anyone who chose "Add the label" keeps it. Done through Gmail's own
   "Labels" menu: its tick boxes, then its "Apply", so one Undo in Gmail puts it all back.
-- **The first drop says what else a drop can do**, in a longer green notice with a Settings
-  button, once per device.
-- **Tab colors as an outline** (ADR-051). Settings, Preferences, Tab colors: "Dot before the
-  name" (as before) or "Outline around the tab", which makes a colored tab no wider than a plain
-  one, for a bar with many tabs.
+- **The first drop says what happened and how to change it**, in a longer green notice with an
+  Open Settings button, once per device: "Moved to Work and removed from your other tabs. To
+  keep it on them too, change this in Settings."
+- **Tab colors as an outline, now the default** (ADR-051). A colored tab gets an outline in its
+  color instead of a dot before its name, so it is no wider than a plain one, for a bar with many
+  tabs. Settings, Preferences, Tab colors brings the dot back.
 
 - **Paste a tab set** (ADR-050). Ask an AI assistant (Claude, ChatGPT, Gemini) for a Gmail
   Labels as Tabs tab set, paste what it writes into Settings, Your tabs, Paste a tab set (or
