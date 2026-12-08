@@ -29,6 +29,7 @@ import {
     Settings,
     takePendingOnboarding,
 } from './utils/storage';
+import { dropActionOf } from './utils/dropAction';
 
 // Module imports
 import {
@@ -407,7 +408,7 @@ async function finalizeInit(email: string): Promise<void> {
         // Conversations dropped on a label tab get that label (ADR-037).
         // Listening is all it does until a drop, and a copy that stands down
         // takes the listeners with it.
-        disposers.push(installDropToTab(() => (getAppSettings()?.dropAction === 'label' ? 'label' : 'move')));
+        disposers.push(installDropToTab(() => dropActionOf(getAppSettings())));
         // A tab whose label a drop found missing is redrawn with its warning.
         setMissingLabelsListener(() => {
             if (!standingDown) renderTabs();

@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-07T17:23:18+00:00 (v1.12.0)
+Last updated: 2026-12-08T16:52:01+00:00 (v1.12.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1713,3 +1713,48 @@ or several users ask for automation.
 `src/modules/tabSetForm.ts` (paste, preview, Add, in Settings and in `modals/tabSetModal.ts`
 over Gmail), through the existing `addTabs` op. The optional website link is not built. The
 format is documented on the website (guide and llms.txt, website branch `release/1.12.1`).
+
+## ADR-051: A drop moves the conversation off the other tabs by default; star drops stay out
+
+Decided 2026-12-08 by the owner (Table D2), after a user wrote that moving an email from one tab
+to another left it on both. Recorded 2026-12-08T16:52:01+00:00.
+
+**Measured first, live, 2026-12-08.** In Gmail's "Labels" menu, pressing an item applies that
+one label and closes the menu; pressing the item's tick box (its one empty element) only ticks
+or unticks it, and Gmail then shows an "Apply" item in place of "Create new" and "Manage
+labels". With several conversations ticked, a label some of them carry reads
+`aria-checked="true"` exactly as one all of them carry (only a Gmail class tells them apart),
+and its box goes some, all, none, some; one all carry goes all, none, all. "Apply" redraws each
+ticked row as a new element, still ticked. A row's star says only "Starred", whichever of
+Gmail's twelve stars it shows; which one is only in a Gmail class.
+
+**Decision.**
+1. A third drop setting, `replace`, the default: "Labels", tick the target, untick the labels
+   of the other label tabs on the bar and of the label view the drop came from, press "Apply",
+   then Gmail's Archive from the inbox or an inbox category (`labelsToTakeOff`, `replaceInMenu`
+   in `src/modules/dropToTab.ts`). Only labels with a tab come off: a label kept for something
+   else is never touched. "Apply" is found as the one menu item that was not shown before
+   anything was ticked, so it works in any language. Without a tick box or an "Apply" nothing
+   is applied, the menu is closed, and the drop says so in red (`no-tick-box`, `no-apply`).
+2. The default applies to everyone who has not picked in Settings: 1.12.0 stored "move" for
+   everyone on their first write, chosen or not, so a stored "move" alone says nothing; "label"
+   was never a default and is kept. Picking in Settings sets `dropActionChoice`, after which
+   nothing overrides it (`resolveDropActionDefault`).
+3. The first drop that labels or moves shows a longer green notice naming the other choices,
+   with a Settings button (`src/modules/dropTip.ts`), once per device (`dropTipShown` in
+   `chrome.storage.local`).
+4. Tab colors can show as an outline instead of a dot (`tabColorStyle`), at the same user's
+   request. Clearing a color sends the field by name (`clear` on the `updateTab` op), because
+   an op crosses to the worker as JSON, which drops `undefined`.
+
+**Rejected.** Taking off every user label, not only those with a tab: it would quietly strip
+labels people keep for other reasons, and there is no undo outside Gmail's own. Dropping on a
+search for one of Gmail's special stars (`has:green-check` and the like): a drop would have to
+press the star up to twelve times, a write each, while reading which star is showing from Gmail
+class names (twelve more for the selector registry, AGENTS.md constraint 17), and could never
+reach a star not in the user's "In use" list. Not reliable enough to ship; the Starred tab keeps
+working with the plain star.
+
+**Consequences.** One more Gmail detail to watch (the "Labels" menu's tick box and "Apply"),
+caught by the health row and the red notice if it changes. A user who wants 1.12.0's behaviour
+chooses "Move it there, keep its other labels".

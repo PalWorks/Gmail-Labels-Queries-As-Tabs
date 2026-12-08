@@ -92,6 +92,8 @@ export type HealthReason =
     | 'no-drag-signal'
     | 'no-star'
     | 'no-inbox'
+    | 'no-tick-box'
+    | 'no-apply'
     // Tab bar
     | 'no-toolbar'
     | 'no-settings'
@@ -317,6 +319,10 @@ export function describeComponentHealth(health: ComponentHealth | undefined): st
             return 'Unavailable: Gmail’s star on the dropped conversation could not be found or pressed';
         case 'no-inbox':
             return 'Unavailable: Gmail’s Move to menu did not offer the inbox';
+        case 'no-tick-box':
+            return 'Unavailable: Gmail’s Labels menu did not let labels be ticked and unticked';
+        case 'no-apply':
+            return 'Unavailable: Gmail’s Labels menu showed no Apply button';
         case 'no-items':
             return 'Unavailable: Gmail’s menu no longer names its labels where this expects them';
         case 'no-toolbar':

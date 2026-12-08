@@ -6,9 +6,22 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-08T07:59:12+00:00._
+_Updated 2026-12-08T16:52:01+00:00._
 
 ### Added
+
+- **A drop moves the conversation off your other tabs** (ADR-051). A new drop setting, now the
+  default: "Move it there, off your other tabs". It adds the tab's label and takes off the labels
+  of the other label tabs on the bar, and from the inbox it also archives, as a move does. Labels
+  that have no tab are never touched. Asked for by a user whose conversations piled up on several
+  tabs. The 1.12.0 choices remain ("Move it there, keep its other labels" and "Add the label,
+  keep it where it is"); anyone who chose "Add the label" keeps it. Done through Gmail's own
+  "Labels" menu: its tick boxes, then its "Apply", so one Undo in Gmail puts it all back.
+- **The first drop says what else a drop can do**, in a longer green notice with a Settings
+  button, once per device.
+- **Tab colors as an outline** (ADR-051). Settings, Preferences, Tab colors: "Dot before the
+  name" (as before) or "Outline around the tab", which makes a colored tab no wider than a plain
+  one, for a bar with many tabs.
 
 - **Paste a tab set** (ADR-050). Ask an AI assistant (Claude, ChatGPT, Gemini) for a Gmail
   Labels as Tabs tab set, paste what it writes into Settings, Your tabs, Paste a tab set (or
@@ -20,6 +33,12 @@ _Updated 2026-12-08T07:59:12+00:00._
 
 ### Fixed
 
+- **A tab's color can be taken off again.** Choosing Default (no color) changed nothing, on the
+  options page and over Gmail, because the change crossed to the background worker as JSON,
+  which drops a field set to nothing. A cleared field now travels by name (reported by a user,
+  2026-12-08).
+- **Sender icon settings grey out while sender icons are off.** They were already disabled, but
+  looked the same, so they seemed to do nothing.
 - **Clicking the tab you're already on reloads the list**, as clicking the current label in
   Gmail's sidebar does. It used to do nothing, because the address was already the same, so
   anyone waiting for new mail reloaded the page (from a store review, 2026-12-07). The tab now

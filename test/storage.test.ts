@@ -104,16 +104,31 @@ describe('getSettings', () => {
         expect(settings.theme).toBe('system');
         expect(settings.showUnreadCount).toBe(true);
         expect(settings.keyboardShortcuts).toBe(true);
-        expect(settings.dropAction).toBe('move');
+        expect(settings.dropAction).toBe('replace');
+        expect(settings.tabColorStyle).toBe('dot');
     });
 
-    test('drop action: "move" for everyone unless stored as "label"', async () => {
-        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [] };
-        expect((await getSettings('user@gmail.com')).dropAction).toBe('move');
-        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], dropAction: 'archive' };
-        expect((await getSettings('user@gmail.com')).dropAction).toBe('move');
-        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], dropAction: 'label' };
-        expect((await getSettings('user@gmail.com')).dropAction).toBe('label');
+    test('drop action: "replace" for everyone, unless "label" is stored or a choice was made (1.12.1)', async () => {
+        const read = async (stored: Record<string, unknown>) => {
+            mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], ...stored };
+            return (await getSettings('user@gmail.com')).dropAction;
+        };
+        expect(await read({})).toBe('replace');
+        expect(await read({ dropAction: 'archive' })).toBe('replace');
+        // 1.12.0 stored "move" for everyone on their first write: not a choice.
+        expect(await read({ dropAction: 'move' })).toBe('replace');
+        // "label" was never a default, so it was chosen.
+        expect(await read({ dropAction: 'label' })).toBe('label');
+        // Picked in Settings from 1.12.1: kept, whatever it is.
+        expect(await read({ dropAction: 'move', dropActionChoice: true })).toBe('move');
+        expect(await read({ dropAction: 'replace', dropActionChoice: true })).toBe('replace');
+    });
+
+    test('tab color style: "dot" unless stored as "outline"', async () => {
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], tabColorStyle: 'stripes' };
+        expect((await getSettings('user@gmail.com')).tabColorStyle).toBe('dot');
+        mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], tabColorStyle: 'outline' };
+        expect((await getSettings('user@gmail.com')).tabColorStyle).toBe('outline');
     });
 
     test('keyboard shortcuts: on when missing or malformed, off only when stored false', async () => {

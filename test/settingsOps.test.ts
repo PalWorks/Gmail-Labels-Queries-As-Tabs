@@ -12,6 +12,7 @@ export {};
 
 import {
     Settings,
+    SettingsOp,
     Tab,
     Rule,
     applyOp,
@@ -20,6 +21,7 @@ import {
     createMutationQueue,
     getSettings,
     addTab,
+    updateTab,
     updateTabOrder,
     removeTab,
     patchRule,
@@ -455,6 +457,52 @@ describe('mutateSettings routing', () => {
 
         const settings = await getSettings(ACCOUNT);
         expect(settings.tabs.filter((t) => t.id === 'a')).toHaveLength(1);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Taking a colour off a tab (reported 2026-12-08)
+// ---------------------------------------------------------------------------
+
+describe('updateTab clears a colour across the message boundary', () => {
+    beforeEach(() => {
+        installAsyncChrome({ latencyTurns: 1 });
+    });
+
+    test('"no color" reaches the worker and takes the colour off', async () => {
+        await addTab(ACCOUNT, 'Work', 'Work', 'label');
+        const id = (await getSettings(ACCOUNT)).tabs.find((t) => t.value === 'Work')!.id;
+        // The worker side, reached the way Chrome delivers a message: as JSON,
+        // which drops a field set to undefined.
+        const workerSide = createMutationQueue();
+        (global as any).chrome.runtime.sendMessage = jest.fn(async (msg: any) => {
+            const delivered = JSON.parse(JSON.stringify(msg));
+            return { ok: true, settings: await workerSide(delivered.accountId, delivered.op) };
+        });
+
+        await updateTab(ACCOUNT, id, { color: 'red' });
+        expect((await getSettings(ACCOUNT)).tabs.find((t) => t.id === id)!.color).toBe('red');
+        await updateTab(ACCOUNT, id, { color: undefined });
+        const after = (await getSettings(ACCOUNT)).tabs.find((t) => t.id === id)!;
+        expect(after.color).toBeUndefined();
+        expect('color' in after).toBe(false);
+        expect(after.title).toBe('Work');
+    });
+
+    test('clearing is idempotent and never touches the id', () => {
+        const current = baseSettings([{ ...tab('a'), color: 'blue' }]);
+        const op: SettingsOp = { kind: 'updateTab', tabId: 'a', updates: {}, clear: ['color'] };
+        const once = applyOp(current, op);
+        const twice = applyOp(once, op);
+        expect(once.tabs[0]).toEqual({ id: 'a', title: 'a', type: 'label', value: 'a' });
+        expect(twice.tabs[0]).toEqual(once.tabs[0]);
+    });
+
+    test('choosing a drop setting marks it as a choice', () => {
+        const next = applyOp(baseSettings(), { kind: 'setPrefs', prefs: { dropAction: 'move' } });
+        expect(next.dropActionChoice).toBe(true);
+        const other = applyOp(baseSettings(), { kind: 'setPrefs', prefs: { tabColorStyle: 'outline' } });
+        expect(other.dropActionChoice).toBeUndefined();
     });
 });
 

@@ -33,7 +33,10 @@ import {
     Settings,
     PrefKey,
     Theme,
+    DropAction,
+    TabColorStyle,
 } from './utils/storage';
+import { dropActionOf } from './utils/dropAction';
 import {
     buildExportPayload,
     generateExportFilename,
@@ -556,11 +559,25 @@ function setupPreferences(): void {
     if (dropSelect) {
         dropSelect.addEventListener('change', async () => {
             if (!currentAccountId) return;
-            const value = dropSelect.value === 'label' ? 'label' : 'move';
+            const value = dropActionOf({ dropAction: dropSelect.value as DropAction });
             try {
                 currentSettings = await savePreferences(currentAccountId, { dropAction: value });
             } catch (e) {
                 console.error('Options: could not save the drop preference', e);
+                showNotice(describeWriteFailure(e), 'error');
+                if (currentSettings) renderPreferences(currentSettings);
+            }
+        });
+    }
+    const styleSelect = document.getElementById('pref-color-style') as HTMLSelectElement | null;
+    if (styleSelect) {
+        styleSelect.addEventListener('change', async () => {
+            if (!currentAccountId) return;
+            const value: TabColorStyle = styleSelect.value === 'outline' ? 'outline' : 'dot';
+            try {
+                currentSettings = await savePreferences(currentAccountId, { tabColorStyle: value });
+            } catch (e) {
+                console.error('Options: could not save the tab color style', e);
                 showNotice(describeWriteFailure(e), 'error');
                 if (currentSettings) renderPreferences(currentSettings);
             }
@@ -647,7 +664,11 @@ function renderPreferences(settings: Settings): void {
     }
     const dropSelect = document.getElementById('pref-drop-action') as HTMLSelectElement | null;
     if (dropSelect) {
-        dropSelect.value = settings.dropAction === 'label' ? 'label' : 'move';
+        dropSelect.value = dropActionOf(settings);
+    }
+    const styleSelect = document.getElementById('pref-color-style') as HTMLSelectElement | null;
+    if (styleSelect) {
+        styleSelect.value = settings.tabColorStyle === 'outline' ? 'outline' : 'dot';
     }
     const c = senderIconControls();
     if (c) {
@@ -1623,7 +1644,8 @@ function settingsFingerprint(settings: Settings): string {
         settings.rules,
         settings.showUnreadCount,
         settings.keyboardShortcuts !== false,
-        settings.dropAction === 'label' ? 'label' : 'move',
+        dropActionOf(settings),
+        settings.tabColorStyle === 'outline' ? 'outline' : 'dot',
         settings.senderIcons,
         settings.senderIconsFavicons,
         settings.senderIconsDomain,

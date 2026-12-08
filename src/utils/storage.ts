@@ -41,6 +41,9 @@ export interface Tab {
     color?: TabColor; // Optional palette token; absent = default styling
 }
 
+/** The optional tab fields an `updateTab` op can take off. */
+export type TabClearableKey = 'color';
+
 // Legacy interface for migration
 interface LegacyTabLabel {
     name: string;
@@ -52,8 +55,15 @@ export type Theme = 'system' | 'light' | 'dark';
 
 type SenderIconsMailbox = 'initial' | 'provider';
 
-/** What a drop on a label tab does (1.12.0): move the conversation there, or only add the label. */
-export type DropAction = 'move' | 'label';
+/**
+ * What a drop on a label tab does. "replace" (1.12.1, the default): move it
+ * there and take off the labels of the other tabs on the bar. "move" (1.12.0):
+ * Gmail's own Move to, which keeps every other label. "label": only add it.
+ */
+export type DropAction = 'replace' | 'move' | 'label';
+
+/** How a tab's colour shows on the bar (1.12.1): a dot before its name, or an outline round it. */
+export type TabColorStyle = 'dot' | 'outline';
 
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
@@ -65,7 +75,9 @@ export type PrefKey =
     | 'senderIconsMailbox'
     | 'senderIconsChoice'
     | 'keyboardShortcuts'
-    | 'dropAction';
+    | 'dropAction'
+    | 'dropActionChoice'
+    | 'tabColorStyle';
 
 export type RuleAction = 'trash' | 'archive' | 'markRead' | 'moveToLabel';
 
@@ -126,10 +138,18 @@ export interface Settings {
      */
     keyboardShortcuts?: boolean;
     /**
-     * What a drop on a label tab does (1.12.0). "move" unless set to "label";
-     * optional for the same reason as `keyboardShortcuts`.
+     * What a drop on a label tab does (1.12.0). "replace" from 1.12.1 unless
+     * chosen otherwise; optional for the same reason as `keyboardShortcuts`.
      */
     dropAction?: DropAction;
+    /**
+     * True once the user has picked a drop setting in Settings (1.12.1). Until
+     * then the stored value is only an old default, and the current default
+     * applies (see `resolveDropActionDefault`).
+     */
+    dropActionChoice?: boolean;
+    /** How tab colours show on the bar (1.12.1). "dot" unless set. */
+    tabColorStyle?: TabColorStyle;
     /**
      * Optimistic-concurrency token, bumped on every successful write. Absent in
      * anything written before v1.5, which reads as 0. Never set by callers:
@@ -170,7 +190,8 @@ const DEFAULT_SETTINGS: Settings = {
     senderIconsDomain: true,
     senderIconsMailbox: 'initial',
     keyboardShortcuts: true,
-    dropAction: 'move',
+    dropAction: 'replace',
+    tabColorStyle: 'dot',
     rev: 0,
 };
 
@@ -221,11 +242,29 @@ function sanitizeShortcutPref(settings: Settings): void {
         settings.keyboardShortcuts = DEFAULT_SETTINGS.keyboardShortcuts;
 }
 
-/** Anything but "label" reads as "move", the default for everyone from 1.12.0 (owner, 2026-12-07). */
+/** Anything that is not a known drop setting reads as the default. */
 function sanitizeDropAction(settings: Settings): void {
-    if (settings.dropAction !== 'move' && settings.dropAction !== 'label') {
+    if (settings.dropAction !== 'replace' && settings.dropAction !== 'move' && settings.dropAction !== 'label') {
         settings.dropAction = DEFAULT_SETTINGS.dropAction;
     }
+    if (settings.dropActionChoice !== true) delete settings.dropActionChoice;
+    if (settings.tabColorStyle !== 'dot' && settings.tabColorStyle !== 'outline') {
+        settings.tabColorStyle = DEFAULT_SETTINGS.tabColorStyle;
+    }
+}
+
+/**
+ * A drop moves the conversation off the other tabs by default from 1.12.1
+ * (owner, 2026-12-08, after a user's conversations piled up on several tabs).
+ * 1.12.0 stored "move" for everyone on their first write, chosen or not, so a
+ * stored "move" alone says nothing; "label" was never a default, so it is a
+ * choice and is kept. Once the user picks in Settings, `dropActionChoice`
+ * marks it and nothing here runs again. Pure, like `resolveSenderIconsDefault`.
+ */
+export function resolveDropActionDefault(stored: Partial<Settings> | undefined, settings: Settings): void {
+    if (!stored || stored.dropActionChoice === true) return;
+    if (stored.dropAction === 'label') return;
+    settings.dropAction = 'replace';
 }
 
 /**
@@ -339,6 +378,7 @@ export async function getSettings(accountId: string): Promise<Settings> {
                     resolveSenderIconsDefault(stored, settings);
                     sanitizeShortcutPref(settings);
                     sanitizeDropAction(settings);
+                    resolveDropActionDefault(stored, settings);
                     resolve(settings);
                 } catch (e) {
                     reject(e);
@@ -368,7 +408,7 @@ export type SettingsOp =
     | { kind: 'merge'; patch: Partial<Settings> }
     | { kind: 'addTab'; tab: Tab }
     | { kind: 'removeTab'; tabId: string }
-    | { kind: 'updateTab'; tabId: string; updates: Partial<Tab> }
+    | { kind: 'updateTab'; tabId: string; updates: Partial<Tab>; clear?: TabClearableKey[] }
     | { kind: 'reorderTabs'; order: string[] }
     | { kind: 'setPrefs'; prefs: Partial<Pick<Settings, PrefKey>> }
     | { kind: 'addRule'; rule: Rule }
@@ -418,7 +458,12 @@ export function applyOp(current: Settings, op: SettingsOp): Settings {
             if (!current.tabs.some((t) => t.id === op.tabId)) return current;
             return {
                 ...current,
-                tabs: current.tabs.map((t) => (t.id === op.tabId ? { ...t, ...op.updates, id: t.id } : t)),
+                tabs: current.tabs.map((t) => {
+                    if (t.id !== op.tabId) return t;
+                    const next: Tab = { ...t, ...op.updates, id: t.id };
+                    for (const key of op.clear ?? []) if (key === 'color') delete next.color;
+                    return next;
+                }),
             };
         }
 
@@ -445,6 +490,8 @@ export function applyOp(current: Settings, op: SettingsOp): Settings {
             const next = { ...current, ...op.prefs };
             // Any sender icon change is the user's own choice from here on (ADR-045).
             if (SENDER_ICON_KEYS.some((k) => k in op.prefs)) next.senderIconsChoice = true;
+            // Picking a drop setting is a choice too, kept over later defaults (1.12.1).
+            if ('dropAction' in op.prefs) next.dropActionChoice = true;
             return next;
         }
 
@@ -885,7 +932,17 @@ export async function removeTab(accountId: string, tabId: string): Promise<Setti
  * Updates an existing tab for a specific account.
  */
 export async function updateTab(accountId: string, tabId: string, updates: Partial<Tab>): Promise<Settings> {
-    return mutateSettings(accountId, { kind: 'updateTab', tabId, updates });
+    // An op crosses a message boundary as JSON, which drops a field set to
+    // undefined: "no colour" arrived as no change at all, so a colour could
+    // never be taken off a tab (reported 2026-12-08). A cleared field travels
+    // by name instead.
+    const kept: Partial<Tab> = {};
+    const clear: TabClearableKey[] = [];
+    for (const [key, value] of Object.entries(updates) as [keyof Tab, unknown][]) {
+        if (value !== undefined) (kept as Record<string, unknown>)[key] = value;
+        else if (key === 'color') clear.push(key);
+    }
+    return mutateSettings(accountId, { kind: 'updateTab', tabId, updates: kept, ...(clear.length ? { clear } : {}) });
 }
 
 /**

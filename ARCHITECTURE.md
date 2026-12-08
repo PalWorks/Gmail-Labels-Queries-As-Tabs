@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
+Last updated: 2026-12-08T16:58:40+00:00 (v1.12.1)
 
 ## 1. High-Level Overview
 
@@ -59,6 +59,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── labelMenu.ts       # "Show as Tabs" in Gmail's own label menu
 │   │   ├── dropToTab.ts       # Conversations dropped on a tab: label, Inbox, Starred or refused (ADR-037, ADR-048)
 │   │   ├── dropToast.ts       # What a drop says: green done, grey or red why not (ADR-043)
+│   │   ├── dropTip.ts         # The first drop's longer notice, once per device (ADR-051)
 │   │   ├── notice.ts          # The one notice every surface uses; no browser pop-ups (ADR-049)
 │   │   ├── healthNotice.ts    # A definite break told once in Gmail, with Copy diagnostics (ADR-049)
 │   │   ├── missingLabels.ts   # Label tabs a drop found missing, marked until reload (ADR-049)
@@ -332,7 +333,7 @@ promise-form `sendMessage` never settles, which is how a stale worker can hang a
 ```
 content.ts ──imports──▶ storage.ts
 content.ts ──imports──▶ modules/labelMenu.ts ──imports──▶ modules/health.ts
-content.ts ──imports──▶ modules/dropToTab.ts ──imports──▶ modules/health.ts, modules/dropToast.ts, modules/missingLabels.ts, utils/selectors.ts, utils/gmailHash.ts
+content.ts ──imports──▶ modules/dropToTab.ts ──imports──▶ modules/health.ts, modules/dropToast.ts, modules/dropTip.ts, modules/missingLabels.ts, utils/selectors.ts, utils/gmailHash.ts
 content.ts ──imports──▶ modules/healthNotice.ts ──imports──▶ modules/health.ts, modules/notice.ts
 modules/dropToast.ts, modals/contextNotice.ts, options.ts ──import──▶ modules/notice.ts
 content.ts ──imports──▶ modules/senderIcons.ts ──imports──▶ modules/health.ts, utils/domain.ts, utils/selectors.ts
@@ -368,7 +369,7 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 60 suites, 1582 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 61 suites, 1610 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |

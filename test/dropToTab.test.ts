@@ -39,6 +39,7 @@ import {
     installDropToTab,
     labelForTab,
     labelOfView,
+    labelsToTakeOff,
     modeForView,
     DROP_TARGET_CLASS,
     isGmailDragCursor,
@@ -88,6 +89,12 @@ function buildGmail(
         starred?: boolean;
         /** Rows have no star. */
         noStar?: boolean;
+        /** "Labels" items have no tick box of their own (Gmail changed it). */
+        noTickBox?: boolean;
+        /** No "Apply" ever shows. */
+        noApply?: boolean;
+        /** "Apply" redraws each ticked row as a new element, as Gmail does (measured 2026-12-08). */
+        redrawOnApply?: boolean;
     } = {}
 ): Fixture {
     document.body.innerHTML = '';
@@ -161,21 +168,95 @@ function buildGmail(
             const item = document.createElement('div');
             item.setAttribute('role', role);
             if (!opts.noTitles) item.setAttribute('title', name);
-            item.textContent = name;
             item.getBoundingClientRect = () => visibleRect(120);
             const ticked = fx.rows.filter((r, i) => fx.boxes[i].getAttribute('aria-checked') === 'true');
             if (role === 'menuitemcheckbox') {
-                item.setAttribute(
-                    'aria-checked',
-                    ticked.every((r) => fx.labelsOnRow.get(r)!.includes(name)) ? 'true' : 'false'
-                );
+                // Gmail's three states, all read as aria-checked "true" but none
+                // (measured 2026-12-08): every ticked row has it, some do, none do.
+                const having = ticked.filter((r) => fx.labelsOnRow.get(r)!.includes(name)).length;
+                const state = having === 0 ? 'none' : having === ticked.length ? 'all' : 'some';
+                item.dataset.state = state;
+                item.dataset.initial = state;
+                item.setAttribute('aria-checked', state === 'none' ? 'false' : 'true');
+                if (!opts.noTickBox) {
+                    // The tick box ticks or unticks without applying: some, all, none, some.
+                    const tick = document.createElement('div');
+                    tick.getBoundingClientRect = () => visibleRect(120, 0, 16, 16);
+                    tick.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const now = item.dataset.state!;
+                        const next =
+                            now === 'all'
+                                ? 'none'
+                                : now === 'none'
+                                  ? item.dataset.initial === 'some'
+                                      ? 'some'
+                                      : 'all'
+                                  : 'all';
+                        item.dataset.state = next;
+                        item.setAttribute('aria-checked', next === 'none' ? 'false' : 'true');
+                        fx.menuClicks.push(`tick:${name}:${next}`);
+                        syncApply();
+                    });
+                    item.appendChild(tick);
+                }
             }
+            item.appendChild(document.createTextNode(name));
             item.addEventListener('click', () => {
                 fx.menuClicks.push(`${role}:${name}`);
                 for (const r of ticked) fx.labelsOnRow.get(r)!.push(name);
                 menu.remove();
             });
             menu.appendChild(item);
+        }
+        // "Apply" shows once something is ticked or unticked, and "Create new" goes.
+        const apply = document.createElement('div');
+        apply.setAttribute('role', 'menuitem');
+        apply.textContent = 'Apply';
+        const createNew = document.createElement('div');
+        createNew.setAttribute('role', 'menuitem');
+        createNew.textContent = 'Create new';
+        const pending = (): HTMLElement[] =>
+            Array.from(menu.querySelectorAll<HTMLElement>('[data-state]')).filter(
+                (i) => i.dataset.state !== i.dataset.initial
+            );
+        const syncApply = (): void => {
+            const shown = pending().length > 0 && !opts.noApply;
+            apply.getBoundingClientRect = () => (shown ? visibleRect(160) : visibleRect(0, 0, 0, 0));
+            createNew.getBoundingClientRect = () => (shown ? visibleRect(0, 0, 0, 0) : visibleRect(160));
+        };
+        apply.addEventListener('click', () => {
+            const ticked = fx.rows.filter((r, i) => fx.boxes[i].getAttribute('aria-checked') === 'true');
+            for (const i of pending()) {
+                const name = i.getAttribute('title') ?? '';
+                for (const r of ticked) {
+                    const list = fx.labelsOnRow.get(r)!;
+                    if (i.dataset.state === 'all' && !list.includes(name)) list.push(name);
+                    if (i.dataset.state === 'none')
+                        fx.labelsOnRow.set(
+                            r,
+                            list.filter((l) => l !== name)
+                        );
+                }
+            }
+            fx.menuClicks.push('apply');
+            menu.remove();
+            if (opts.redrawOnApply) {
+                for (const old of ticked) {
+                    const tr = document.createElement('tr');
+                    tr.setAttribute('role', 'row');
+                    tr.id = old.id;
+                    tr.getBoundingClientRect = old.getBoundingClientRect;
+                    tr.append(...Array.from(old.childNodes));
+                    old.replaceWith(tr);
+                    fx.labelsOnRow.set(tr, fx.labelsOnRow.get(old)!);
+                    fx.rows[fx.rows.indexOf(old)] = tr;
+                }
+            }
+        });
+        if (role === 'menuitemcheckbox') {
+            syncApply();
+            menu.append(createNew, apply);
         }
         if (role === 'menuitem' && opts.inboxItem !== false) {
             for (const shown of [true, false]) {
@@ -315,7 +396,39 @@ describe('labelForTab', () => {
     });
 });
 
+describe('labelsToTakeOff', () => {
+    const tab = (type: string, value: string): HTMLElement => {
+        const el = document.createElement('div');
+        el.dataset.type = type;
+        el.dataset.value = value;
+        return el;
+    };
+
+    test('the other label tabs and the view dragged from, never the target, a system view or a search', () => {
+        const tabs = [
+            tab('label', 'Work'),
+            tab('label', 'Clients'),
+            tab('hash', '#label/Bills%2FFinance'),
+            tab('hash', '#inbox'),
+            tab('hash', '#search/is%3Aunread'),
+            tab('label', 'work'),
+        ];
+        expect(labelsToTakeOff('Work', '#label/Old', tabs)).toEqual(['Old', 'Clients', 'Bills/Finance']);
+        expect(labelsToTakeOff('Clients', '#inbox', tabs)).toEqual(['Work', 'Bills/Finance']);
+    });
+});
+
 describe('modeForView', () => {
+    test.each([
+        ['#inbox', 'replace-archive'],
+        ['#category/updates', 'replace-archive'],
+        ['#label/Work', 'replace'],
+        ['#search/is%3Aunread', 'replace'],
+        ['#starred', 'replace'],
+    ])('replacing: %s uses %s', (hash, mode) => {
+        expect(modeForView(hash, 'replace')).toBe(mode);
+    });
+
     test.each([
         ['#inbox', 'move'],
         ['#inbox/FMfcgzQbgClcJBgG', 'move'],
@@ -383,6 +496,118 @@ describe('applyDrop', () => {
         const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'Work', 'label-archive');
         expect(outcome).toBe('moved');
         expect(fx.menuClicks).toEqual(['archive:0']);
+    });
+
+    describe('replace: moved there and off the other tabs (1.12.1)', () => {
+        test('from a label view: the target on, the view label and other tab labels off, others kept', async () => {
+            const fx = buildGmail(['Old', 'Clients', 'Receipts', 'New']);
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old', 'Clients', 'Receipts');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old', 'Clients']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])!.sort()).toEqual(['New', 'Receipts']);
+            expect(fx.menuClicks).toEqual(['tick:New:all', 'tick:Old:none', 'tick:Clients:none', 'apply']);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active', undefined);
+        });
+
+        test('from the inbox: applied, then archived, as a move takes it out of there', async () => {
+            const fx = buildGmail(['Old', 'New']);
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace-archive', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+            expect(fx.menuClicks).toEqual(['tick:New:all', 'tick:Old:none', 'apply', 'archive:0']);
+        });
+
+        test('Gmail redraws the row on Apply: the new row is archived', async () => {
+            const fx = buildGmail(['Old', 'New'], { redrawOnApply: true });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace-archive', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.menuClicks).toEqual(['tick:New:all', 'tick:Old:none', 'apply', 'archive:0']);
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'active', undefined);
+        });
+
+        test('Gmail redraws the row on Apply in a search: the new row is unticked again', async () => {
+            const fx = buildGmail(['Old', 'New'], { redrawOnApply: true });
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        });
+
+        test('nothing to change: no Apply, the menu is closed, and it says so', async () => {
+            const fx = buildGmail(['Old', 'New']);
+            fx.labelsOnRow.get(fx.rows[0])!.push('New');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('already');
+            expect(fx.menuClicks).toEqual([]);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+        });
+
+        test('a label to take off that Gmail does not list is skipped, not guessed at', async () => {
+            const fx = buildGmail(['New']);
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Gone']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+        });
+
+        test('several conversations: a label some carry ends on all, and one some carry comes off all', async () => {
+            const fx = buildGmail(['Old', 'New'], { rows: 3 });
+            fx.labelsOnRow.get(fx.rows[0])!.push('New', 'Old');
+            fx.labelsOnRow.get(fx.rows[1])!.push('Old');
+            fx.boxes[0].click();
+            fx.boxes[1].click();
+            const outcome = await applyDrop(subjectOf(fx, 0, true, 1), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+            expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['New']);
+            expect(fx.labelsOnRow.get(fx.rows[2])).toEqual([]);
+        });
+
+        test('several conversations that all carry the target: it stays on all', async () => {
+            const fx = buildGmail(['Old', 'New'], { rows: 2 });
+            for (const r of fx.rows) fx.labelsOnRow.get(r)!.push('New');
+            fx.labelsOnRow.get(fx.rows[1])!.push('Old');
+            fx.boxes[0].click();
+            fx.boxes[1].click();
+            const outcome = await applyDrop(subjectOf(fx, 0, true, 1), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('moved');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+            expect(fx.labelsOnRow.get(fx.rows[1])).toEqual(['New']);
+        });
+
+        test('several conversations that already all carry the target, nothing to take off: already', async () => {
+            const fx = buildGmail(['Old', 'New'], { rows: 2 });
+            for (const r of fx.rows) fx.labelsOnRow.get(r)!.push('New');
+            fx.boxes[0].click();
+            fx.boxes[1].click();
+            const outcome = await applyDrop(subjectOf(fx, 0, true, 1), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('already');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['New']);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+        });
+
+        test('no tick box in the menu: nothing applied, the menu closed, and it is recorded', async () => {
+            const fx = buildGmail(['Old', 'New'], { noTickBox: true });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('failed');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Old']);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-tick-box');
+        });
+
+        test('no Apply: nothing applied, the menu closed, and it is recorded', async () => {
+            const fx = buildGmail(['Old', 'New'], { noApply: true });
+            fx.labelsOnRow.get(fx.rows[0])!.push('Old');
+            const outcome = await applyDrop(subjectOf(fx, 0, false, 0), 'New', 'replace', ['Old']);
+            expect(outcome).toBe('failed');
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Old']);
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'no-apply');
+        });
     });
 
     test('no Archive button: the label stays, nothing is archived, and it is recorded', async () => {

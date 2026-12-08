@@ -206,7 +206,8 @@ function buildOptionsDOM(): void {
             <label for="pref-unread">Show Unread Count</label>
             <kbd id="pref-shortcuts-alt">Alt</kbd>
             <input type="checkbox" id="pref-shortcuts">
-            <select id="pref-drop-action"><option value="move">Move</option><option value="label">Label</option></select>
+            <select id="pref-drop-action"><option value="replace">Replace</option><option value="move">Move</option><option value="label">Label</option></select>
+            <select id="pref-color-style"><option value="dot">Dot</option><option value="outline">Outline</option></select>
 
             <span id="health-label-menu-name">Label menu item</span>
             <span class="health-pill" id="health-label-menu">-</span>
@@ -813,16 +814,33 @@ describe('preferences', () => {
         expect((document.getElementById('pref-shortcuts') as HTMLInputElement).checked).toBe(false);
     });
 
-    test('drop setting shows "Move it there" by default and saves a change', async () => {
+    test('drop setting shows "off your other tabs" by default and saves a change (1.12.1)', async () => {
         buildOptionsDOM();
         await loadOptionsPage();
         const select = document.getElementById('pref-drop-action') as HTMLSelectElement;
-        expect(select.value).toBe('move');
+        expect(select.value).toBe('replace');
 
         select.value = 'label';
         select.dispatchEvent(new Event('change'));
         await flush(30);
         expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { dropAction: 'label' });
+
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, dropAction: 'move' });
+        buildOptionsDOM();
+        await loadOptionsPage();
+        expect((document.getElementById('pref-drop-action') as HTMLSelectElement).value).toBe('move');
+    });
+
+    test('tab color style shows the stored style and saves a change (1.12.1)', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const select = document.getElementById('pref-color-style') as HTMLSelectElement;
+        expect(select.value).toBe('dot');
+
+        select.value = 'outline';
+        select.dispatchEvent(new Event('change'));
+        await flush(30);
+        expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { tabColorStyle: 'outline' });
     });
 
     test('saves the keyboard shortcuts toggle', async () => {

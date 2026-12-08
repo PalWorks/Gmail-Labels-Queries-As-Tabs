@@ -83,6 +83,8 @@ Last updated: 2026-12-07T17:23:18+00:00 (v1.12.0)
 | How "Show as Tabs" gets into Gmail's own label menu without hardcoding a Gmail class | [src/modules/labelMenu.ts](src/modules/labelMenu.ts) |
 | Conversations dropped on a label tab getting the label through Gmail's own menus (ADR-037) | [src/modules/dropToTab.ts](src/modules/dropToTab.ts) |
 | What a drop on a tab says: green done, grey nothing changed, red failed or refused (ADR-043, ADR-049) | [src/modules/dropToast.ts](src/modules/dropToast.ts) |
+| The first drop's longer notice: what else a drop can do, with a Settings button, once per device (ADR-051) | [src/modules/dropTip.ts](src/modules/dropTip.ts) |
+| Which drop setting to act on, from any settings object (ADR-051) | [src/utils/dropAction.ts](src/utils/dropAction.ts) |
 | The one notice every surface uses instead of a browser pop-up: green, grey or red, with a close cross and an optional action (ADR-049) | [src/modules/notice.ts](src/modules/notice.ts) |
 | A definite break in Gmail said once in Gmail itself, with Copy diagnostics (ADR-049) | [src/modules/healthNotice.ts](src/modules/healthNotice.ts) |
 | Label tabs a drop found missing in Gmail, marked on the bar until reload (ADR-049) | [src/modules/missingLabels.ts](src/modules/missingLabels.ts) |

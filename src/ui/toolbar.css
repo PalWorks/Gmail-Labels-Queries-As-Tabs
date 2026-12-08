@@ -1065,6 +1065,21 @@ body.theme-unresolved .gmail-tabs-bar {
     box-shadow: inset 0 -3px 0 var(--tab-accent);
 }
 
+/* Outline style (1.12.1): the colour goes round the tab instead of a dot
+   before its name, so a coloured tab is no wider than a plain one. */
+.gmail-tabs-bar.glt-color-outline .gmail-tab[class*="tab-color-"] .tab-name::before {
+    content: none;
+    display: none;
+}
+
+.gmail-tabs-bar.glt-color-outline .gmail-tab[class*="tab-color-"] {
+    box-shadow: inset 0 0 0 2px var(--tab-accent);
+}
+
+.gmail-tabs-bar.glt-color-outline .gmail-tab.active[class*="tab-color-"] {
+    box-shadow: inset 0 0 0 2px var(--tab-accent), inset 0 -4px 0 var(--tab-accent);
+}
+
 /* Swatch picker (edit modal + settings list popover) */
 .color-swatch-row {
     display: flex;

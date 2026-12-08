@@ -17,7 +17,7 @@
  *
  * Surfaces: the options page (each section, and its red notice), the welcome
  * page, and the in-Gmail surfaces (Configure tabs, starter tabs, the tour, the
- * red notice, the tab bar with the sender icons chip), drawn on a blank page by scripts/responsive/harness.ts
+ * red notice, the first drop's green notice, the tab bar with the sender icons chip), drawn on a blank page by scripts/responsive/harness.ts
  * with an in-memory stand-in for chrome.*. Nothing here signs in anywhere or
  * touches a real profile.
  *
@@ -299,6 +299,7 @@ async function main() {
         // Gmail's own toolbar is dense and desktop-only (Chrome runs no
         // extensions on phones), so the bar is held to 24px, not 40px.
         { id: 'gmail-notice-red', url: harness('notice'), ready: 'html[data-ready="notice"]' },
+        { id: 'gmail-drop-tip', url: harness('droptip'), ready: 'html[data-ready="droptip"]' },
         {
             // The same notice on the options page, styled by options.css.
             id: 'options-notice-red',

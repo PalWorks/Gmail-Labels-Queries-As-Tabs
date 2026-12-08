@@ -8,7 +8,7 @@
  *
  * Which surface is chosen by the page's hash: #modal (Configure tabs),
  * #starter (starter tabs), #tabset (paste a tab set), #tour (the first-run tour),
- * #notice (the red notice)
+ * #notice (the red notice), #droptip (the first drop's green notice with Settings, 1.12.1)
  * or #bar (the tab bar with the sender icons chip). `chrome.*` is a small in-memory stand-in, so
  * nothing here touches a real profile or the network.
  */
@@ -131,6 +131,14 @@ async function main(): Promise<void> {
             'error',
             { ms: 600000, action: { label: 'Copy diagnostics', run: () => {} } }
         );
+    } else if (surface === 'droptip') {
+        // The first drop's notice at its longest: the longest words and a long tab name.
+        const { showNotice } = await import('../../src/modules/notice');
+        const { dropTipText } = await import('../../src/modules/dropTip');
+        showNotice(dropTipText('replace', 'Professional Newsletters and Industry Updates', true), 'ok', {
+            ms: 600000,
+            action: { label: 'Settings', run: () => {} },
+        });
     } else if (surface === 'bar') {
         const tabs = await import('../../src/modules/tabs');
         const chip = await import('../../src/modules/senderIconsChip');

@@ -535,6 +535,18 @@ a:hover {
     gap: 8px;
 }
 
+/* A setting that means nothing while another is off (sender icons' details,
+   1.12.1, from a user's report): greyed, not hidden, so it can still be read. */
+.pref-row:has(input:disabled, select:disabled) {
+    opacity: 0.45;
+}
+
+.pref-row:has(input:disabled, select:disabled) .toggle-switch,
+.pref-row:has(input:disabled, select:disabled) .toggle-slider,
+.pref-row select:disabled {
+    cursor: not-allowed;
+}
+
 .pref-row-wrap .input-select {
     max-width: 100%;
 }

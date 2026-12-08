@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-07T15:34:09+00:00 (v1.12.0)
+Last updated: 2026-12-08T16:52:01+00:00 (v1.12.1)
 
 ## The problem it solves
 
@@ -57,8 +57,9 @@ away, and it can automate routine cleanup of those labels.
   or "Already in", grey or red with the reason nothing changed. Gmail's own confirmation, with
   its Undo, appears as well (ADR-043).
 - **Drop on a tab.** Dragging conversations from Gmail's list onto a tab. A label tab moves
-  them there (or only adds the label, by the drop setting); the Inbox tab puts them back in the
-  inbox; the Starred tab stars them. Any other tab is a **refused tab**: it looks "not allowed"
+  them there and, by default from 1.12.1, takes off the labels of the other label tabs (the
+  drop setting can instead keep them, or only add the label); the Inbox tab puts them back in
+  the inbox; the Starred tab stars them. Any other tab is a **refused tab**: it looks "not allowed"
   under the drag and the drop says why. See ADR-037, ADR-044 and ADR-048.
 - **Missing label.** A label tab whose label a drop found absent from Gmail's own menu
   (renamed or deleted). Marked with a warning dot until the page reloads (ADR-049).
