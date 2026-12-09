@@ -6,6 +6,18 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+_Updated 2026-12-09T03:16:41+00:00._
+
+### Fixed
+
+- **Unread counts for labels Gmail's sidebar does not show keep up.** A label under a collapsed
+  parent, under "More", or hidden from the label list is counted from Gmail's feed, which was
+  read again only when something in Gmail's sidebar changed. Marking mail in such a label read or
+  unread changes nothing there, so the count stayed as it was until Gmail was reloaded (reported
+  by a user, 2026-12-08). Measured the same day: a feed read as the sidebar moved also came back
+  one change behind. The count is now read again about 1.5 s after Gmail saves any change to
+  mail, at most once per label every 3 s, and not at all while Gmail is idle (ADR-052).
+
 ## [1.12.1] - 2026-12-08
 
 _Updated 2026-12-08T18:09:44+00:00._

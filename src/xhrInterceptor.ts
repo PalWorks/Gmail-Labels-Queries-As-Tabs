@@ -138,6 +138,13 @@ function interceptXHR() {
  * We look for patterns that resemble label counts.
  */
 function processResponse(responseText: string) {
+    // Gmail commits every change to mail (read, unread, labels, moves) through
+    // these requests, and new mail arrives through them too. The content script
+    // re-reads the counts it takes from Gmail's feed after one (1.12.2): a label
+    // Gmail's sidebar does not show has no other sign that its count changed. A
+    // signal only, with nothing in it. Sent from here, not from the wrapper, so
+    // the newest copy of this script sends it on a page kept open across updates.
+    document.dispatchEvent(new CustomEvent('gmailTabs:mailActivity'));
     const data = parseGmailJson(responseText);
     if (!data) return;
 

@@ -689,7 +689,8 @@ describe('handover between two copies in one page', () => {
                 }));
                 jest.doMock('../src/modules/unread', () => ({
                     handleUnreadUpdates: mockHandleUnreadUpdates,
-                    refreshCountsFromSidebar: jest.fn(),
+                    refreshCountsFromSidebar: mockRefreshCounts,
+                    markFeedCountsStale: mockMarkStale,
                     watchSidebarCounts: jest.fn(() => () => {}),
                     computeKnownLabelTokens: jest.fn(() => []),
                 }));
@@ -724,6 +725,8 @@ describe('handover between two copies in one page', () => {
 
     const mockToggleSettings = jest.fn();
     const mockHandleUnreadUpdates = jest.fn();
+    const mockRefreshCounts = jest.fn();
+    const mockMarkStale = jest.fn();
     /** Opens a stand-in for the tour, so a later stand-down has one to hand on. */
     const mockShowOnboarding = jest.fn(() => {
         if (document.querySelector('.glt-ob-scrim')) return;
@@ -794,6 +797,18 @@ describe('handover between two copies in one page', () => {
         mockHandleUnreadUpdates.mockClear();
         document.dispatchEvent(new CustomEvent('gmailTabs:unreadUpdate', { detail: [{ label: 'Work', count: 1.5 }] }));
         expect(mockHandleUnreadUpdates).not.toHaveBeenCalled();
+    });
+
+    test('Gmail committing a change to mail re-reads feed counts once it settles (1.12.2)', async () => {
+        await importContent();
+        await flush();
+        mockMarkStale.mockClear();
+        mockRefreshCounts.mockClear();
+        for (let i = 0; i < 3; i++) document.dispatchEvent(new CustomEvent('gmailTabs:mailActivity'));
+        expect(mockMarkStale).not.toHaveBeenCalled();
+        await new Promise((r) => setTimeout(r, 1700));
+        expect(mockMarkStale).toHaveBeenCalledTimes(1);
+        expect(mockRefreshCounts).toHaveBeenCalledTimes(1);
     });
 
     test("the ping names this Gmail's account, so the popup opens Settings on it", async () => {

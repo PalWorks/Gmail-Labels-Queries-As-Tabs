@@ -29,6 +29,8 @@ import {
     clearUnreadCountCache,
     computeKnownLabelTokens,
     resolveFeedLabel,
+    markFeedCountsStale,
+    FEED_STALE_MIN_AGE_MS,
 } from '../src/modules/unread';
 import { Tab } from '../src/utils/storage';
 import { microtasks } from './helpers/async';
@@ -805,5 +807,56 @@ describe('a label Gmail hides from its sidebar (1.10.0 audit)', () => {
         await new Promise((r) => setTimeout(r, 50));
         expect(fetchMock).toHaveBeenCalled();
         expect(String(fetchMock.mock.calls[0][0])).toContain('Hidden');
+    });
+});
+
+describe('mail changed in Gmail: feed counts are read again (1.12.2)', () => {
+    const tabs = [{ value: 'Hidden', type: 'label' as const }];
+    let fetchMock: jest.Mock;
+    let count = 5;
+    beforeEach(() => {
+        clearUnreadCountCache();
+        document.body.innerHTML = '';
+        createMockTabBar(tabs);
+        count = 5;
+        fetchMock = jest.fn().mockImplementation(async () => ({
+            ok: true,
+            text: async () => `<feed><fullcount>${count}</fullcount></feed>`,
+        }));
+        (global as any).fetch = fetchMock;
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const badge = (): string => document.querySelector('.gmail-tab .unread-count')?.textContent ?? '';
+    const settle = async (): Promise<void> => {
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+    };
+
+    test('a stale mark makes the next read fetch again, not serve the 30 s cache', async () => {
+        jest.useFakeTimers({ now: 1_000_000 });
+        refreshCountsFromSidebar();
+        await settle();
+        expect(badge()).toBe('5');
+        count = 6;
+        jest.setSystemTime(1_000_000 + FEED_STALE_MIN_AGE_MS);
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        markFeedCountsStale();
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(badge()).toBe('6');
+    });
+
+    test('a count read moments ago is not read again on every signal', async () => {
+        jest.useFakeTimers({ now: 2_000_000 });
+        refreshCountsFromSidebar();
+        await settle();
+        jest.setSystemTime(2_000_000 + FEED_STALE_MIN_AGE_MS - 1);
+        markFeedCountsStale();
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 });

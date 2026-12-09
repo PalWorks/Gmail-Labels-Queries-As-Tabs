@@ -322,6 +322,25 @@ const inFlightFeeds = new Map<string, Promise<number | null>>();
 let activeFeedFetches = 0;
 const feedFetchWaiters: Array<() => void> = [];
 
+/** A feed read this recently is not read again on Gmail's say-so (1.12.2). */
+export const FEED_STALE_MIN_AGE_MS = 3_000;
+
+/**
+ * Gmail changed some mail: every count taken from the feed may be out of date,
+ * so the next read fetches it again instead of serving the 30 s cache. Measured
+ * 2026-12-08: marking mail in a label read or unread changes nothing in Gmail's
+ * sidebar when that label has no row there, and a feed read as the sidebar
+ * moved came back one change behind, as Gmail had not committed it yet. A label
+ * read under FEED_STALE_MIN_AGE_MS ago, or backing off after failures, is left
+ * alone, so a busy Gmail costs at most one request per label every few seconds.
+ */
+export function markFeedCountsStale(): void {
+    const now = Date.now();
+    for (const entry of feedCache.values()) {
+        if (entry.failures === 0 && now - entry.ts >= FEED_STALE_MIN_AGE_MS) entry.ts = 0;
+    }
+}
+
 /**
  * Clears the Atom feed cache. Test-only reset hook: nothing in `src/` calls
  * it, and tests need it because the cache is module state that outlives

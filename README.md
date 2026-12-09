@@ -80,7 +80,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Starter tabs** | One click to a useful bar: your busiest labels, one of four packs (Focus, Work, Life admin, Catch up) and tidy-up tabs, offered after the tour and from Settings, where it opens as a section with a large plus and minus and a tooltip on every choice |
 | **Keyboard shortcuts** | <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd> (<kbd>Option+Shift</kbd> on a Mac) open the first nine tabs; a number with no tab says so. Off in Settings if they clash with something |
 | **Messages, never silence** | One notice everywhere: green when done, grey when nothing changed for a reason, red when something failed, with a close cross. No browser pop-ups. See ADR-049 |
-| **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed. See ADR-030 |
+| **Real-time Unread Counts** | Each badge copies the count Gmail shows on the same view's row in its own sidebar, follows it as it changes, and works in any Gmail language. A label the sidebar hides falls back to Gmail's Atom feed, read again after Gmail saves any change to mail (1.12.2). See ADR-030 and ADR-052 |
 | **Theme Support** | Auto (the default from 1.12.0, ADR-046) follows **Gmail's own theme**, not the desktop's; Light and Dark are fixed. Browser-wide across all accounts; in Configure tabs one button steps through the three. No surface paints a theme it is still guessing at, so nothing flashes on the way in |
 | **Multi-Account** | Per-account tab configurations namespaced by email address. Settings opened from Gmail open on that Gmail account |
 | **Automation Rules** | Generate Google Apps Script code for automated email cleanup (trash, archive, mark read, move). From 1.11.0 the script schedules itself: paste it into a new Apps Script project and press Run once; `removeDailyCleanup` stops it (ADR-041) |
@@ -493,7 +493,7 @@ npx jest test/modals/
 |------|-------|-------|
 | Storage API | `storage.test.ts` | Full CRUD, migration, multi-account, edge cases |
 | XHR Interceptor | `xhrInterceptor.test.ts` | Gmail JSON parsing, CustomEvent dispatch, error handling |
-| Unread Counts | `unread.test.ts` | Copying Gmail's sidebar count, the Atom feed fallback and its names, live XHR counts only where the sidebar has no row, a bad network, constant sidebar churn |
+| Unread Counts | `unread.test.ts` | Copying Gmail's sidebar count, the Atom feed fallback and its names, live XHR counts only where the sidebar has no row, a bad network, constant sidebar churn, feed counts read again after Gmail changes mail |
 | Hash decoding | `gmailHash.test.ts` | `+` before escapes, a stray `%`, and every caller using the one decoder |
 | Rating ask | `ratingNudge.test.ts` | When it is due, "Not now" and "Don't ask again", malformed stored state, and other tabs following |
 | Drag & Drop | `dragdrop.test.ts` | Horizontal/vertical drag, reorder logic, edge cases |
@@ -526,7 +526,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 61 test files, 1617 test cases.**
+**Total: 61 test files, 1621 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -559,7 +559,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1617 tests across 61 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1621 tests across 61 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -793,7 +793,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1617 tests across 61 suites)
+npm test          # Jest (1621 tests across 61 suites)
 npm run build     # Verify production build
 ```
 

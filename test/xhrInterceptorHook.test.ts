@@ -59,3 +59,13 @@ test('the newest copy parses, so an update brings its parser with it', () => {
     expect(hook.process).not.toBe(first);
     expect((window as any).__gmailTabsXhrHook).toBe(hook);
 });
+
+test('every Gmail sync response signals mail activity, with nothing in it (1.12.2)', () => {
+    const activity = jest.fn();
+    document.addEventListener('gmailTabs:mailActivity', activity);
+    loadInterceptor();
+    gmailResponds(")]}'\n[]");
+    expect(activity).toHaveBeenCalledTimes(1);
+    expect((activity.mock.calls[0][0] as CustomEvent).detail).toBeNull();
+    document.removeEventListener('gmailTabs:mailActivity', activity);
+});
