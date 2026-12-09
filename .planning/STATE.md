@@ -1,8 +1,8 @@
 # Project State
 
 > **Historical (v1.0 planning, February 2026).** Kept for the record; it no longer describes the
-> repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the next
-> release's plan: [PLAN-1.12-shortcuts-and-starter-tabs.md](PLAN-1.12-shortcuts-and-starter-tabs.md).
+> repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the latest
+> release plan: [PLAN-1.12.1-agent-friendly-import.md](PLAN-1.12.1-agent-friendly-import.md) (1.12.2 was fixes, ADR-052 and ADR-053).
 
 
 ## Project Reference

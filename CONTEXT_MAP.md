@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
+Last updated: 2026-12-09T04:57:21+00:00 (v1.12.2)
 
 ## Documentation index
 
@@ -59,7 +59,7 @@ Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 | The tour as a standalone page, for a browser with no Gmail open | [src/welcome.ts](src/welcome.ts) |
 | The toolbar icon's menu | [src/popup.ts](src/popup.ts) |
 | Message names shared between surfaces, so a name drags no implementation | [src/modules/messages.ts](src/modules/messages.ts) |
-| Typed storage access + migrations + global theme | [src/utils/storage.ts](src/utils/storage.ts) |
+| Typed storage access + migrations + global theme; the one write path, with its per-account lock for local writes (ADR-013, ADR-053) | [src/utils/storage.ts](src/utils/storage.ts) |
 | Export / import serialization | [src/utils/importExport.ts](src/utils/importExport.ts) |
 | Gmail DOM selectors, including the two sender icon fallbacks the drift canary refreshes | [src/utils/selectors.ts](src/utils/selectors.ts) |
 | Shared module state + accessors | [src/modules/state.ts](src/modules/state.ts) |
@@ -68,7 +68,7 @@ Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 | Shared modal dialog accessibility: role, focus trap, focus return, key isolation | [src/modules/modals/dialogA11y.ts](src/modules/modals/dialogA11y.ts) |
 | How the copy of the content script already in a tab stands down when a newer copy arrives (the injection itself is `adoptOpenGmailTabs` in background.ts) | [src/modules/handover.ts](src/modules/handover.ts) |
 | Tab bar rendering, dropdowns, keyboard/aria | [src/modules/tabs.ts](src/modules/tabs.ts) |
-| Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides, read again after Gmail changes mail (ADR-030, ADR-052) | [src/modules/unread.ts](src/modules/unread.ts) |
+| Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides, read again after Gmail changes mail, only under the account's own path (ADR-030, ADR-052, ADR-053) | [src/modules/unread.ts](src/modules/unread.ts) |
 | The rating ask at the end of the tab bar, after a week and 30 tab clicks, and once at the third successful moment (ADR-042) | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | "Sender icons are on" with Got it, Turn off and a close cross at the end of the tab bar, on the first two Gmail visits (ADR-045) | [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |
 | Decoding a Gmail hash segment (`+` before escapes, never throws), and opening an advanced search link as the search it ran (ADR-035) | [src/utils/gmailHash.ts](src/utils/gmailHash.ts) |

@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
+Last updated: 2026-12-09T04:57:21+00:00 (v1.12.2)
 
 ## Storage areas
 
@@ -204,7 +204,9 @@ object carries a stale value.
 
 Two things use it:
 
-- the local write path, to notice that the stored value changed between reading and writing;
+- the local write path, to notice that the stored value changed between reading and writing.
+  From 1.12.2 that path also runs under a Web Lock per account (`glt-settings:<account>`, waited
+  for at most 3 s), so Gmail tabs falling back together take turns (ADR-053);
 - the options page, to tell its own write apart from one made in a Gmail tab when
   `chrome.storage.onChanged` fires, so it does not redraw for its own changes.
 
@@ -217,15 +219,16 @@ type SettingsOp =
   | { kind: 'merge'; patch: Partial<Settings> }
   | { kind: 'addTab'; tab: Tab }
   | { kind: 'removeTab'; tabId: string }
-  | { kind: 'updateTab'; tabId: string; updates: Partial<Tab> }
+  | { kind: 'updateTab'; tabId: string; updates: Partial<Tab>; clear?: 'color'[] }  // clear: fields to take off (1.12.1), since JSON drops undefined
   | { kind: 'reorderTabs'; order: string[] }
-  | { kind: 'setPrefs'; prefs: Partial<Pick<Settings, PrefKey>> }  // theme, showUnreadCount, the four senderIcons* fields
+  | { kind: 'setPrefs'; prefs: Partial<Pick<Settings, PrefKey>> }  // theme, showUnreadCount, senderIcons*, keyboardShortcuts, dropAction (sets dropActionChoice), tabColorStyle
   | { kind: 'addRule'; rule: Rule }
   | { kind: 'upsertRule'; rule: Rule }
   | { kind: 'updateRule'; tabId: string; updates: Partial<Rule> }
   | { kind: 'patchRule'; tabId: string; updates: Partial<Rule>; defaults: Rule }  // only the changed fields; creates from defaults if absent
   | { kind: 'removeRule'; tabId: string }
-  | { kind: 'applyTemplate'; tab: Tab; rule: Rule };
+  | { kind: 'applyTemplate'; tab: Tab; rule: Rule }
+  | { kind: 'addTabs'; tabs: Tab[]; rules: Rule[] };  // starter tabs and tab sets: adds only, skips what is on the bar
 ```
 
 `applyOp(current, op)` is pure: it never mutates its input, never touches a chrome API, and

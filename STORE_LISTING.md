@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-05T10:29:10+00:00 (1.11.0, live)
+**Last updated:** 2026-12-09T04:57:28+00:00 (1.12.1 live, 1.12.2 in review)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -516,7 +516,7 @@ No new permission and no new host.
 
 ### Release notes for 1.12.1 (live since 2026-12-09)
 
-Written 2026-12-08T18:10:24+00:00. Paste this when 1.12.1 is submitted. 1.12.0 is live; its notes follow below.
+Written 2026-12-08T18:10:24+00:00.
 
 ```
 New: dropping an email on a tab now removes it from your other tabs, so it shows in one place. Settings can keep it on your other tabs, or only add the label. The first drop says so.
@@ -978,8 +978,9 @@ something, a single reading is worth nothing.
 - [x] Uploaded with `cws-upload.mjs --confirm` (SUCCEEDED) and submitted with `--submit`:
       PENDING_REVIEW, read back at 2026-12-08T18:21:13+00:00.
 - [x] Description 1.4 pasted with the 1.12.2 submission (2026-12-09).
-- [ ] On approval: website `LIVE_VERSION` 1.12.1 with its release entry and feature text
-      (release/1.12.1 branch of the website repository), deployed; tell David Shalev.
+- [x] On approval: website `LIVE_VERSION` 1.12.1 with its release entry and feature text, deployed
+      (website 73efb8c, run 48228204329, live changelog read back 2026-12-09); David Shalev told
+      (2026-12-09).
 
 ### For 1.12.0
 
