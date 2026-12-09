@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-09T03:57:01+00:00 (v1.12.1)
+Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1800,3 +1800,30 @@ label tuples are undocumented and do not reliably carry these labels.
 requested while Gmail is idle. A busy Gmail, or a page script sending the signal on purpose,
 costs at most one feed request per label every 5 s, within the existing cap of four at a time;
 a script on the Gmail page could fetch the same feeds itself, so the signal gives it nothing.
+
+## ADR-053: Three fixes from the 1.12.2 pre-release review of the whole codebase
+
+Decided 2026-12-09 by the owner (D1: "Fix all three first"). Recorded 2026-12-09T04:16:32+00:00. Extends ADR-013 and
+ADR-030.
+
+**Context.** A full review (five specialist reviewers, a red team, an adversarial reader that
+also swept the codebase, and three outside reads by a second model) found three problems in
+code older than 1.12.2.
+
+**Decision.**
+1. A live count from Gmail's sync data is put on a tab by a loose name match (punctuation and
+   case ignored) only when one tab on the bar and one count share that loose name, and that
+   name did not come with two different counts. Only an exact match is written to the feed
+   cache, where it holds off the feed's next answer (`handleUnreadUpdates`).
+2. The Atom feed is read only under a path that names its account, `/mail/u/N/` or
+   `/mail/b/<id>/u/N/` (`feedBasePath`); elsewhere no feed count is read, rather than the
+   default account's.
+3. A local settings write (`mutateLocally`, the fallback when the worker does not answer within
+   5 s) runs under a Web Lock named for the account, so Gmail tabs take turns, as do extension
+   pages and the worker. It waits at most 3 s for the lock, then writes with only the rev check,
+   so a script holding the lock cannot stop it.
+
+**Consequences.** A Gmail tab and the worker are on different origins and still meet only at
+the rev check, as before; the common case, every write going through the worker's queue, is
+unchanged. A label whose loose name collides with another tab's gets its count from Gmail's
+sidebar or the feed, not from sync data.

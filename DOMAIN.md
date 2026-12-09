@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
+Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 
 ## The problem it solves
 

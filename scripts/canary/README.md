@@ -1,6 +1,6 @@
 # The Gmail drift canary
 
-Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
+Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 
 Gmail is a third-party page we do not control. This watches the handful of
 structural facts the label-menu and sender-icons features depend on, and says

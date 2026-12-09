@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-08T18:09:44+00:00 (v1.12.1)
+Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
 
 ## Storage areas
 

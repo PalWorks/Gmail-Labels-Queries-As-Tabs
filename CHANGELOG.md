@@ -6,7 +6,9 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-_Updated 2026-12-09T03:16:41+00:00._
+## [1.12.2] - 2026-12-09
+
+_Updated 2026-12-09T04:14:05+00:00._
 
 ### Fixed
 
@@ -21,6 +23,16 @@ _Updated 2026-12-09T03:16:41+00:00._
   it is not reused (ADR-052).
 - **A sign-in page or a broken feed no longer shows as "0 unread".** A feed reply that is not
   the feed, or whose count is not a number, now keeps the last known count and backs off.
+- **A live count is no longer guessed onto the wrong tab.** Gmail's own data names labels
+  loosely, so "Work/2024" and "Work 2024" looked alike and one could show the other's count. A
+  loose match is now taken only when one tab and one count share the name, and only an exact
+  match can hold off the feed's next answer.
+- **Counts are read only for the account the address names.** Gmail opened at an address
+  without its account in it (`/mail/?authuser=…`) could have read the default account's feed.
+  It now reads none there.
+- **Two Gmail windows saving at the same moment take turns.** When the extension's background
+  part is slow, each Gmail window saves on its own; it now waits for any other doing the same
+  (up to 3 s) before writing, so neither undoes the other's change.
 - **The export download takes only what Export sends**: a text body under a plain `.json`
   name, anything else refused with a reason.
 

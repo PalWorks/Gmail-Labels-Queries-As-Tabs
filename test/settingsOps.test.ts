@@ -461,6 +461,72 @@ describe('mutateSettings routing', () => {
 });
 
 // ---------------------------------------------------------------------------
+// Local writes take turns under a lock (pre-release review, 2026-12-09)
+// ---------------------------------------------------------------------------
+
+describe('local writes take turns under one lock per account', () => {
+    beforeEach(() => {
+        installAsyncChrome({ latencyTurns: 1 });
+    });
+    afterEach(() => {
+        delete (globalThis.navigator as any).locks;
+    });
+
+    test('two tabs writing at once both keep their change', async () => {
+        // A minimal Web Locks stand-in: one holder per name, the rest wait in order.
+        const tails = new Map<string, Promise<unknown>>();
+        const request = jest.fn((name: string, _opts: unknown, run: () => Promise<unknown>) => {
+            const prev = tails.get(name) ?? Promise.resolve();
+            const next = prev.then(run, run);
+            tails.set(
+                name,
+                next.catch(() => {})
+            );
+            return next;
+        });
+        Object.defineProperty(globalThis.navigator, 'locks', { value: { request }, configurable: true });
+
+        await Promise.all([
+            mutateLocally(ACCOUNT, { kind: 'addTab', tab: tab('a') }),
+            mutateLocally(ACCOUNT, { kind: 'addTab', tab: tab('b') }),
+        ]);
+
+        const ids = (await getSettings(ACCOUNT)).tabs.map((t) => t.id);
+        expect(ids).toEqual(expect.arrayContaining(['a', 'b']));
+        expect(request).toHaveBeenCalledWith(`glt-settings:${ACCOUNT}`, expect.any(Object), expect.any(Function));
+    });
+
+    test('a lock held for ever by someone else does not stop the write', async () => {
+        jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'] });
+        try {
+            const request = jest.fn((_name: string, opts: { signal?: AbortSignal }) => {
+                return new Promise((_resolve, reject) => {
+                    opts.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')));
+                });
+            });
+            Object.defineProperty(globalThis.navigator, 'locks', { value: { request }, configurable: true });
+            const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockImplementation(() => {
+                const c = new AbortController();
+                setTimeout(() => c.abort(), 3000);
+                return c.signal;
+            });
+            const write = mutateLocally(ACCOUNT, { kind: 'addTab', tab: tab('d') });
+            await jest.advanceTimersByTimeAsync(3100);
+            await write;
+            timeoutSpy.mockRestore();
+            expect((await getSettings(ACCOUNT)).tabs.map((t) => t.id)).toContain('d');
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    test('without the Web Locks API it still writes', async () => {
+        await mutateLocally(ACCOUNT, { kind: 'addTab', tab: tab('c') });
+        expect((await getSettings(ACCOUNT)).tabs.map((t) => t.id)).toContain('c');
+    });
+});
+
+// ---------------------------------------------------------------------------
 // Taking a colour off a tab (reported 2026-12-08)
 // ---------------------------------------------------------------------------
 

@@ -1,3 +1,6 @@
+/**
+ * @jest-environment-options {"url": "https://mail.google.com/mail/u/0/"}
+ */
 // SPDX-License-Identifier: AGPL-3.0-only
 export {};
 /**
@@ -30,6 +33,7 @@ import {
     computeKnownLabelTokens,
     resolveFeedLabel,
     markFeedCountsStale,
+    feedBasePath,
 } from '../src/modules/unread';
 import { Tab } from '../src/utils/storage';
 import { microtasks } from './helpers/async';
@@ -265,6 +269,36 @@ describe('handleUnreadUpdates', () => {
 
         const countSpan = document.getElementById('gmail-labels-as-tabs-bar')!.querySelector('.unread-count');
         expect(countSpan?.textContent).toBe('');
+    });
+
+    test('two tabs whose names differ only in punctuation take no guessed count (pre-release review)', () => {
+        createMockTabBar([
+            { value: 'Work/2024', type: 'label' },
+            { value: 'Work 2024', type: 'label' },
+        ]);
+        handleUnreadUpdates([{ label: 'work_2024', count: 3 }]);
+        const spans = document.getElementById('gmail-labels-as-tabs-bar')!.querySelectorAll('.unread-count');
+        expect(Array.from(spans).map((s) => s.textContent)).toEqual(['', '']);
+    });
+
+    test('a loose name that came with two different counts is not guessed between', () => {
+        createMockTabBar([{ value: 'Work 2024', type: 'label' }]);
+        handleUnreadUpdates([
+            { label: 'work_2024', count: 3 },
+            { label: 'work_2024', count: 8 },
+        ]);
+        const span = document.getElementById('gmail-labels-as-tabs-bar')!.querySelector('.unread-count');
+        expect(span?.textContent).toBe('');
+    });
+
+    test('a count that loosely matches two names is not guessed between', () => {
+        createMockTabBar([{ value: 'Work 2024', type: 'label' }]);
+        handleUnreadUpdates([
+            { label: 'work_2024', count: 3 },
+            { label: 'WORK-2024', count: 8 },
+        ]);
+        const span = document.getElementById('gmail-labels-as-tabs-bar')!.querySelector('.unread-count');
+        expect(span?.textContent).toBe('');
     });
 
     test('updates badge for system label ^t (starred)', () => {
@@ -966,5 +1000,18 @@ describe('mail changed in Gmail: feed counts are read again (1.12.2)', () => {
         await settle();
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(badge()).toBe('5');
+    });
+});
+
+describe('the feed is read under the account the address names (pre-release review)', () => {
+    test.each([
+        ['/mail/u/0/', '/mail/u/0/'],
+        ['/mail/u/12/', '/mail/u/12/'],
+        ['/mail/b/abc123/u/0/', '/mail/b/abc123/u/0/'],
+        ['/mail/', null],
+        ['/mail/u/', null],
+        ['/', null],
+    ])('%s reads the feed under %s', (path, base) => {
+        expect(feedBasePath(path)).toBe(base);
     });
 });

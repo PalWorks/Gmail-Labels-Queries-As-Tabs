@@ -502,7 +502,19 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.12.1
+## 5. Release notes for 1.12.2
+
+Written 2026-12-09T04:16:32+00:00. 1.12.1 is live; its notes follow below.
+
+```
+Fixed: unread counts for labels that Gmail's left-hand menu does not show (under a collapsed parent or under "More") now update right after you read, unread or move mail, without reloading Gmail.
+
+Fixed: a count can no longer show on the wrong tab when two labels have look-alike names, and two Gmail windows saving a change at the same moment no longer undo each other.
+```
+
+No new permission and no new host.
+
+### Release notes for 1.12.1 (live since 2026-12-09)
 
 Written 2026-12-08T18:10:24+00:00. Paste this when 1.12.1 is submitted. 1.12.0 is live; its notes follow below.
 
@@ -939,6 +951,17 @@ something, a single reading is worth nothing.
 ---
 
 ## 10. Pre-submission checklist
+
+### For 1.12.2
+
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.2; the whole suite passes in parallel,
+      serially and with coverage; lint has no errors; no `console.log` in the build (2026-12-09).
+- [x] Full review (/gstack-review): five specialists, a red team, a Claude adversarial pass with a
+      codebase sweep, four outside reads by a second model; every finding fixed or decided (ADR-052,
+      ADR-053). Hidden-label counts checked live in the 9222 browser, quick read and unread toggles too.
+- [x] No new permission or host: privacy tab, data usage and the website privacy policy unchanged.
+- [ ] Description 1.4 pasted in the dashboard (carried over from 1.12.1).
+- [ ] On approval: website `LIVE_VERSION` 1.12.2 with its release entry; tell David Shalev.
 
 ### For 1.12.1
 

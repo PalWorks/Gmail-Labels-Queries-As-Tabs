@@ -148,6 +148,10 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
 
     const updateMap = new Map<string, number>();
     updates.forEach((u) => updateMap.set(u.label, u.count));
+    // Names that came with more than one count in this batch: never matched loosely.
+    const conflicting = new Set(
+        updates.filter((u) => updates.some((v) => v.label === u.label && v.count !== u.count)).map((u) => u.label)
+    );
 
     const domLabelMap = buildLabelMapFromDOM();
     const sidebar = sidebarLinkIndex();
@@ -159,6 +163,17 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
     if (!bar) return;
 
     const tabs = bar.querySelectorAll('.gmail-tab');
+    // How many tabs on the bar share each loose name. A loose match is only
+    // taken when the name is one tab's and one count's: "Work/2024" and
+    // "Work 2024" both read "work2024", and guessing between them put one
+    // label's count on the other (pre-release review, 2026-12-09).
+    const looseNames = new Map<string, number>();
+    tabs.forEach((t) => {
+        const el = t as HTMLElement;
+        const id = el.dataset.value ? liveUpdateId(el.dataset.type, el.dataset.value) : null;
+        const key = id ? normalize(id) : '';
+        if (key) looseNames.set(key, (looseNames.get(key) ?? 0) + 1);
+    });
     tabs.forEach((t) => {
         const tabEl = t as HTMLElement;
         const tabValue = tabEl.dataset.value;
@@ -188,15 +203,14 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
         }
 
         let count = updateMap.get(resolvedId);
+        const exact = count !== undefined;
         if (count === undefined && resolvedId && !resolvedId.startsWith('^')) {
             const normalizedTarget = normalize(resolvedId);
-            for (const [key, val] of normalizedTarget ? updateMap.entries() : []) {
-                const normalizedKey = normalize(key);
-                if (normalizedKey === normalizedTarget) {
-                    count = val;
-                    break;
-                }
-            }
+            const own = (looseNames.get(normalize(labelId)) ?? 0) <= 1;
+            const found = normalizedTarget
+                ? Array.from(updateMap.entries()).filter(([key]) => normalize(key) === normalizedTarget)
+                : [];
+            if (own && found.length === 1 && !conflicting.has(found[0][0])) count = found[0][1];
         }
 
         if (count !== undefined) {
@@ -204,7 +218,9 @@ export function handleUnreadUpdates(updates: { label: string; count: number }[])
             if (countSpan) {
                 countSpan.textContent = count > 0 ? count.toString() : '';
             }
-            recordLiveCount(tabType, tabValue, count);
+            // Only an exact match outranks the feed: a loose one shows, but the
+            // feed's next answer is allowed to correct it.
+            if (exact) recordLiveCount(tabType, tabValue, count);
         }
     });
 }
@@ -398,6 +414,18 @@ function backoffFor(failures: number): number {
 }
 
 /**
+ * The account's own path the feed lives under, `/mail/u/N/` (or a delegated
+ * mailbox's `/mail/b/<id>/u/N/`), taken from the page's address. Anything else
+ * (Gmail opened as `/mail/?authuser=…`, say) names no account in its path, and
+ * a feed read under it would be the default account's: null, so no count is
+ * guessed (pre-release review, 2026-12-09).
+ */
+export function feedBasePath(pathname: string): string | null {
+    const m = /^(\/mail\/(?:b\/[^/]+\/)?u\/\d+\/)/.exec(pathname);
+    return m ? m[1] : null;
+}
+
+/**
  * Fetch and parse the Atom feed for a label.
  *
  * Returns the count on success, or null when we could not find out. Null is
@@ -419,8 +447,11 @@ async function fetchFeedCount(labelForFeed: string, onWire: (at: number) => void
         const timeout = setTimeout(() => controller.abort(), FEED_FETCH_TIMEOUT_MS);
 
         try {
+            const base = feedBasePath(location.pathname);
+            // Not an address that names its account: a feed read here could be another account's.
+            if (!base) return null;
             const encodedLabel = labelForFeed ? encodeURIComponent(feedNameForLabel(labelForFeed)) : '';
-            const feedUrl = `${location.origin}${location.pathname}feed/atom/${encodedLabel}`;
+            const feedUrl = `${location.origin}${base}feed/atom/${encodedLabel}`;
 
             const response = await fetch(feedUrl, { signal: controller.signal });
             if (!response.ok) return null;

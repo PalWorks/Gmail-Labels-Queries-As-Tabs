@@ -643,7 +643,44 @@ function writeSettingsObject(accountId: string, settings: Settings): Promise<voi
  * path is what actually removes the race; this runs when the worker cannot be
  * reached, and inside the worker itself where the queue already serializes.
  */
+/**
+ * Run a local settings write under one lock per account, where the browser
+ * offers the Web Locks API: every Gmail tab (they share the Gmail origin) and
+ * every extension page and the worker (they share the extension's) then take
+ * turns. The rev check below cannot do that on its own, as its read, check and
+ * write are three steps; when the worker is slow every Gmail tab falls back to
+ * this path at once (pre-release review, 2026-12-09). A Gmail tab and the
+ * worker are on different origins, so they still meet only at the rev check.
+ * Without the API, the rev check is all there is, as before.
+ */
+async function withSettingsLock<T>(accountId: string, run: () => Promise<T>): Promise<T> {
+    const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+    if (!locks || typeof locks.request !== 'function') return run();
+    // Never wait on the lock for ever: a page script on Gmail's origin could
+    // hold a lock of the same name. After SETTINGS_LOCK_WAIT_MS the write goes
+    // ahead with only the rev check, as it did before the lock.
+    let signal: AbortSignal | undefined;
+    try {
+        signal = AbortSignal.timeout(SETTINGS_LOCK_WAIT_MS);
+    } catch {
+        signal = undefined;
+    }
+    try {
+        return (await locks.request(`glt-settings:${accountId}`, signal ? { signal } : {}, run)) as T;
+    } catch (e) {
+        if (signal?.aborted) return run();
+        throw e;
+    }
+}
+
+/** The most a local write waits for its turn before going ahead unlocked. */
+const SETTINGS_LOCK_WAIT_MS = 3_000;
+
 export async function mutateLocally(accountId: string, op: SettingsOp): Promise<Settings> {
+    return withSettingsLock(accountId, () => mutateLocallyUnlocked(accountId, op));
+}
+
+async function mutateLocallyUnlocked(accountId: string, op: SettingsOp): Promise<Settings> {
     let lastError: Error | null = null;
 
     for (let attempt = 0; attempt < LOCAL_MUTATE_ATTEMPTS; attempt++) {
