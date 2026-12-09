@@ -960,7 +960,8 @@ something, a single reading is worth nothing.
       codebase sweep, four outside reads by a second model; every finding fixed or decided (ADR-052,
       ADR-053). Hidden-label counts checked live in the 9222 browser, quick read and unread toggles too.
 - [x] No new permission or host: privacy tab, data usage and the website privacy policy unchanged.
-- [ ] Description 1.4 pasted in the dashboard (carried over from 1.12.1).
+- [x] Description 1.4 pasted in the dashboard draft and read back after a reload (7,832 characters); uploaded
+      (`--confirm`, SUCCEEDED) and submitted (`--submit`): PENDING_REVIEW, read back at 2026-12-09T04:23:34+00:00.
 - [ ] On approval: website `LIVE_VERSION` 1.12.2 with its release entry; tell David Shalev.
 
 ### For 1.12.1
@@ -976,10 +977,7 @@ something, a single reading is worth nothing.
 - [x] Screenshots and video unchanged (1.12.0's).
 - [x] Uploaded with `cws-upload.mjs --confirm` (SUCCEEDED) and submitted with `--submit`:
       PENDING_REVIEW, read back at 2026-12-08T18:21:13+00:00.
-- [ ] Description 1.4 (three changed lines: outline colors, drops off other tabs, refresh and
-      tab sets) not yet pasted: the dashboard asked to sign in again in the 9222 browser, and the
-      9226 browser was not running. Paste it when the dashboard is open; a listing edit goes
-      through review on its own.
+- [x] Description 1.4 pasted with the 1.12.2 submission (2026-12-09).
 - [ ] On approval: website `LIVE_VERSION` 1.12.1 with its release entry and feature text
       (release/1.12.1 branch of the website repository), deployed; tell David Shalev.
 
