@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-09T03:16:41+00:00 (v1.12.1)
+Last updated: 2026-12-09T03:57:01+00:00 (v1.12.1)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1781,16 +1781,22 @@ minutes.
 
 **Decision.** The page-world interceptor signals `gmailTabs:mailActivity`, with nothing in it,
 on every Gmail sync response it already reads. The content script waits until Gmail has been
-quiet for 1.5 s (10 s at most under constant traffic), marks every feed count older than 3 s as
-stale (`markFeedCountsStale`), and re-reads the badges, so feed counts are fetched again. The
-signal is sent from the parser the newest copy of the interceptor installs, so a Gmail tab kept
-open across an update gets it too.
+quiet for 1.5 s (10 s at most under constant traffic, then once more when it goes quiet), with
+re-reads at least 5 s apart however the signal arrives. Each re-read marks stale every feed
+count from a fetch that went on the wire at or before Gmail's last change
+(`markFeedCountsStale`), so it is fetched again; a fetch still on the wire from before then is
+not reused, and its late answer is shown but not kept as fresh. A fetch's start is taken when
+it leaves the four-at-a-time queue, so at most one fetch per label waits behind one on the
+wire. The signal is sent from the parser the newest copy of the interceptor installs, so a
+Gmail tab kept open across an update gets it too. Found necessary by the pre-release review
+(four reviewers, two of them outside this session): a 3 s minimum age, the first design, left
+the count one change behind in exactly the case it was meant to fix.
 
 **Rejected.** A timer that re-reads every feed every minute: it would request while Gmail is
 idle and still lag by up to a minute. Reading the count from Gmail's sync responses: their
 label tuples are undocumented and do not reliably carry these labels.
 
 **Consequences.** No new host; the feed is on `mail.google.com`, as before, and nothing is
-requested while Gmail is idle. A busy Gmail costs at most one feed request per label every 3 s,
-within the existing cap of four at a time. Any script on the page can send the signal; all it
-can cause is that re-read.
+requested while Gmail is idle. A busy Gmail, or a page script sending the signal on purpose,
+costs at most one feed request per label every 5 s, within the existing cap of four at a time;
+a script on the Gmail page could fetch the same feeds itself, so the signal gives it nothing.

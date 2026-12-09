@@ -30,7 +30,6 @@ import {
     computeKnownLabelTokens,
     resolveFeedLabel,
     markFeedCountsStale,
-    FEED_STALE_MIN_AGE_MS,
 } from '../src/modules/unread';
 import { Tab } from '../src/utils/storage';
 import { microtasks } from './helpers/async';
@@ -819,44 +818,153 @@ describe('mail changed in Gmail: feed counts are read again (1.12.2)', () => {
         document.body.innerHTML = '';
         createMockTabBar(tabs);
         count = 5;
-        fetchMock = jest.fn().mockImplementation(async () => ({
-            ok: true,
-            text: async () => `<feed><fullcount>${count}</fullcount></feed>`,
-        }));
+        fetchMock = jest.fn().mockImplementation(async () => {
+            const answer = count;
+            return { ok: true, text: async () => `<feed><fullcount>${answer}</fullcount></feed>` };
+        });
         (global as any).fetch = fetchMock;
     });
     afterEach(() => jest.useRealTimers());
 
     const badge = (): string => document.querySelector('.gmail-tab .unread-count')?.textContent ?? '';
     const settle = async (): Promise<void> => {
-        for (let i = 0; i < 10; i++) await Promise.resolve();
+        for (let i = 0; i < 20; i++) await Promise.resolve();
     };
 
-    test('a stale mark makes the next read fetch again, not serve the 30 s cache', async () => {
+    test('a change after the last read makes the next read fetch again, not serve the 30 s cache', async () => {
         jest.useFakeTimers({ now: 1_000_000 });
         refreshCountsFromSidebar();
         await settle();
         expect(badge()).toBe('5');
         count = 6;
-        jest.setSystemTime(1_000_000 + FEED_STALE_MIN_AGE_MS);
+        jest.setSystemTime(1_000_500);
         refreshCountsFromSidebar();
         await settle();
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        markFeedCountsStale();
+        // Gmail saved a change half a second after that read: read again, however recent it was.
+        markFeedCountsStale(1_000_400);
         refreshCountsFromSidebar();
         await settle();
         expect(fetchMock).toHaveBeenCalledTimes(2);
         expect(badge()).toBe('6');
     });
 
-    test('a count read moments ago is not read again on every signal', async () => {
+    test('a count read after the change is not read again', async () => {
         jest.useFakeTimers({ now: 2_000_000 });
         refreshCountsFromSidebar();
         await settle();
-        jest.setSystemTime(2_000_000 + FEED_STALE_MIN_AGE_MS - 1);
-        markFeedCountsStale();
+        markFeedCountsStale(1_999_000);
         refreshCountsFromSidebar();
         await settle();
         expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('a fetch on the wire from before the change is not reused, and its answer is not kept as fresh', async () => {
+        jest.useFakeTimers({ now: 3_000_000 });
+        let release!: () => void;
+        const gate = new Promise<void>((r) => (release = r));
+        fetchMock.mockImplementationOnce(async () => {
+            await gate;
+            return { ok: true, text: async () => '<feed><fullcount>5</fullcount></feed>' };
+        });
+        refreshCountsFromSidebar(); // starts the slow fetch, answer 5 from before the change
+        await settle();
+        count = 6;
+        jest.setSystemTime(3_000_200);
+        markFeedCountsStale(3_000_100); // Gmail saved a change while it was on the wire
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(badge()).toBe('6');
+        release();
+        await settle();
+        // The older answer arrives last and changes nothing.
+        refreshCountsFromSidebar();
+        await settle();
+        expect(badge()).toBe('6');
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test('however often Gmail changes mail, at most one fetch per label waits behind one on the wire', async () => {
+        jest.useFakeTimers({ now: 6_000_000 });
+        let release!: () => void;
+        const gate = new Promise<void>((r) => (release = r));
+        fetchMock.mockImplementation(async () => {
+            await gate;
+            return { ok: true, text: async () => '<feed><fullcount>7</fullcount></feed>' };
+        });
+        // Fill the four slots with other labels, so this label's fetches queue.
+        clearUnreadCountCache();
+        document.body.innerHTML = '';
+        createMockTabBar(['A', 'B', 'C', 'D', 'Hidden'].map((v) => ({ value: v, type: 'label' as const })));
+        refreshCountsFromSidebar();
+        await settle();
+        const first = fetchMock.mock.calls.length;
+        for (let i = 1; i <= 5; i++) {
+            jest.setSystemTime(6_000_000 + i * 2000);
+            markFeedCountsStale(6_000_000 + i * 2000 - 1);
+            refreshCountsFromSidebar();
+            await settle();
+        }
+        release();
+        await settle();
+        // Four on the wire were replaced once each at most, and the queued one was shared.
+        expect(fetchMock.mock.calls.length - first).toBeLessThanOrEqual(5);
+    });
+
+    test('a label backing off after failures keeps its backoff', async () => {
+        jest.useFakeTimers({ now: 4_000_000 });
+        fetchMock.mockResolvedValueOnce({ ok: false, text: async () => '' });
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        jest.setSystemTime(4_001_000);
+        markFeedCountsStale(4_000_500);
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test('a feed whose count is empty or not a number is not "0 unread" (1.12.2)', async () => {
+        jest.useFakeTimers({ now: 7_000_000 });
+        refreshCountsFromSidebar();
+        await settle();
+        expect(badge()).toBe('5');
+        fetchMock.mockResolvedValueOnce({ ok: true, text: async () => '<feed><fullcount>n/a</fullcount></feed>' });
+        markFeedCountsStale(7_000_000);
+        jest.setSystemTime(7_000_100);
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(badge()).toBe('5');
+    });
+
+    test('a change recorded in the same millisecond as a fetch began still reads it again', async () => {
+        jest.useFakeTimers({ now: 8_000_000 });
+        refreshCountsFromSidebar();
+        await settle();
+        count = 9;
+        markFeedCountsStale(8_000_000);
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(badge()).toBe('9');
+    });
+
+    test('a sign-in page instead of the feed is not "0 unread"', async () => {
+        jest.useFakeTimers({ now: 5_000_000 });
+        refreshCountsFromSidebar();
+        await settle();
+        expect(badge()).toBe('5');
+        fetchMock.mockResolvedValueOnce({
+            ok: true,
+            text: async () => '<!doctype html><html><body>Sign in</body></html>',
+        });
+        markFeedCountsStale(5_000_000 + 1);
+        jest.setSystemTime(5_000_100);
+        refreshCountsFromSidebar();
+        await settle();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(badge()).toBe('5');
     });
 });

@@ -91,12 +91,15 @@ let initPromise: Promise<void> | null = null;
 // class exists (1.10.0 audit).
 let settingsReady = false;
 
+/** After Gmail commits a change to mail, how long to wait before re-reading feed counts (1.12.2). */
+export const MAIL_ACTIVITY_SETTLE_MS = 1500;
+/** Under constant Gmail traffic the settle never ends; re-read at least this often. */
+export const MAIL_ACTIVITY_MAX_WAIT_MS = 10_000;
+/** Re-reads of feed counts are at least this far apart, whoever sends the signal. */
+export const MAIL_ACTIVITY_MIN_GAP_MS = 5_000;
+
 // finalizeInit retries after a transient storage failure; it used to log and
 // leave the bar empty for the life of the tab (1.10.0 audit).
-/** After Gmail commits a change to mail, how long to wait before re-reading feed counts (1.12.2). */
-const MAIL_ACTIVITY_SETTLE_MS = 1500;
-/** Under constant Gmail traffic the settle never ends; re-read at least this often. */
-const MAIL_ACTIVITY_MAX_WAIT_MS = 10_000;
 const INIT_RETRY_DELAYS_MS = [2000, 5000, 15000, 60000];
 let initAttempt = 0;
 let initRetryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -801,29 +804,46 @@ async function init(): Promise<void> {
     // Gmail committed a change to mail, or new mail arrived (xhrInterceptor.ts,
     // 1.12.2): re-read the counts that come from Gmail's feed, once Gmail has
     // settled, since a label without a sidebar row gives no other sign. Any
-    // script can dispatch this event; all it can cause is a re-read, at most
-    // one per label every few seconds (markFeedCountsStale).
+    // script can dispatch this event; all it can cause is a re-read of Gmail's
+    // own feeds, once per quiet spell or every MAIL_ACTIVITY_MAX_WAIT_MS.
     let activityTimer: ReturnType<typeof setTimeout> | null = null;
     let activitySince: number | null = null;
-    const rereadFeeds = (): void => {
+    /** Gmail's last saved change, as the time feed answers must postdate. */
+    let staleBefore = 0;
+    let lastRereadAt = -Infinity;
+    const schedule = (ms: number): void => {
         if (activityTimer) clearTimeout(activityTimer);
-        activityTimer = null;
-        activitySince = null;
-        if (standingDown) return;
-        markFeedCountsStale();
-        refreshCountsFromSidebar();
+        activityTimer = setTimeout(rereadFeeds, ms);
     };
+    function rereadFeeds(): void {
+        activityTimer = null;
+        if (standingDown) return;
+        // However the signal arrives, re-reads stay MAIL_ACTIVITY_MIN_GAP_MS apart.
+        const wait = lastRereadAt + MAIL_ACTIVITY_MIN_GAP_MS - Date.now();
+        if (wait > 0) {
+            schedule(wait);
+            return;
+        }
+        activitySince = null;
+        lastRereadAt = Date.now();
+        // Every feed answer older than Gmail's last saved change is read again.
+        markFeedCountsStale(staleBefore);
+        refreshCountsFromSidebar();
+    }
     listen(document, 'gmailTabs:mailActivity', () => {
         if (standingDown) return;
         const now = Date.now();
+        staleBefore = now;
         activitySince ??= now;
-        // Constant traffic must not put the re-read off for ever.
+        // Constant traffic must not put the re-read off for ever: read now, and
+        // once more when Gmail goes quiet, since this read may beat the save.
         if (now - activitySince >= MAIL_ACTIVITY_MAX_WAIT_MS) {
             rereadFeeds();
+            staleBefore = Date.now() + 1;
+            schedule(MAIL_ACTIVITY_SETTLE_MS);
             return;
         }
-        if (activityTimer) clearTimeout(activityTimer);
-        activityTimer = setTimeout(rereadFeeds, MAIL_ACTIVITY_SETTLE_MS);
+        schedule(MAIL_ACTIVITY_SETTLE_MS);
     });
     disposers.push(() => {
         if (activityTimer) clearTimeout(activityTimer);

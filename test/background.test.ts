@@ -180,6 +180,18 @@ afterEach(() => clearLoadTimers());
 // ---------------------------------------------------------------------------
 
 describe('DOWNLOAD_FILE handler', () => {
+    test.each([
+        ['a non-string body', { data: { tabs: [] }, filename: 'export.json' }],
+        ['a name with a path', { data: '{}', filename: '../../evil.json' }],
+        ['a name that is not .json', { data: '{}', filename: 'export.exe' }],
+    ])('refuses %s, and says so (1.12.2)', (_what, fields) => {
+        const sendResponse = jest.fn();
+        mockDownload.mockClear();
+        messageListeners[0]({ action: 'DOWNLOAD_FILE', ...fields }, {}, sendResponse);
+        expect(mockDownload).not.toHaveBeenCalled();
+        expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+    });
+
     test('triggers chrome.downloads.download with base64 data URL', () => {
         const sendResponse = jest.fn();
 

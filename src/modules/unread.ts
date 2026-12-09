@@ -221,7 +221,7 @@ function recordLiveCount(tabType: string | undefined, tabValue: string, count: n
     const feedLabel = resolveFeedLabel({ id: '', title: '', type: tabType, value: tabValue });
     if (feedLabel === null) return;
     const now = Date.now();
-    feedCache.set(feedLabel, { count, ts: now, failures: 0 });
+    feedCache.set(feedLabel, { count, ts: now, failures: 0, started: now });
     lastLiveUpdate.set(feedLabel, now);
 }
 
@@ -307,6 +307,8 @@ interface FeedCacheEntry {
     ts: number;
     /** Consecutive failures since the last success. 0 means the count is fresh. */
     failures: number;
+    /** When the fetch that wrote it started; a live count counts as starting when it arrived. */
+    started?: number;
 }
 
 const feedCache = new Map<string, FeedCacheEntry>();
@@ -318,26 +320,33 @@ const feedCache = new Map<string, FeedCacheEntry>();
  */
 const lastLiveUpdate = new Map<string, number>();
 const inFlightFeeds = new Map<string, Promise<number | null>>();
+/** When each in-flight feed fetch started, to tell one begun before Gmail's last change. */
+const inFlightStarted = new Map<string, number>();
+/**
+ * When Gmail last saved a change to mail, as far as feed counts are concerned
+ * (markFeedCountsStale). A feed answer from a fetch that started before this is
+ * older news than Gmail has: it is shown, but never kept as fresh.
+ */
+let feedsStaleSince = 0;
 
 let activeFeedFetches = 0;
 const feedFetchWaiters: Array<() => void> = [];
 
-/** A feed read this recently is not read again on Gmail's say-so (1.12.2). */
-export const FEED_STALE_MIN_AGE_MS = 3_000;
-
 /**
- * Gmail changed some mail: every count taken from the feed may be out of date,
- * so the next read fetches it again instead of serving the 30 s cache. Measured
- * 2026-12-08: marking mail in a label read or unread changes nothing in Gmail's
- * sidebar when that label has no row there, and a feed read as the sidebar
- * moved came back one change behind, as Gmail had not committed it yet. A label
- * read under FEED_STALE_MIN_AGE_MS ago, or backing off after failures, is left
- * alone, so a busy Gmail costs at most one request per label every few seconds.
+ * Gmail saved a change to mail at `since` (1.12.2, ADR-052): every count taken
+ * from the feed by a fetch that started before then may be out of date, so the
+ * next read fetches it again instead of serving the 30 s cache, and a fetch
+ * still on the wire from before then is not reused. Measured 2026-12-08: marking
+ * mail in a label read or unread changes nothing in Gmail's sidebar when that
+ * label has no row there, and a feed read as the sidebar moved came back one
+ * change behind, as Gmail had not saved it yet. How often this runs is the
+ * caller's to limit (content.ts waits for Gmail to go quiet); a label backing
+ * off after failures keeps its backoff.
  */
-export function markFeedCountsStale(): void {
-    const now = Date.now();
+export function markFeedCountsStale(since: number = Date.now()): void {
+    feedsStaleSince = Math.max(feedsStaleSince, since);
     for (const entry of feedCache.values()) {
-        if (entry.failures === 0 && now - entry.ts >= FEED_STALE_MIN_AGE_MS) entry.ts = 0;
+        if (entry.failures === 0 && (entry.started ?? entry.ts) <= since) entry.ts = 0;
     }
 }
 
@@ -350,6 +359,8 @@ export function clearUnreadCountCache(): void {
     feedCache.clear();
     lastLiveUpdate.clear();
     inFlightFeeds.clear();
+    inFlightStarted.clear();
+    feedsStaleSince = 0;
     activeFeedFetches = 0;
     // Resolve rather than drop: a waiter whose promise is thrown away never
     // resumes, so its fetch would hang for the life of the page.
@@ -393,10 +404,12 @@ function backoffFor(failures: number): number {
  * not zero: the caller falls back to scraping the DOM, and the cache keeps
  * whatever count it already had rather than blanking the badge.
  */
-async function fetchFeedCount(labelForFeed: string): Promise<number | null> {
+async function fetchFeedCount(labelForFeed: string, onWire: (at: number) => void = () => {}): Promise<number | null> {
     // Queue before starting the clock, so a request waiting its turn does not
     // spend its own timeout budget sitting in the queue.
     await acquireFeedSlot();
+    // What the answer can know dates from here, not from when it was queued.
+    onWire(Date.now());
 
     // The slot is released in this outer finally, not alongside the timer:
     // anything that throws between acquiring and entering the inner try would
@@ -414,10 +427,13 @@ async function fetchFeedCount(labelForFeed: string): Promise<number | null> {
 
             const text = await response.text();
             const xmlDoc = new DOMParser().parseFromString(text, 'text/xml');
+            // A sign-in or account page answers 200 with HTML: that is not "0 unread".
+            if (xmlDoc.querySelector('parsererror') || xmlDoc.documentElement?.nodeName !== 'feed') return null;
             const fullcount = xmlDoc.querySelector('fullcount');
-            if (fullcount && fullcount.textContent) {
-                const count = parseInt(fullcount.textContent, 10);
-                return Number.isFinite(count) && count > 0 ? count : 0;
+            if (fullcount) {
+                // A count that is not a number is not "0 unread": unknown, so the last count stays.
+                const text = (fullcount.textContent ?? '').trim();
+                return /^\d+$/.test(text) ? parseInt(text, 10) : null;
             }
             // A well-formed feed with no <fullcount> genuinely means zero unread.
             return 0;
@@ -449,13 +465,22 @@ async function getCachedFeedCount(labelForFeed: string): Promise<number | null> 
         if (cached.failures > 0 && age < backoffFor(cached.failures)) return cached.count;
     }
 
+    // A fetch is shared unless it went on the wire before Gmail's last change.
+    // One still queued has not, so it is shared: at most one fetch per label
+    // waits behind another, however often Gmail changes mail.
     const existing = inFlightFeeds.get(labelForFeed);
-    if (existing) return existing;
+    const existingStarted = inFlightStarted.get(labelForFeed);
+    if (existing && (existingStarted === undefined || existingStarted > feedsStaleSince)) return existing;
 
-    const fetchStarted = Date.now();
-    const promise = fetchFeedCount(labelForFeed)
+    let fetchStarted = Infinity;
+    const promise = fetchFeedCount(labelForFeed, (at) => {
+        fetchStarted = at;
+        if (inFlightFeeds.get(labelForFeed) === promise) inFlightStarted.set(labelForFeed, at);
+    })
         .then((count) => {
             const previous = feedCache.get(labelForFeed);
+            // A later fetch for this label has already answered: it is newer.
+            if (previous && (previous.started ?? 0) > fetchStarted) return previous.count;
             // A live count landed while this fetch was on the wire: it is
             // newer than whatever the feed says, so keep it.
             if ((lastLiveUpdate.get(labelForFeed) ?? -Infinity) >= fetchStarted) {
@@ -471,14 +496,20 @@ async function getCachedFeedCount(labelForFeed: string): Promise<number | null> 
                 });
                 return previous?.count ?? null;
             }
-            feedCache.set(labelForFeed, { count, ts: Date.now(), failures: 0 });
+            // Begun before Gmail's last change: shown, but read again next time.
+            const stale = fetchStarted <= feedsStaleSince;
+            feedCache.set(labelForFeed, { count, ts: stale ? 0 : Date.now(), failures: 0, started: fetchStarted });
             return count;
         })
         .finally(() => {
-            inFlightFeeds.delete(labelForFeed);
+            if (inFlightFeeds.get(labelForFeed) === promise) {
+                inFlightFeeds.delete(labelForFeed);
+                inFlightStarted.delete(labelForFeed);
+            }
         });
 
     inFlightFeeds.set(labelForFeed, promise);
+    inFlightStarted.delete(labelForFeed);
     return promise;
 }
 

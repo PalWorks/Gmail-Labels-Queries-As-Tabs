@@ -16,7 +16,13 @@ _Updated 2026-12-09T03:16:41+00:00._
   unread changes nothing there, so the count stayed as it was until Gmail was reloaded (reported
   by a user, 2026-12-08). Measured the same day: a feed read as the sidebar moved also came back
   one change behind. The count is now read again about 1.5 s after Gmail saves any change to
-  mail, at most once per label every 3 s, and not at all while Gmail is idle (ADR-052).
+  mail, re-reads at least 5 s apart, and not at all while Gmail is idle. A feed answer from
+  before Gmail's last change is never kept as fresh, and a fetch still on the wire from before
+  it is not reused (ADR-052).
+- **A sign-in page or a broken feed no longer shows as "0 unread".** A feed reply that is not
+  the feed, or whose count is not a number, now keeps the last known count and backs off.
+- **The export download takes only what Export sends**: a text body under a plain `.json`
+  name, anything else refused with a reason.
 
 ## [1.12.1] - 2026-12-08
 

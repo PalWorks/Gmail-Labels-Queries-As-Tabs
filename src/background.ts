@@ -233,6 +233,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             if (!chrome.downloads) {
                 throw new Error('chrome.downloads API is not available');
             }
+            // Only the export writes here: a JSON string under a plain .json name.
+            if (typeof message.data !== 'string' || typeof message.filename !== 'string') {
+                throw new Error('Nothing to download');
+            }
+            if (!/^[\w.-]{1,200}\.json$/.test(message.filename)) {
+                throw new Error('Unexpected file name');
+            }
 
             // Use TextEncoder for reliable UTF-8 → base64 encoding
             let base64Data;

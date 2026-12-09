@@ -811,6 +811,34 @@ describe('handover between two copies in one page', () => {
         expect(mockRefreshCounts).toHaveBeenCalledTimes(1);
     });
 
+    test('constant Gmail traffic still re-reads within the max wait, then once more when it goes quiet (1.12.2)', async () => {
+        await importContent();
+        await flush();
+        jest.useFakeTimers();
+        try {
+            mockMarkStale.mockClear();
+            for (let t = 0; t <= 11_000; t += 1000) {
+                document.dispatchEvent(new CustomEvent('gmailTabs:mailActivity'));
+                jest.advanceTimersByTime(1000);
+            }
+            expect(mockMarkStale).toHaveBeenCalledTimes(1);
+            // The quiet follow-up comes, but not sooner than the minimum gap
+            // after the forced re-read (at 10 s): at 15 s.
+            jest.advanceTimersByTime(2500);
+            expect(mockMarkStale).toHaveBeenCalledTimes(1);
+            jest.advanceTimersByTime(1000);
+            expect(mockMarkStale).toHaveBeenCalledTimes(2);
+            // A forged or busy signal right after still waits its turn.
+            document.dispatchEvent(new CustomEvent('gmailTabs:mailActivity'));
+            jest.advanceTimersByTime(2000);
+            expect(mockMarkStale).toHaveBeenCalledTimes(2);
+            jest.advanceTimersByTime(4000);
+            expect(mockMarkStale).toHaveBeenCalledTimes(3);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
     test("the ping names this Gmail's account, so the popup opens Settings on it", async () => {
         await importContent();
         await flush();
