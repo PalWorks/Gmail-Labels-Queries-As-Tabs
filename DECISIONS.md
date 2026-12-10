@@ -1842,3 +1842,47 @@ A reload of the same version, which Chrome reports the same way, clears nothing.
 
 **Consequences.** After an update Settings says "Not used yet" for a part until it runs; most
 run on the next Gmail page load. A break that survives the update is told in Gmail once more.
+
+## ADR-055: What the tab bar does when its tabs do not fit
+
+Decided 2026-12-10 by the owner, from a preview of both layouts with the owner's additions
+(Table V1, V3). Recorded 2026-12-10T18:47:21+00:00.
+
+**Context.** The bar wraps onto more rows when its tabs do not fit, and + and the gear follow
+the last tab, so they move with every tab added. A user with a second set of labels asked for
+the bar not to grow (2026-12-10); the owner had wanted the same.
+
+**Decision.** A per-account preference `tabBarLayout`: `wrap` (default, unchanged), `pinned`
+(tabs wrap in their own area, + and the gear fixed at the right of the first row) or `scroll`
+(one row that scrolls sideways, with arrows). Settings offers it beside Tab colors.
+
+- **One DOM shape for all three.** The tabs always sit in `.glt-tab-strip` and the sender icons
+  chip or rating ask in `.glt-bar-extras`. In `wrap` both are `display: contents`, so that bar
+  is the one it always was; the responsive audit's bar screenshots are byte-identical to
+  1.12.2's at all twelve widths. Everything that finds tabs already used descendant selectors.
+- **The one-line row is a grid track `minmax(0, max-content)`**, so + follows the last tab
+  while the tabs fit and the row shrinks once they do not. A flex row with wrapping could not
+  do both: a row as wide as its tabs breaks onto a line of its own.
+- **One controller per drawing** (`src/modules/tabStrip.ts`) owns overflow, arrows, fades,
+  unread dots, revealing the open tab, the mouse drag and the scroll while a Gmail drag rests on
+  an arrow. `renderTabs` disposes it before every redraw; every frame, timer, observer and
+  window listener goes with it, and a callback already queued finds it disposed. It never uses
+  `scrollIntoView`, which can scroll Gmail's own page.
+- **A drop counts only inside the row's visible part** (`pointInStripView` in `tabAt`): a tab
+  scrolled out of view keeps its box under the arrows, + and the gear.
+- **"Move tab" mode is always wrapped** (owner, Table V3 row 1, option A): reordering needs
+  every tab on screen, and a drag to scroll would fight the reorder drag.
+- **Only the mouse drags the row.** Touch and pen scroll it natively; a drag starts after 5 px,
+  and the click it ends in is swallowed once, never a later one.
+- **The row keeps its place.** The bar is redrawn on many storage changes (a tab click is one:
+  the rating ask counts clicks), and Gmail moves it to another view, which resets a scroll
+  position. The controller carries the position across redraws and puts it back after a move.
+  `updateActiveTab` runs on every Gmail redraw, up to ten a second, so with the same tab open
+  the reveal measures nothing.
+
+**Consequences.** The bar is unchanged unless a user picks another layout. In the one-line
+layout the sender icons chip and the rating ask take a second row while they show. The
+in-Gmail settings dialog does not offer the setting, as it does not offer Tab colors. Smooth
+scrolling follows the browser's frames, so in a hidden or throttled window an arrow press
+completes when the window next draws (seen in the live test, 2026-12-10).
+

@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T04:19:46+00:00 (1.12.2 live, 1.12.3 held for more features)
+**Last updated:** 2026-12-10T18:47:21+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts added)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -504,9 +504,11 @@ published item sends the listing back to review, so they waited for a version su
 
 ## 5. Release notes for 1.12.3
 
-Written 2026-12-10T04:07:50+00:00. 1.12.2 is live; its notes follow below.
+Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00. 1.12.2 is live; its notes follow below.
 
 ```
+New: choose what the tab bar does when your tabs don't fit (Settings, "When tabs don't fit"): wrap onto more rows as before, keep + and settings in place, or one line with arrows that never grows. On one line the open tab stays in view, a dot on an arrow flags unread mail out of view, and holding a dragged email over an arrow scrolls to any tab.
+
 Fixed: after an update, Settings no longer shows an old "Unavailable" message recorded by an earlier version. Each part shows "Not used yet" until it runs again.
 ```
 
@@ -969,6 +971,13 @@ something, a single reading is worth nothing.
 - [x] Live in the 9222 browser: an old "Unavailable" record cleared when the unpacked build went
       from 1.12.2 to 1.12.3, and the running parts recorded afresh (2026-12-10).
 - [x] No new permission or host.
+- [x] Tab bar layouts (ADR-055), 2026-12-10T18:47:21+00:00: tests, lint and build pass; the responsive audit passes
+      240 of 240 pairs and the wrap layout's screenshots match 1.12.2's; live in the 9222
+      browser on the owner's account with 15 tabs (settings backed up and restored): arrows,
+      the unread dot, the open tab revealed on navigation and after Gmail moved the bar, a
+      mouse drag that opened nothing, a plain click that did, a real Gmail drag held over ›
+      scrolling the row with no hidden tab lit, the arrows hiding on a wider window, and a
+      slow network (400 ms, 1.5 Mbps) settling correctly.
 - [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 

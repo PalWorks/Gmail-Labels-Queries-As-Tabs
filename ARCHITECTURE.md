@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
+Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
 
 ## 1. High-Level Overview
 
@@ -41,7 +41,8 @@ Gmail-Labels-As-Tabs/
 │   ├── popup.ts/.html/.css    # The toolbar icon's menu
 │   ├── themeBoot.ts           # ★ Stamps the theme before a page paints anything
 │   ├── modules/               # ★ Feature modules, one concern each
-│   │   ├── tabs.ts            # Tab bar rendering, dropdowns, keyboard and aria
+│   │   ├── tabs.ts            # Tab bar rendering, dropdowns, keyboard and aria; the three layouts (ADR-055)
+│   │   ├── tabStrip.ts        # The one-line layout's row: arrows, fades, dots, reveal, drags (ADR-055)
 │   │   ├── unread.ts          # Unread counts: Gmail's sidebar, then the Atom feed
 │   │   ├── ratingNudge.ts     # The rating ask at the end of the tab bar (ADR-032), and once at the third success (ADR-042)
 │   │   ├── senderIcons.ts     # ★ Sender chips in the inbox list: ARIA first, fallback behind every step
@@ -83,6 +84,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── importExport.ts    # Export / import serialization and validation
 │   │   ├── tabListRenderer.ts # Shared tab-row rendering for bar and options
 │   │   ├── colors.ts          # Tab color palette tokens and validation
+│   │   ├── tabBarLayout.ts    # The three bar layouts, read safely (ADR-055)
 │   │   ├── domain.ts          # Sender address to organisation domain
 │   │   ├── gmailHash.ts       # Decodes a Gmail address fragment; never throws
 │   │   ├── gmailMenus.ts      # Which [role="menu"] elements are Gmail's open menus
@@ -232,6 +234,22 @@ owned centrally:
 Everything else lives in `src/modules/`: rendering in `tabs.ts`, counts in `unread.ts`,
 reordering in `dragdrop.ts`, dialogs in `modals/`, theme resolution in `theme.ts`.
 
+The bar has one DOM shape in all three layouts (ADR-055): the tabs in `.glt-tab-strip`, then,
+in the one-line layout only, the arrows, then + and the gear, then `.glt-bar-extras` for the
+sender icons chip or the rating ask. `tabs.ts` draws it; in the one-line layout `tabStrip.ts`
+manages the row until the next redraw disposes it:
+
+```
+renderTabs ──► dispose old row ──► draw strip, arrows, + , gear, extras
+     │                                         │
+     └─► updateActiveTab (marks the open tab) ─┴─► mountTabStrip (one-line only)
+                                                     │  scroll / resize / count text
+                                                     ▼
+Gmail redraw ─► updateActiveTab ─► revealActiveTab   update(): arrows, fades, dots
+Gmail drag   ─► dropToTab.onMouseMove ─► scrollStripDuringDrag (rest on an arrow)
+               dropToTab.tabAt ─► pointInStripView (no drop on a hidden tab)
+```
+
 One lifecycle fact shapes every surface below it: Chrome does **not** reload a page when
 it updates the extension running in it. The content script keeps running, its DOM stays
 on screen and its buttons stay clickable, while every `chrome.*` call fails. Nothing can
@@ -369,7 +387,7 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 61 suites, 1645 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 62 suites, 1715 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |

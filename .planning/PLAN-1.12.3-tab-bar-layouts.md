@@ -141,6 +141,26 @@ surfaces), STORE_LISTING release notes, options guide if it lists preferences.
 | Smooth scrolling for people who asked for less motion | `prefers-reduced-motion` gives instant scrolls |
 | Wrap users see any change | wrap uses `display: contents`; the responsive audit's bar surface and the live test confirm |
 
+## Status (2026-12-10T18:47:21+00:00)
+
+Built on branch `feat/1.12.3-tab-bar-layouts`, as planned, with these changes from review and the
+live run:
+
+- `TAB_BAR_LAYOUTS` and `tabBarLayoutOf` live in `src/utils/tabBarLayout.ts`, beside
+  `dropAction.ts`, so the pages read a layout where tests stand in for storage.
+- The one-line bar is a grid (`minmax(0, max-content)` for the row), not a flex row: a row as
+  wide as its tabs broke onto a line of its own under `flex-wrap`.
+- The row keeps its place across redraws even when the open tab changes (a tab click redraws
+  the bar), and after Gmail moves or briefly removes the bar.
+- From the `/review` pass: the reveal measures nothing on a Gmail redraw with the same tab
+  open; a touch swipe or a keyboard step to a hidden tab is not pulled back; a mouse drag ends
+  on a move with the button up; an open tab menu follows its tab and stays on screen; the
+  arrows hide again once the window is wide enough without them; arrows get a 40px tap on
+  touch screens; the saved place survives "Move tab" mode.
+- Verified: 62 suites and 1715 tests, coverage, lint, build, worker; the responsive audit 240 of
+  240, with the wrap screenshots byte-identical to main's; live on the owner's Gmail (see
+  STORE_LISTING.md, "For 1.12.3").
+
 ## Engineering review (2026-12-10T17:55:00+00:00)
 
 Run by `/plan-eng-review` with an outside voice (Codex). The owner asked for no interruptions,

@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
+Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
 
 ## The problem it solves
 
@@ -38,6 +38,13 @@ away, and it can automate routine cleanup of those labels.
   extension computes: for the inbox with categories on, that is Primary only.
 - **Tab colour.** An optional palette token on a tab, one of twelve. Decorative only, never
   the sole way to tell tabs apart.
+- **Tab bar layout.** What the bar does when its tabs do not fit (1.12.3, ADR-055), per
+  account: **wrap** (the default; more rows, + and the gear after the last tab), **pinned**
+  (more rows, + and the gear fixed at the right of the first row) or **one line** (`scroll`:
+  one row that scrolls sideways behind arrows). "Move tab" mode always draws it wrapped.
+- **The row.** In the one-line layout, the strip that holds the tabs and scrolls. Its
+  **arrows** (‹ ›) show only while the tabs overflow; a dot on one means a tab out of view
+  that way has unread mail. A tab scrolled out of view cannot take a drop.
 - **Sender icons chip.** "Sender icons are on" with Got it, Turn off and a close cross at the
   end of the bar, on the first two Gmail visits after sender icons became on by default
   (ADR-045).
