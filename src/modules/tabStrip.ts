@@ -41,6 +41,8 @@ const GRABBING_CLASS = 'glt-grabbing';
 const PAGE_FRACTION = 0.85;
 /** Room kept beside a tab brought into view, clear of the 28px fade. */
 const REVEAL_MARGIN_PX = 32;
+/** How far in from a fading edge the fade runs (toolbar.css, 28px): a drop there would land on a tab that can barely be seen. */
+const FADE_PX = 28;
 /** How far the mouse moves with the button down before a press becomes a drag. */
 const DRAG_START_PX = 5;
 /** How long a Gmail drag rests on an arrow before the row moves, then how often it moves again. */
@@ -104,6 +106,8 @@ class StripController {
     private touching = false;
     /** Any pointer is pressed on the row: the focus that press gives a tab must not move the row under it. */
     private pressing = false;
+    /** Where the row was when the browser took a finger over: a scroll away from it is the user's own swipe. */
+    private panFrom: number | null = null;
     /** The open tab last brought into view. */
     private revealedId: string | null = null;
     /** True once the user has moved the row since the open tab was last brought into view. */
@@ -126,6 +130,10 @@ class StripController {
             'scroll',
             () => {
                 if (this.touching) this.userScrolled = true;
+                else if (this.panFrom !== null && Math.abs(this.strip.scrollLeft - this.panFrom) > 1) {
+                    this.userScrolled = true;
+                    this.panFrom = null;
+                }
                 this.schedule(false);
             },
             { passive: true }
@@ -166,7 +174,9 @@ class StripController {
             window,
             'pointercancel',
             () => {
-                if (this.touching) this.userScrolled = true;
+                // Only a scroll that follows makes it the user's: a page swipe
+                // or a pinch that starts on the row cancels too.
+                if (this.touching) this.panFrom = this.strip.scrollLeft;
                 this.touching = false;
                 this.pressing = false;
             },
@@ -187,8 +197,14 @@ class StripController {
         const stop = (): void => {
             this.stopHover();
             this.endMouseDrag?.();
+            this.pressing = false;
+            this.touching = false;
         };
         this.listen(window, 'blur', stop);
+        // A right-click's menu takes the release.
+        this.listen(this.strip, 'contextmenu', () => {
+            this.pressing = false;
+        });
         this.listen(document.documentElement, 'mouseleave', stop);
         this.listen(document, 'visibilitychange', () => {
             if (document.hidden) stop();
@@ -216,6 +232,12 @@ class StripController {
         const activeId = active?.dataset.tabId ?? null;
         if (memory) this.strip.scrollLeft = memory.left;
         this.lastLeft = this.strip.scrollLeft;
+        // Drawn while hidden, the row takes no scroll position: keep the one
+        // to come back to, and put it back when the row shows.
+        if (memory && this.strip.clientWidth === 0) {
+            this.lastLeft = memory.left;
+            this.detached = true;
+        }
         if (memory && memory.activeId === activeId) {
             this.revealedId = activeId;
             this.userScrolled = memory.userScrolled;
@@ -301,6 +323,8 @@ class StripController {
         // measure, and its 0 must not replace the place to come back to.
         if (s.clientWidth === 0) {
             this.detached = true;
+            // An open tab menu has nothing to stand under: let it close.
+            this.onUpdate?.();
             return;
         }
         // Every read first, then every write, so the frame lays out once.
@@ -308,10 +332,11 @@ class StripController {
         const left = s.scrollLeft;
         // The arrows take room from the row while they show. Hide them only
         // when the tabs would fit in that room too, or once shown they would
-        // never go again after the window widens.
+        // never go again after the window widens. Only their own width: their
+        // grid column and its gap stay while they are hidden, and counting the
+        // gap too would hide and show them every frame at a few pixels over.
         const nav = this.prev.parentElement;
-        const spare =
-            this.overflowing && nav ? nav.offsetWidth + (parseFloat(getComputedStyle(this.bar).columnGap) || 0) : 0;
+        const spare = this.overflowing && nav ? nav.offsetWidth : 0;
         const overflowing = max - spare > 1;
         const atStart = !overflowing || left <= 1;
         const atEnd = !overflowing || left >= max - 1;
@@ -334,11 +359,17 @@ class StripController {
         s.classList.toggle(FADE_END_CLASS, !atEnd);
         // A focused arrow that greys out would drop focus to the page: hand it
         // to the other arrow, which works at that end.
+        // When the tabs come to fit, both arrows go: hand it to the open tab.
         const focused = document.activeElement;
         if (this.prev.disabled !== atStart) this.prev.disabled = atStart;
         if (this.next.disabled !== atEnd) this.next.disabled = atEnd;
-        if (focused === this.next && atEnd && !atStart) this.prev.focus();
-        else if (focused === this.prev && atStart && !atEnd) this.next.focus();
+        if (focused === this.next || focused === this.prev) {
+            if (!overflowing) {
+                const target = (this.activeTab() ?? this.tabs()[0])?.querySelector<HTMLElement>('.tab-name');
+                target?.focus({ preventScroll: true });
+            } else if (focused === this.next && atEnd) this.prev.focus({ preventScroll: true });
+            else if (focused === this.prev && atStart) this.next.focus({ preventScroll: true });
+        }
         this.label(this.prev, LABELS.prev, unreadBefore && !atStart);
         this.label(this.next, LABELS.next, unreadAfter && !atEnd);
 
@@ -412,7 +443,9 @@ class StripController {
     }
 
     private onPointerDown(e: PointerEvent): void {
-        this.pressing = true;
+        this.panFrom = null;
+        // The focus a primary press gives must not move the row under it.
+        if (e.button === 0) this.pressing = true;
         // Touch and pen scroll the row natively; a scroll while one is down is the user's own.
         if (e.pointerType !== 'mouse') {
             this.touching = true;
@@ -570,6 +603,9 @@ export function stopStripDragScroll(): void {
  */
 export function pointInStripView(tab: Element, x: number): boolean {
     if (!current || !current.strip.contains(tab)) return true;
-    const r = current.strip.getBoundingClientRect();
-    return x >= r.left && x <= r.right;
+    const s = current.strip;
+    const r = s.getBoundingClientRect();
+    const left = r.left + (s.classList.contains(FADE_START_CLASS) ? FADE_PX : 0);
+    const right = r.right - (s.classList.contains(FADE_END_CLASS) ? FADE_PX : 0);
+    return x >= left && x <= right;
 }

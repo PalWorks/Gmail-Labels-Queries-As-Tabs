@@ -347,6 +347,30 @@ async function main() {
         },
         // The other layout (1.12.3): one line with arrows.
         {
+            // Gmail in Hebrew or Arabic (1.12.3): the arrows still page the row.
+            id: 'gmail-bar-scroll-rtl',
+            url: harness('bar-scroll'),
+            ready: 'html[data-ready="bar-scroll"]',
+            desktopOnly: true,
+            then: async (page) => {
+                const moved = await page.evaluate(async () => {
+                    document.documentElement.dir = 'rtl';
+                    const strip = document.querySelector('#gmail-labels-as-tabs-bar .glt-tab-strip');
+                    const [prev, next] = document.querySelectorAll('#gmail-labels-as-tabs-bar .glt-scroll-btn');
+                    if (strip.scrollWidth <= strip.clientWidth) return true; // the tabs fit: no arrows
+                    strip.scrollTo({ left: 0, behavior: 'auto' });
+                    await new Promise((r) => setTimeout(r, 100));
+                    next.click();
+                    await new Promise((r) => setTimeout(r, 900));
+                    const after = strip.scrollLeft;
+                    prev.click();
+                    await new Promise((r) => setTimeout(r, 900));
+                    return after > 0 && strip.scrollLeft < after;
+                });
+                if (!moved) throw new Error('right to left, the arrows do not page the row');
+            },
+        },
+        {
             id: 'gmail-bar-scroll',
             url: harness('bar-scroll'),
             ready: 'html[data-ready="bar-scroll"]',

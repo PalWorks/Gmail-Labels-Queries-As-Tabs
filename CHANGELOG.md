@@ -8,7 +8,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.12.3] - unreleased (held for more features)
 
-_Updated 2026-12-10T20:56:39+00:00._
+_Updated 2026-12-10T22:08:07+00:00._
 
 ### Added
 
@@ -28,7 +28,7 @@ _Updated 2026-12-10T20:56:39+00:00._
     tab scrolled out of view never takes a drop. "Move tab" mode is always the plain wrapped bar of 1.12.2.
   - The row keeps its place when the bar is redrawn or Gmail moves it to another view, an
     open tab menu follows its tab along the row, and a touch swipe or a tab reached with the
-    keyboard is not pulled back to the open tab.
+    keyboard is not pulled back to the open tab. The one-line row works in right-to-left Gmail.
 
 ### Fixed
 

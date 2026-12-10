@@ -198,6 +198,20 @@ pass and a Codex adversarial pass that completed this time (Codex was given 45 m
 Verified: 1725 tests serially with coverage, lint, build, the responsive audit 240 of 240, and live
 in the 9222 browser (one line across Gmail view changes, settings backed up and restored exactly).
 
+### Second full pass (2026-12-10T22:08:07+00:00)
+
+Same reviewers again, plus the Codex structured review (P1: arrow flicker). Fixed, each with a
+test or audit check that failed first: the arrows flickered when the tabs overflowed by 2 to 9px
+(the hidden arrows keep their grid gap, so only their own width counts); right-to-left Gmail
+(the row and arrows run left to right; new audit surface `gmail-bar-scroll-rtl`); a right-click
+or the window losing focus left a press behind that stopped keyboard reveal; a page swipe or
+pinch starting on the row counted as the user scrolling it; focus stayed on a hidden arrow when
+the tabs came to fit (now the open tab); a drop in a fading edge counted; an open tab menu stayed
+over a hidden row; a redraw while hidden lost the place; any redraw now closes the tab menu, whose
+button it replaces. Live: with reduced motion emulated, opening Sent moved the row to it at once;
+without it the hidden 9222 window drew no frames for the smooth scroll, as recorded before.
+Verified: 1735 tests serially with coverage, lint, build, the responsive audit 252 of 252.
+
 ## Engineering review (2026-12-10T17:55:00+00:00)
 
 Run by `/plan-eng-review` with an outside voice (Codex). The owner asked for no interruptions,

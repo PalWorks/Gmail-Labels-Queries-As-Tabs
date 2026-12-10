@@ -2365,6 +2365,18 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     align-items: center;
 }
 
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip,
+.gmail-tabs-bar.glt-layout-scroll .glt-scroll-nav {
+    /* Gmail in Hebrew or Arabic is right to left, where a row scrolls with
+       negative positions; tabStrip.ts counts from the left. Names keep
+       their own direction. */
+    direction: ltr;
+}
+
+.gmail-tabs-bar.glt-layout-scroll .tab-name {
+    unicode-bidi: plaintext;
+}
+
 .gmail-tabs-bar.glt-layout-scroll .glt-tab-strip {
     display: flex;
     flex-wrap: nowrap;

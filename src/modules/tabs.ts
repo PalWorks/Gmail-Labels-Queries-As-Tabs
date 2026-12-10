@@ -232,6 +232,9 @@ function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
 export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
+    // An open tab menu belongs to a button this redraw replaces: Escape would
+    // send focus to a button that is gone, and the tab may be gone too.
+    if (activeDropdown) closeDropdown();
     const chosen = tabBarLayoutOf(getAppSettings()!.tabBarLayout);
     const layout: TabBarLayout | null = isMoveMode ? null : chosen;
     // Where the one-line row was scrolled to is kept while one line is the
@@ -463,8 +466,6 @@ export function renderTabs(): void {
     if (arrows) {
         mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next, onUpdate: () => followDropdown(strip) });
     }
-    // A menu left open for a tab the redraw no longer has would act on a tab that is gone.
-    if (activeDropdownTabId && !getAppSettings()!.tabs.some((t) => t.id === activeDropdownTabId)) closeDropdown();
 }
 
 // ---------------------------------------------------------------------------

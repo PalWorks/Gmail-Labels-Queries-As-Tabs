@@ -72,6 +72,7 @@ function rig(count: number, viewWidth: number, opts: { active?: number; unread?:
     Object.defineProperty(strip, 'clientWidth', { get: () => view.width });
     Object.defineProperty(strip, 'scrollWidth', { get: () => Math.max(content, view.width) });
     Object.defineProperty(strip, 'scrollLeft', {
+        configurable: true,
         get: () => view.left,
         set: (v: number) => {
             view.left = Math.max(0, Math.min(v, Math.max(content, view.width) - view.width));
@@ -705,6 +706,25 @@ describe('where a drop can land', () => {
         expect(pointInStripView(r.tabs[4], 430)).toBe(false);
     });
 
+    test('a point in a fading edge does not count: the tab there can barely be seen', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.strip.scrollLeft = 300;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        // The row runs from x=10 to x=410 and fades 28px in from each edge.
+        expect(pointInStripView(r.tabs[3], 20)).toBe(false);
+        expect(pointInStripView(r.tabs[6], 400)).toBe(false);
+        expect(pointInStripView(r.tabs[4], 200)).toBe(true);
+    });
+
+    test('at the start, nothing fades on the left, so the left edge still counts', () => {
+        const r = rig(10, 400);
+        mount(r);
+        expect(pointInStripView(r.tabs[0], 15)).toBe(true);
+        expect(pointInStripView(r.tabs[3], 400)).toBe(false);
+    });
+
     test('with no one-line row (wrap, or move mode), every point counts', () => {
         const r = rig(10, 400);
         expect(pointInStripView(r.tabs[4], 5000)).toBe(true);
@@ -786,10 +806,11 @@ describe('re-review: the row and the pointer', () => {
             bubbles: true,
             cancelable: true,
             clientX: x,
-            button: 0,
+            button: typeof extra.button === 'number' ? extra.button : 0,
             buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
         });
-        Object.assign(e, { pointerType: 'mouse', ...extra });
+        const { button: _button, ...rest } = extra;
+        Object.assign(e, { pointerType: 'mouse', ...rest });
         target.dispatchEvent(e);
     }
 
@@ -917,5 +938,131 @@ describe('re-review: the row and the pointer', () => {
         r.view.width = 400;
         mount(r);
         expect(r.strip.scrollLeft).toBe(300);
+    });
+
+    test('a few pixels of overflow: the arrows stay, never flicker (the hidden arrows keep their gap)', () => {
+        const r = rig(4, 427); // content 432: overflows by 5 with the arrows hidden
+        r.bar.style.columnGap = '8px';
+        const nav = document.createElement('div');
+        r.bar.insertBefore(nav, r.prev);
+        nav.append(r.prev, r.next);
+        Object.defineProperty(nav, 'offsetWidth', { get: () => 68 });
+        mount(r);
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+        r.view.width = 427 - 68; // the arrows show and take exactly their own width
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+    });
+
+    test('a right-click leaves no press behind: a tab reached with the keyboard still comes into view', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        pointer('pointerdown', r.tabs[1], 150, { button: 2 });
+        r.scrollTo.mockClear();
+        r.tabs[6].querySelector<HTMLElement>('.tab-name')!.focus();
+        expect(r.scrollTo).toHaveBeenCalled();
+    });
+
+    test('the window losing focus forgets a press that never got its release', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        pointer('pointerdown', r.tabs[1], 150);
+        window.dispatchEvent(new Event('blur'));
+        r.scrollTo.mockClear();
+        r.tabs[6].querySelector<HTMLElement>('.tab-name')!.focus();
+        expect(r.scrollTo).toHaveBeenCalled();
+    });
+
+    test('a cancelled touch that moves nothing (a page swipe, a pinch) is not the user scrolling the row', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            pointer('pointerdown', r.tabs[1], 300, { pointerType: 'touch' });
+            pointer('pointercancel', window, 300, { pointerType: 'touch' });
+            r.view.left = 0; // a tab before it widened late; no scroll of the row's own
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
+        });
+    });
+
+    test('an arrow with focus when the tabs come to fit hands focus to the open tab', () => {
+        const r = rig(10, 400, { active: 2 });
+        mount(r);
+        r.next.focus();
+        r.view.width = 2000;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(document.activeElement).toBe(r.tabs[2].querySelector('.tab-name'));
+    });
+
+    test('a hidden row still lets an open tab menu follow (and close)', () => {
+        const r = rig(10, 400);
+        const onUpdate = jest.fn();
+        mountTabStrip({ bar: r.bar, strip: r.strip, prev: r.prev, next: r.next, onUpdate });
+        onUpdate.mockClear();
+        r.view.width = 0;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(onUpdate).toHaveBeenCalled();
+    });
+
+    test('a redraw that mounts while the bar is still hidden comes back to the place', () => {
+        withResize((fire) => {
+            const r = rig(10, 400);
+            mount(r);
+            r.strip.scrollLeft = 300;
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            r.view.width = 0;
+            r.view.left = 0;
+            disposeTabStrip();
+            // A hidden element ignores scroll writes.
+            Object.defineProperty(r.strip, 'scrollLeft', {
+                get: () => r.view.left,
+                set: (v: number) => {
+                    if (r.view.width > 0) r.view.left = Math.max(0, Math.min(v, 1080 - r.view.width));
+                },
+                configurable: true,
+            });
+            mount(r);
+            r.view.width = 400;
+            fire();
+            frame();
+            expect(r.strip.scrollLeft).toBe(300);
+        });
+    });
+
+    test('a tab opened while Gmail hides the view is brought in once the row shows, not the old place', () => {
+        const r = rig(10, 400, { active: 8 });
+        mount(r);
+        r.strip.scrollLeft = 600;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        // Gmail hides the view, the row reads 0, and another tab opens.
+        r.view.width = 0;
+        r.view.left = 0;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        r.tabs[8].classList.remove('active');
+        r.tabs[1].classList.add('active');
+        revealActiveTab();
+        // Shown again: the next Gmail redraw brings the new tab in, and the
+        // old place is not put back over it. A smooth scroll starts from 0
+        // and lands later; a direct write before then cancels it.
+        r.view.width = 400;
+        let landing: number | null = null;
+        r.scrollTo.mockImplementation((o: { left: number; behavior?: string }) => {
+            if (o.behavior === 'smooth') landing = o.left;
+            else r.strip.scrollLeft = o.left;
+        });
+        revealActiveTab();
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        if (landing !== null && r.strip.scrollLeft <= 1) r.strip.scrollLeft = landing;
+        const start = 4 + 1 * (TAB_W + GAP);
+        expect(r.strip.scrollLeft).toBeLessThanOrEqual(start);
     });
 });

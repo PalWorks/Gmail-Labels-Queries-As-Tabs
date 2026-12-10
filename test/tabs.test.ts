@@ -966,7 +966,7 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         }
     });
 
-    test('a redraw that keeps its tab keeps the menu open', () => {
+    test('any redraw closes the menu: its button is redrawn, so nothing would be left to return focus to', () => {
         document.body.innerHTML = '';
         const bar = createTabsBar();
         document.body.appendChild(bar);
@@ -981,7 +981,8 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         (
             bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn') as HTMLElement
         ).click();
-        renderTabs();
         expect(document.querySelector('.gmail-tab-dropdown')).not.toBeNull();
+        renderTabs();
+        expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
     });
 });
