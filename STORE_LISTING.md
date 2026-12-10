@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T04:07:50+00:00 (1.12.2 live, 1.12.3 prepared)
+**Last updated:** 2026-12-10T04:19:46+00:00 (1.12.2 live, 1.12.3 held for more features)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -969,7 +969,7 @@ something, a single reading is worth nothing.
 - [x] Live in the 9222 browser: an old "Unavailable" record cleared when the unpacked build went
       from 1.12.2 to 1.12.3, and the running parts recorded afresh (2026-12-10).
 - [x] No new permission or host.
-- [ ] Uploaded and submitted (awaiting the owner's go).
+- [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 
 ### For 1.12.2
@@ -984,7 +984,7 @@ something, a single reading is worth nothing.
       (`--confirm`, SUCCEEDED) and submitted (`--submit`): PENDING_REVIEW, read back at 2026-12-09T04:23:34+00:00.
 - [x] Approved and live (seen 2026-12-10): website `LIVE_VERSION` 1.12.2 deployed (82331380, run 48468372221,
       live changelog read back).
-- [ ] Tell David Shalev (reply drafted 2026-12-10, awaiting the owner's go).
+- [x] David Shalev told (2026-12-10): 1.12.2 live; asked what Gmail itself shows next to his TONIGHT label, and for Copy diagnostics if anything still looks wrong.
 
 ### For 1.12.1
 

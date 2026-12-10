@@ -6,7 +6,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-## [1.12.3] - 2026-12-10
+## [1.12.3] - unreleased (held for more features)
 
 _Updated 2026-12-10T04:07:50+00:00._
 

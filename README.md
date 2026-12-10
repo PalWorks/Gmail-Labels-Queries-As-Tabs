@@ -717,7 +717,7 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.3: Prepared 2026-12-10
+### v1.12.3: In progress (held until more features join it)
 
 - A new version clears the integration results an older one left in Settings (ADR-054, from a user's report)
 
