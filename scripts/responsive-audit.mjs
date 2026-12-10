@@ -325,6 +325,26 @@ async function main() {
             },
         },
         { id: 'gmail-bar-with-chip', url: harness('bar'), ready: 'html[data-ready="bar"]', desktopOnly: true },
+        {
+            // A first tab with the longest name the bar shows (1.12.3): wrapping,
+            // it shrinks with an ellipsis and never runs under + and the gear.
+            id: 'gmail-bar-long-tab',
+            url: harness('bar'),
+            ready: 'html[data-ready="bar"]',
+            desktopOnly: true,
+            then: async (page) => {
+                const overlap = await page.evaluate(() => {
+                    const name = document.querySelector('#gmail-labels-as-tabs-bar .gmail-tab .tab-name');
+                    name.textContent = 'Professional Newsletters and Industry Updates from Every Vendor';
+                    const tab = name.closest('.gmail-tab').getBoundingClientRect();
+                    const plus = document
+                        .querySelector('#gmail-labels-as-tabs-bar .save-view-btn')
+                        .getBoundingClientRect();
+                    return tab.top < plus.bottom && tab.bottom > plus.top && tab.right > plus.left;
+                });
+                if (overlap) throw new Error('the first tab runs under + and the gear');
+            },
+        },
         // The other layout (1.12.3): one line with arrows.
         {
             id: 'gmail-bar-scroll',

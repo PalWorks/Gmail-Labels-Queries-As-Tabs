@@ -12,6 +12,9 @@ colors), with three values:
 
 **Table P1: The three layouts**
 
+_Superseded 2026-12-10T20:56:39+00:00: the owner cut this to two, `wrap` (the pinned form) and
+`scroll`. See "Cut to two layouts" below; the rest of this section describes the first build._
+
 | Value | Name in Settings | What the bar does |
 |---|---|---|
 | `wrap` (default) | Wrap onto more rows | Today's bar, unchanged: tabs wrap, + and the gear follow the last tab |
@@ -171,6 +174,29 @@ row once they wrap; "Move tab" mode sets no layout class and draws the plain 1.1
 `gmail-bar-pinned` audit surface is gone, as the default bar now covers it. Verified: 1714 tests
 serially with coverage, lint, build, the responsive audit 228 of 228, and live in the 9222
 browser at 900, 1400, 1920 and 3200 px.
+
+### Full re-review of the final branch (2026-12-10T21:30:55+00:00)
+
+`/gstack-review` again over the whole branch: seven specialists, a red team, a Claude adversarial
+pass and a Codex adversarial pass that completed this time (Codex was given 45 minutes; the
+9-minute default had cut it off). Fixed, each with a test that failed first:
+
+- a native touch swipe now counts as the user's own scroll (the browser cancels the pointer before
+  the swipe's scroll events, so the open tab was pulled back on the next resize);
+- a mouse press on a tab half under the fade no longer moves the row before the release, which
+  could stop the click reaching the tab;
+- a plain vertical wheel over the row no longer stops the open tab being kept in view;
+- paging to an end with the keyboard hands focus to the other arrow instead of dropping it;
+- the window losing focus ends a drag of the row;
+- a bar Gmail hides for a moment keeps its place, and gets it back when shown, also across a redraw;
+- a tab menu left open for a tab a redraw removed closes, in both layouts;
+- the menu's position reads before it writes, one layout per scroll frame;
+- wrapping, a first tab wider than the room beside + and the gear shrinks with an ellipsis instead
+  of running under them (new audit surface `gmail-bar-long-tab`, which fails without the fix);
+- the layout select's save-failure path is tested.
+
+Verified: 1725 tests serially with coverage, lint, build, the responsive audit 240 of 240, and live
+in the 9222 browser (one line across Gmail view changes, settings backed up and restored exactly).
 
 ## Engineering review (2026-12-10T17:55:00+00:00)
 

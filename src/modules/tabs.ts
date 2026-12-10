@@ -463,6 +463,8 @@ export function renderTabs(): void {
     if (arrows) {
         mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next, onUpdate: () => followDropdown(strip) });
     }
+    // A menu left open for a tab the redraw no longer has would act on a tab that is gone.
+    if (activeDropdownTabId && !getAppSettings()!.tabs.some((t) => t.id === activeDropdownTabId)) closeDropdown();
 }
 
 // ---------------------------------------------------------------------------
@@ -597,15 +599,19 @@ function followDropdown(strip: HTMLElement): void {
     const tabEl = Array.from(strip.querySelectorAll<HTMLElement>('.gmail-tab')).find(
         (t) => t.dataset.tabId === activeDropdownTabId
     );
-    if (!tabEl) return;
+    if (!tabEl) {
+        closeDropdown();
+        return;
+    }
+    // Every read before the writes, so a scroll frame lays out once.
     const r = tabEl.getBoundingClientRect();
     const view = strip.getBoundingClientRect();
+    const room = window.innerWidth - activeDropdown.offsetWidth - 8;
     if (r.right <= view.left || r.left >= view.right) {
         closeDropdown();
         return;
     }
     activeDropdown.style.top = `${r.bottom + 4}px`;
-    const room = window.innerWidth - activeDropdown.offsetWidth - 8;
     activeDropdown.style.left = `${Math.max(8, Math.min(r.left, room))}px`;
 }
 

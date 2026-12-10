@@ -98,10 +98,12 @@ class StripController {
     private lastLeft = 0;
     /** Where the bar sat in Gmail's page at the last look: Gmail moving it resets the row. */
     private place: [Element | null, Element | null];
-    /** Seen out of the page since the last look: put back even in the same place. */
+    /** Seen out of the page, or hidden, since the last look: put back even in the same place. */
     private detached = false;
     /** A finger or pen is on the row: a scroll now is the user's own. */
     private touching = false;
+    /** Any pointer is pressed on the row: the focus that press gives a tab must not move the row under it. */
+    private pressing = false;
     /** The open tab last brought into view. */
     private revealedId: string | null = null;
     /** True once the user has moved the row since the open tab was last brought into view. */
@@ -128,36 +130,64 @@ class StripController {
             },
             { passive: true }
         );
+        // Named from the start, before the first measure: a hidden bar has none.
+        this.label(this.prev, LABELS.prev, false);
+        this.label(this.next, LABELS.next, false);
         this.listen(this.prev, 'click', () => this.page(-1));
         this.listen(this.next, 'click', () => this.page(1));
         this.listen(this.strip, 'pointerdown', (e) => this.onPointerDown(e as PointerEvent));
         // Capture phase, so the click a drag ends in never reaches the tab.
         this.listen(this.strip, 'click', (e) => this.onClickCapture(e), { capture: true });
-        // A wheel or a trackpad moving the row is the user's own scroll.
+        // A trackpad swipe or Shift + wheel moving the row is the user's own
+        // scroll; a plain wheel scrolls Gmail's page, not the row.
         this.listen(
             this.strip,
             'wheel',
-            () => {
-                this.userScrolled = true;
+            (e) => {
+                const w = e as WheelEvent;
+                if (w.deltaX !== 0 || w.shiftKey) this.userScrolled = true;
             },
             { passive: true }
         );
         // A tab reached with the keyboard is brought out from under the fade.
         // Reaching another tab counts as the user's own scroll, or the next
         // Gmail redraw would pull the row back to the open tab and hide it.
+        // Not the focus a press gives: moving the row under the pointer would
+        // land the release elsewhere, and the tab would not open.
         this.listen(this.strip, 'focusin', (e) => {
+            if (this.pressing) return;
             const tab = e.target instanceof Element ? e.target.closest<HTMLElement>('.gmail-tab') : null;
             if (!tab) return;
             if (this.reveal(tab, false) && tab !== this.activeTab()) this.userScrolled = true;
         });
+        // The browser cancels a finger's pointer as it takes over to pan the
+        // row: that is the user's own scroll, and its scroll events come after.
+        this.listen(
+            window,
+            'pointercancel',
+            () => {
+                if (this.touching) this.userScrolled = true;
+                this.touching = false;
+                this.pressing = false;
+            },
+            { capture: true }
+        );
+        this.listen(
+            window,
+            'pointerup',
+            () => {
+                this.touching = false;
+                this.pressing = false;
+            },
+            { capture: true }
+        );
         // A Gmail drag that leaves the window or the page never sends its
-        // mouseup here, so these end the scrolling it started.
-        const lift = (): void => {
-            this.touching = false;
+        // mouseup here, so these end the scrolling it started, and a drag of
+        // the row's own.
+        const stop = (): void => {
+            this.stopHover();
+            this.endMouseDrag?.();
         };
-        this.listen(window, 'pointerup', lift, { capture: true });
-        this.listen(window, 'pointercancel', lift, { capture: true });
-        const stop = (): void => this.stopHover();
         this.listen(window, 'blur', stop);
         this.listen(document.documentElement, 'mouseleave', stop);
         this.listen(document, 'visibilitychange', () => {
@@ -266,8 +296,14 @@ class StripController {
         if (this.disposed) return;
         this.followMove();
         if (!this.bar.isConnected) return;
-        // Every read first, then every write, so the frame lays out once.
         const s = this.strip;
+        // Hidden (Gmail hides a view before it moves the bar): nothing to
+        // measure, and its 0 must not replace the place to come back to.
+        if (s.clientWidth === 0) {
+            this.detached = true;
+            return;
+        }
+        // Every read first, then every write, so the frame lays out once.
         const max = s.scrollWidth - s.clientWidth;
         const left = s.scrollLeft;
         // The arrows take room from the row while they show. Hide them only
@@ -296,8 +332,13 @@ class StripController {
         this.bar.classList.toggle(OVERFLOW_CLASS, overflowing);
         s.classList.toggle(FADE_START_CLASS, !atStart);
         s.classList.toggle(FADE_END_CLASS, !atEnd);
+        // A focused arrow that greys out would drop focus to the page: hand it
+        // to the other arrow, which works at that end.
+        const focused = document.activeElement;
         if (this.prev.disabled !== atStart) this.prev.disabled = atStart;
         if (this.next.disabled !== atEnd) this.next.disabled = atEnd;
+        if (focused === this.next && atEnd && !atStart) this.prev.focus();
+        else if (focused === this.prev && atStart && !atEnd) this.next.focus();
         this.label(this.prev, LABELS.prev, unreadBefore && !atStart);
         this.label(this.next, LABELS.next, unreadAfter && !atEnd);
 
@@ -371,6 +412,7 @@ class StripController {
     }
 
     private onPointerDown(e: PointerEvent): void {
+        this.pressing = true;
         // Touch and pen scroll the row natively; a scroll while one is down is the user's own.
         if (e.pointerType !== 'mouse') {
             this.touching = true;
@@ -460,10 +502,11 @@ class StripController {
     }
 
     dispose(): Memory {
-        // A bar Gmail has just moved reads 0 until the next update puts it back.
-        const placeChanged = this.where().some((el, i) => el !== this.place[i]);
+        // A bar Gmail has just moved, or has hidden, reads 0 until the next
+        // update puts it back.
+        const unsettled = this.where().some((el, i) => el !== this.place[i]) || this.strip.clientWidth === 0;
         const memory: Memory = {
-            left: placeChanged && this.strip.scrollLeft <= 1 ? this.lastLeft : this.strip.scrollLeft,
+            left: unsettled && this.strip.scrollLeft <= 1 ? this.lastLeft : this.strip.scrollLeft,
             activeId: this.revealedId,
             userScrolled: this.userScrolled,
         };

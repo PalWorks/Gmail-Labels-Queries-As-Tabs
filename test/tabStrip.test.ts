@@ -775,3 +775,147 @@ describe('disposal', () => {
         }
     });
 });
+
+// ---------------------------------------------------------------------------
+// Re-review findings (2026-12-10)
+// ---------------------------------------------------------------------------
+
+describe('re-review: the row and the pointer', () => {
+    function pointer(type: string, target: EventTarget, x: number, extra: Record<string, unknown> = {}): void {
+        const e = new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            button: 0,
+            buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+        });
+        Object.assign(e, { pointerType: 'mouse', ...extra });
+        target.dispatchEvent(e);
+    }
+
+    function withResize(run: (fire: () => void) => void): void {
+        let fire: () => void = () => {};
+        const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = jest.fn((cb: () => void) => {
+            fire = cb;
+            return { observe: jest.fn(), disconnect: jest.fn() };
+        });
+        try {
+            run(() => fire());
+        } finally {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        }
+    }
+
+    test('a native swipe (the browser cancels the pointer, then scrolls) is the user scrolling', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 0 });
+            mount(r);
+            pointer('pointerdown', r.tabs[1], 300, { pointerType: 'touch' });
+            pointer('pointercancel', window, 300, { pointerType: 'touch' });
+            r.strip.scrollLeft = 500;
+            r.strip.dispatchEvent(new Event('scroll'));
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).not.toHaveBeenCalled();
+            expect(r.strip.scrollLeft).toBe(500);
+        });
+    });
+
+    test('a mouse press on a tab under the fade does not move the row before the click lands', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.scrollTo.mockClear();
+        pointer('pointerdown', r.tabs[3], 350);
+        r.tabs[3].querySelector<HTMLElement>('.tab-name')!.focus();
+        pointer('pointerup', window, 350);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('a vertical wheel over the row does not stop the open tab being kept in view', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            r.strip.dispatchEvent(new WheelEvent('wheel', { deltaY: 120 }));
+            r.view.left = 0;
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
+        });
+    });
+
+    test('a sideways wheel still counts as the user scrolling', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            r.strip.dispatchEvent(new WheelEvent('wheel', { deltaX: 80 }));
+            r.view.left = 0;
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).not.toHaveBeenCalled();
+        });
+    });
+
+    test('paging to the end with the keyboard keeps focus on the arrows', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.next.focus();
+        for (let i = 0; i < 5; i++) {
+            r.next.click();
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+        }
+        expect(r.next.disabled).toBe(true);
+        expect(document.activeElement).toBe(r.prev);
+    });
+
+    test('the window losing focus mid-drag ends the drag', () => {
+        const r = rig(10, 400);
+        mount(r);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 200);
+        expect(r.strip.classList.contains('glt-grabbing')).toBe(true);
+        window.dispatchEvent(new Event('blur'));
+        expect(r.strip.classList.contains('glt-grabbing')).toBe(false);
+        pointer('pointermove', window, 100);
+        expect(r.strip.scrollLeft).toBe(100);
+    });
+
+    test('a bar Gmail hides for a moment keeps its place and comes back to it', () => {
+        withResize((fire) => {
+            const r = rig(10, 400);
+            mount(r);
+            r.strip.scrollLeft = 300;
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            // Hidden: no box, and a hidden element reads scroll position 0.
+            r.view.width = 0;
+            r.view.left = 0;
+            fire();
+            frame();
+            expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+            // Shown again in the same place.
+            r.view.width = 400;
+            fire();
+            frame();
+            expect(r.strip.scrollLeft).toBe(300);
+        });
+    });
+
+    test('a redraw while the bar is hidden keeps the place it had', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.strip.scrollLeft = 300;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        r.view.width = 0;
+        r.view.left = 0;
+        disposeTabStrip();
+        r.view.width = 400;
+        mount(r);
+        expect(r.strip.scrollLeft).toBe(300);
+    });
+});

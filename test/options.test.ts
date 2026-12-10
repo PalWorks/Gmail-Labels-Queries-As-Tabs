@@ -1319,6 +1319,22 @@ describe('preference write failures', () => {
         expect(checkbox.checked).toBe(false);
         error.mockRestore();
     });
+
+    test('a failed tab bar layout save is reported and the select shows what storage holds', async () => {
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        buildOptionsDOM();
+        await loadOptionsPage();
+        mockSavePreferences.mockRejectedValueOnce(new Error('boom'));
+
+        const select = document.getElementById('pref-tab-layout') as HTMLSelectElement;
+        select.value = 'scroll';
+        select.dispatchEvent(new Event('change'));
+        await flush(30);
+
+        expect(noticeNow()?.kind).toBe('error');
+        expect(select.value).toBe('wrap');
+        error.mockRestore();
+    });
 });
 
 describe('following storage changes', () => {

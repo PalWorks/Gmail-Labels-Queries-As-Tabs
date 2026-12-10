@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
+Last updated: 2026-12-10T21:30:55+00:00 (v1.12.3)
 
 ## 1. High-Level Overview
 
@@ -84,7 +84,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── importExport.ts    # Export / import serialization and validation
 │   │   ├── tabListRenderer.ts # Shared tab-row rendering for bar and options
 │   │   ├── colors.ts          # Tab color palette tokens and validation
-│   │   ├── tabBarLayout.ts    # The three bar layouts, read safely (ADR-055)
+│   │   ├── tabBarLayout.ts    # The two bar layouts, read safely (ADR-055)
 │   │   ├── domain.ts          # Sender address to organisation domain
 │   │   ├── gmailHash.ts       # Decodes a Gmail address fragment; never throws
 │   │   ├── gmailMenus.ts      # Which [role="menu"] elements are Gmail's open menus
@@ -387,7 +387,7 @@ welcome.ts ──(standalone, uses chrome.* APIs)──
 
 | Layer | Where | What it covers |
 |---|---|---|
-| Unit suites | `test/*.test.ts`, one per module | 62 suites, 1714 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
+| Unit suites | `test/*.test.ts`, one per module | 62 suites, 1725 tests: storage and migrations, the settings reducer and write path, tab rendering with keyboard and aria, unread counts copied from Gmail's sidebar with the feed fallback, Gmail hash decoding, the rating ask, XHR parsing, rules and Apps Script generation and escaping, options page, onboarding, modals, drag-and-drop, state accessors, import/export, tab manager, colors, rule templates, feedback, sender icons and their domain rules, and the drift canary's alerting, escalation and selector refresh |
 | Concurrency | [test/settingsOps.test.ts](test/settingsOps.test.ts) | The reducer's purity and idempotency, serialization under ten interleaved writers, every service-worker fallback path, and the stale-reorder reproduction |
 | Escaping | [test/rulesProperty.test.ts](test/rulesProperty.test.ts) | 1,000 generated hostile inputs through the Apps Script generator, each evaluated and checked for parse failure, lossy round trip, unquoted labels and canary globals |
 | Markup sinks | [test/htmlSinks.test.ts](test/htmlSinks.test.ts) | Walks the AST and fails on any unescaped interpolation into `innerHTML` |

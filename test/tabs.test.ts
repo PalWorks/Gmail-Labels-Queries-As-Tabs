@@ -922,6 +922,7 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         };
         renderTabs();
         const strip = bar.querySelector<HTMLElement>('.glt-tab-strip')!;
+        Object.defineProperty(strip, 'clientWidth', { get: () => 300 });
         const tab = bar.querySelectorAll<HTMLElement>('.gmail-tab')[1];
         let left = 100;
         tab.getBoundingClientRect = () => ({ left, right: left + 80, top: 10, bottom: 42 }) as DOMRect;
@@ -941,5 +942,46 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         strip.dispatchEvent(new Event('scroll'));
         await settle();
         expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
+    });
+    test('a redraw without its tab closes the menu, in any layout', () => {
+        for (const layout of ['wrap', 'scroll']) {
+            document.body.innerHTML = '';
+            const bar = createTabsBar();
+            document.body.appendChild(bar);
+            mockState.currentSettings = {
+                tabs: mockTabs,
+                showUnreadCount: false,
+                theme: 'system',
+                rules: [],
+                tabBarLayout: layout,
+            };
+            renderTabs();
+            (
+                bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn') as HTMLElement
+            ).click();
+            expect(document.querySelector('.gmail-tab-dropdown')).not.toBeNull();
+            mockState.currentSettings = { ...mockState.currentSettings, tabs: mockTabs.filter((_, i) => i !== 1) };
+            renderTabs();
+            expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
+        }
+    });
+
+    test('a redraw that keeps its tab keeps the menu open', () => {
+        document.body.innerHTML = '';
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: mockTabs,
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+            tabBarLayout: 'wrap',
+        };
+        renderTabs();
+        (
+            bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn') as HTMLElement
+        ).click();
+        renderTabs();
+        expect(document.querySelector('.gmail-tab-dropdown')).not.toBeNull();
     });
 });

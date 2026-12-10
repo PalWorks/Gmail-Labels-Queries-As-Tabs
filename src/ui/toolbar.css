@@ -2342,6 +2342,13 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     min-width: 0;
 }
 
+/* A tab wider than the room beside + and the gear shrinks, its name cut
+   short with an ellipsis, rather than running under them. */
+#gmail-labels-as-tabs-bar.glt-layout-wrap .gmail-tab {
+    max-width: 100%;
+    min-width: 0;
+}
+
 /* Top aligned, so + and the gear stay on the first row: a tab is 34px with
    its border and they are 32px, so 1px down centres them on it, where the
    plain bar's centring put them. */
