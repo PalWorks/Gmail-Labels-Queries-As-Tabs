@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-09T04:57:28+00:00 (1.12.1 live, 1.12.2 in review)
+**Last updated:** 2026-12-10T04:00:17+00:00 (1.12.2 live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -962,7 +962,9 @@ something, a single reading is worth nothing.
 - [x] No new permission or host: privacy tab, data usage and the website privacy policy unchanged.
 - [x] Description 1.4 pasted in the dashboard draft and read back after a reload (7,832 characters); uploaded
       (`--confirm`, SUCCEEDED) and submitted (`--submit`): PENDING_REVIEW, read back at 2026-12-09T04:23:34+00:00.
-- [ ] On approval: website `LIVE_VERSION` 1.12.2 with its release entry; tell David Shalev.
+- [x] Approved and live (seen 2026-12-10): website `LIVE_VERSION` 1.12.2 deployed (82331380, run 48468372221,
+      live changelog read back).
+- [ ] Tell David Shalev (reply drafted 2026-12-10, awaiting the owner's go).
 
 ### For 1.12.1
 

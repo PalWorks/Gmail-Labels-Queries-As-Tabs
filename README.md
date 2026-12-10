@@ -717,12 +717,12 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.2: Submitted to the Chrome Web Store on 2026-12-09
+### v1.12.2: Live on the Chrome Web Store (seen 2026-12-10)
 
 - Unread counts for labels Gmail's sidebar does not show keep up after any change to mail (ADR-052, from a user's report)
 - From the pre-release review of the whole codebase: no guessed counts between look-alike label names, feed counts only for the account the address names, and Gmail windows saving at the same moment take turns (ADR-053)
 
-### v1.12.1: Live on the Chrome Web Store since 2026-12-09
+### v1.12.1: Live on the Chrome Web Store from 2026-12-09
 
 - Clicking the tab already showing reloads Gmail's list instead of doing nothing (from a store review); the canary watches Gmail's Refresh button (R1)
 - Paste a tab set: an AI assistant writes it, Settings or Configure tabs shows it and adds it, instead of a CLI (ADR-050, [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md))
