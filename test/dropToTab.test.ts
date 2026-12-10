@@ -26,6 +26,7 @@ jest.mock('../src/modules/health', () => ({
     recordIntegrationHealth: (...args: unknown[]) => mockRecord(...args),
 }));
 import { isLabelMissing, resetMissingLabelsForTests } from '../src/modules/missingLabels';
+import { mountTabStrip, resetTabStrip } from '../src/modules/tabStrip';
 
 import * as fs from 'fs';
 import * as path from 'path';
@@ -1184,6 +1185,80 @@ describe('the drag itself', () => {
         mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
         mouse('mousemove', 50, 60);
         expect(tab.classList.contains(DROP_TARGET_CLASS)).toBe(false);
+    });
+
+    describe('in the one-line layout (1.12.3)', () => {
+        /** A row 300px wide from x=0, holding a visible tab and one scrolled out of view at x=500. */
+        function oneLine(): { visible: HTMLElement; hidden: HTMLElement; next: HTMLButtonElement } {
+            const bar = document.createElement('div');
+            bar.className = 'gmail-tabs-bar glt-layout-scroll';
+            const strip = document.createElement('div');
+            strip.className = 'glt-tab-strip';
+            const make = (value: string, left: number): HTMLElement => {
+                const tab = document.createElement('div');
+                tab.className = 'gmail-tab';
+                tab.dataset.type = 'label';
+                tab.dataset.value = value;
+                tab.getBoundingClientRect = () => visibleRect(50, left, 100, 30);
+                strip.appendChild(tab);
+                return tab;
+            };
+            const visible = make('Work', 20);
+            const hidden = make('Hidden', 500);
+            const prev = document.createElement('button');
+            const next = document.createElement('button');
+            next.getBoundingClientRect = () => visibleRect(50, 520, 32, 32);
+            prev.getBoundingClientRect = () => visibleRect(50, 480, 32, 32);
+            bar.append(strip, prev, next);
+            document.body.appendChild(bar);
+            Object.defineProperty(strip, 'clientWidth', { get: () => 300 });
+            Object.defineProperty(strip, 'scrollWidth', { get: () => 900 });
+            strip.getBoundingClientRect = () => visibleRect(45, 0, 300, 40);
+            (strip as unknown as { scrollTo: unknown }).scrollTo = jest.fn();
+            mountTabStrip({ bar, strip, prev, next });
+            return { visible, hidden, next };
+        }
+
+        afterEach(() => resetTabStrip());
+
+        test('a tab scrolled out of view under the arrows neither lights nor takes the drop', async () => {
+            const fx = buildGmail(['Work', 'Hidden']);
+            const { hidden } = oneLine();
+            stop = installDropToTab();
+            setGmailCursor(true);
+            mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+            mouse('mousemove', 530, 60);
+            expect(hidden.classList.contains(DROP_TARGET_CLASS)).toBe(false);
+            mouse('mouseup', 530, 60, window, 0);
+            await new Promise((r) => setTimeout(r, 800));
+            expect(fx.labelsOnRow.get(fx.rows[0]) ?? []).toEqual([]);
+        });
+
+        test('a tab in view still takes the drop', async () => {
+            const fx = buildGmail(['Work', 'Hidden']);
+            const { visible } = oneLine();
+            stop = installDropToTab();
+            setGmailCursor(true);
+            mouse('mousedown', 300, 210, fx.rows[0].querySelector('span')!);
+            mouse('mousemove', 60, 60);
+            expect(visible.classList.contains(DROP_TARGET_CLASS)).toBe(true);
+            mouse('mouseup', 60, 60, window, 0);
+            await new Promise((r) => setTimeout(r, 800));
+            expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        });
+
+        test('held over ›, the row scrolls; the drop ends it', () => {
+            jest.useFakeTimers();
+            buildGmail(['Work']);
+            const { next } = oneLine();
+            stop = installDropToTab();
+            setGmailCursor(true);
+            mouse('mousedown', 300, 210, document.querySelector('[role="main"] tr[role="row"] span')!);
+            mouse('mousemove', 530, 60);
+            expect(next.classList.contains('glt-drag-hot')).toBe(true);
+            mouse('mouseup', 530, 60, window, 0);
+            expect(next.classList.contains('glt-drag-hot')).toBe(false);
+        });
     });
 });
 

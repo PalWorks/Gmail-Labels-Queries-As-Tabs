@@ -1,0 +1,466 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+/**
+ * tabStrip.ts
+ *
+ * The tab bar's one-line layout (1.12.3, ADR-055): the tabs sit in one row that
+ * never grows, and scroll sideways inside it. This module owns that row once
+ * tabs.ts has drawn it: whether it overflows, the arrows (‹ ›) that page through
+ * it and grey out at either end, the fade on an edge with more tabs beyond it,
+ * the dot on an arrow when a tab out of view that way has unread mail, keeping
+ * the open tab in view, dragging the row sideways with the mouse, and scrolling
+ * it while a Gmail conversation is held over an arrow, so a drop can reach any
+ * tab.
+ *
+ * One controller per render. `renderTabs` rebuilds the bar on every settings
+ * change, so the controller it mounted is disposed first: every frame, timer,
+ * observer and window listener it holds goes with it, and a callback that was
+ * already queued finds it disposed and does nothing. Where the row had been
+ * scrolled to is kept across renders while the open tab stays the same.
+ *
+ * Only the row itself is ever scrolled, never with `scrollIntoView`, which can
+ * also scroll Gmail's own page.
+ *
+ * Imports nothing from tabs.ts or dropToTab.ts, which both call into it.
+ */
+
+/** The element that holds the tabs, in every layout. */
+export const STRIP_CLASS = 'glt-tab-strip';
+/** On the bar while its tabs do not fit in the row, which shows the arrows. */
+export const OVERFLOW_CLASS = 'glt-overflowing';
+/** On the row while there are tabs beyond its start or its end: the fades. */
+const FADE_START_CLASS = 'glt-fade-start';
+const FADE_END_CLASS = 'glt-fade-end';
+/** On an arrow while a tab out of view that way has an unread count. */
+const UNREAD_CLASS = 'has-unread';
+/** On an arrow while a Gmail drag is held over it. */
+const DRAG_HOT_CLASS = 'glt-drag-hot';
+/** On the row while the mouse is dragging it. */
+const GRABBING_CLASS = 'glt-grabbing';
+
+/** How much of the visible row one arrow press moves: a screenful, less a little context. */
+const PAGE_FRACTION = 0.85;
+/** Room kept beside a tab brought into view, clear of the 28px fade. */
+const REVEAL_MARGIN_PX = 32;
+/** How far the mouse moves with the button down before a press becomes a drag. */
+const DRAG_START_PX = 5;
+/** How long a Gmail drag rests on an arrow before the row moves, then how often it moves again. */
+const DRAG_HOVER_DELAY_MS = 300;
+const DRAG_HOVER_REPEAT_MS = 600;
+
+export interface StripParts {
+    bar: HTMLElement;
+    strip: HTMLElement;
+    prev: HTMLButtonElement;
+    next: HTMLButtonElement;
+}
+
+/** Where the row was, kept from one render to the next. */
+interface Memory {
+    left: number;
+    activeId: string | null;
+    userScrolled: boolean;
+}
+
+const LABELS = {
+    prev: ['Earlier tabs', 'Earlier tabs, some with unread mail'],
+    next: ['More tabs', 'More tabs, some with unread mail'],
+} as const;
+
+function reducedMotion(): boolean {
+    return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function hasUnread(tab: HTMLElement): boolean {
+    return (tab.querySelector('.unread-count')?.textContent ?? '').trim() !== '';
+}
+
+function within(el: HTMLElement, x: number, y: number): boolean {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+
+class StripController {
+    readonly strip: HTMLElement;
+    private readonly bar: HTMLElement;
+    private readonly prev: HTMLButtonElement;
+    private readonly next: HTMLButtonElement;
+
+    private disposed = false;
+    private cancelFrame: (() => void) | null = null;
+    private pendingReveal = false;
+    private readonly cleanups: (() => void)[] = [];
+
+    private overflowing = false;
+    /** The scroll position the last update saw (a moved bar loses its own). */
+    private lastLeft = 0;
+    /** Where the bar sat in Gmail's page at the last look: Gmail moving it resets the row. */
+    private place: [Element | null, Element | null];
+    /** The open tab last brought into view. */
+    private revealedId: string | null = null;
+    /** True once the user has moved the row since the open tab was last brought into view. */
+    private userScrolled = false;
+
+    private endMouseDrag: (() => void) | null = null;
+    private swallowClick = false;
+    private hover: { dir: 1 | -1; button: HTMLButtonElement; timer: ReturnType<typeof setTimeout> } | null = null;
+
+    constructor(parts: StripParts, memory: Memory | null) {
+        this.bar = parts.bar;
+        this.strip = parts.strip;
+        this.prev = parts.prev;
+        this.next = parts.next;
+        this.place = this.where();
+
+        this.listen(this.strip, 'scroll', () => this.schedule(false), { passive: true });
+        this.listen(this.prev, 'click', () => this.page(-1));
+        this.listen(this.next, 'click', () => this.page(1));
+        this.listen(this.strip, 'pointerdown', (e) => this.onPointerDown(e as PointerEvent));
+        // Capture phase, so the click a drag ends in never reaches the tab.
+        this.listen(this.strip, 'click', (e) => this.onClickCapture(e), { capture: true });
+        // A wheel or a trackpad moving the row is the user's own scroll.
+        this.listen(
+            this.strip,
+            'wheel',
+            () => {
+                this.userScrolled = true;
+            },
+            { passive: true }
+        );
+        // A tab reached with the keyboard is brought out from under the fade.
+        this.listen(this.strip, 'focusin', (e) => {
+            const tab = e.target instanceof Element ? e.target.closest<HTMLElement>('.gmail-tab') : null;
+            if (tab) this.reveal(tab, false);
+        });
+        // A Gmail drag that leaves the window or the page never sends its
+        // mouseup here, so these end the scrolling it started.
+        const stop = (): void => this.stopHover();
+        this.listen(window, 'blur', stop);
+        this.listen(document.documentElement, 'mouseleave', stop);
+        this.listen(document, 'visibilitychange', () => {
+            if (document.hidden) stop();
+        });
+
+        // Tabs widen after the first measure when unread counts or fonts arrive
+        // late (a slow network): watch the row and every tab in it.
+        if (typeof ResizeObserver === 'function') {
+            const ro = new ResizeObserver(() => this.schedule(!this.userScrolled));
+            ro.observe(this.strip);
+            this.tabs().forEach((tab) => ro.observe(tab));
+            this.cleanups.push(() => ro.disconnect());
+        }
+        // An unread count changing is a text change inside a tab: the dots.
+        if (typeof MutationObserver === 'function') {
+            const mo = new MutationObserver(() => this.schedule(false));
+            mo.observe(this.strip, { childList: true, characterData: true, subtree: true });
+            this.cleanups.push(() => mo.disconnect());
+        }
+
+        // Back where it was: the bar is redrawn for many reasons, a tab click
+        // among them (the rating ask counts clicks in storage). Then the open
+        // tab, at once, if it is a different one and not in view from there.
+        const active = this.activeTab();
+        const activeId = active?.dataset.tabId ?? null;
+        if (memory) this.strip.scrollLeft = memory.left;
+        if (memory && memory.activeId === activeId) {
+            this.revealedId = activeId;
+            this.userScrolled = memory.userScrolled;
+        } else {
+            this.revealActive(false);
+        }
+        this.update();
+    }
+
+    private listen(
+        target: EventTarget,
+        type: string,
+        handler: (e: Event) => void,
+        options?: AddEventListenerOptions
+    ): void {
+        target.addEventListener(type, handler, options);
+        this.cleanups.push(() => target.removeEventListener(type, handler, options));
+    }
+
+    private tabs(): HTMLElement[] {
+        return Array.from(this.strip.querySelectorAll<HTMLElement>('.gmail-tab'));
+    }
+
+    private activeTab(): HTMLElement | null {
+        return this.strip.querySelector<HTMLElement>('.gmail-tab.active');
+    }
+
+    private where(): [Element | null, Element | null] {
+        return [this.bar.parentElement, this.bar.previousElementSibling];
+    }
+
+    /**
+     * Gmail moves the bar when the view changes (content.ts re-inserts it
+     * beside the new view's toolbar), and a moved element starts again at
+     * scroll position 0. Put the row back where it was.
+     */
+    private followMove(): void {
+        const now = this.where();
+        if (now[0] === this.place[0] && now[1] === this.place[1]) return;
+        this.place = now;
+        if (this.strip.scrollLeft <= 1 && this.lastLeft > 1) this.strip.scrollLeft = this.lastLeft;
+    }
+
+    /** One update per frame, however many things asked for one. */
+    private schedule(reveal: boolean): void {
+        if (this.disposed) return;
+        if (reveal) this.pendingReveal = true;
+        if (this.cancelFrame) return;
+        const run = (): void => {
+            this.cancelFrame = null;
+            if (this.disposed) return;
+            const doReveal = this.pendingReveal;
+            this.pendingReveal = false;
+            if (doReveal) this.revealActive(false);
+            this.update();
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            const id = requestAnimationFrame(run);
+            this.cancelFrame = () => cancelAnimationFrame(id);
+        } else {
+            const id = setTimeout(run, 16);
+            this.cancelFrame = () => clearTimeout(id);
+        }
+    }
+
+    /** Overflow, the ends, the fades, the arrows and their dots, from what the row shows now. */
+    update(): void {
+        if (this.disposed) return;
+        this.followMove();
+        const s = this.strip;
+        const max = s.scrollWidth - s.clientWidth;
+        const left = s.scrollLeft;
+        this.overflowing = max > 1;
+        this.lastLeft = left;
+        const atStart = !this.overflowing || left <= 1;
+        const atEnd = !this.overflowing || left >= max - 1;
+
+        this.bar.classList.toggle(OVERFLOW_CLASS, this.overflowing);
+        s.classList.toggle(FADE_START_CLASS, !atStart);
+        s.classList.toggle(FADE_END_CLASS, !atEnd);
+        if (this.prev.disabled !== atStart) this.prev.disabled = atStart;
+        if (this.next.disabled !== atEnd) this.next.disabled = atEnd;
+
+        // A tab counts as out of view on a side when its middle is past that edge.
+        let unreadBefore = false;
+        let unreadAfter = false;
+        if (this.overflowing) {
+            for (const tab of this.tabs()) {
+                if (!hasUnread(tab)) continue;
+                const middle = tab.offsetLeft + tab.offsetWidth / 2;
+                if (middle < left) unreadBefore = true;
+                else if (middle > left + s.clientWidth) unreadAfter = true;
+            }
+        }
+        this.label(this.prev, LABELS.prev, unreadBefore && !atStart);
+        this.label(this.next, LABELS.next, unreadAfter && !atEnd);
+
+        if (this.hover && this.hover.button.disabled) this.stopHover();
+    }
+
+    private label(button: HTMLButtonElement, words: readonly [string, string], unread: boolean): void {
+        button.classList.toggle(UNREAD_CLASS, unread);
+        const text = words[unread ? 1 : 0];
+        if (button.getAttribute('aria-label') !== text) {
+            button.setAttribute('aria-label', text);
+            button.title = text;
+        }
+    }
+
+    private scrollTo(left: number, smooth: boolean): void {
+        const s = this.strip;
+        const to = Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth));
+        if (typeof s.scrollTo === 'function') {
+            s.scrollTo({ left: to, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
+        } else {
+            s.scrollLeft = to;
+        }
+    }
+
+    /** Scroll the row, and only the row, so this tab sits fully in view clear of the fades. */
+    private reveal(tab: HTMLElement, smooth: boolean): void {
+        const s = this.strip;
+        if (s.scrollWidth - s.clientWidth <= 1) return;
+        const start = tab.offsetLeft;
+        const end = start + tab.offsetWidth;
+        if (start - REVEAL_MARGIN_PX < s.scrollLeft) this.scrollTo(start - REVEAL_MARGIN_PX, smooth);
+        else if (end + REVEAL_MARGIN_PX > s.scrollLeft + s.clientWidth)
+            this.scrollTo(end + REVEAL_MARGIN_PX - s.clientWidth, smooth);
+    }
+
+    /**
+     * Bring the open tab into view: always when it is a different tab from
+     * last time; otherwise only until the user has moved the row themselves.
+     */
+    revealActive(smooth: boolean): void {
+        if (this.disposed) return;
+        this.followMove();
+        const active = this.activeTab();
+        const id = active?.dataset.tabId ?? null;
+        if (id !== this.revealedId) {
+            this.revealedId = id;
+            this.userScrolled = false;
+            if (active) this.reveal(active, smooth);
+        } else if (active && !this.userScrolled) {
+            this.reveal(active, false);
+        }
+        this.schedule(false);
+    }
+
+    page(dir: 1 | -1): void {
+        if (this.disposed) return;
+        this.userScrolled = true;
+        this.scrollTo(this.strip.scrollLeft + dir * this.strip.clientWidth * PAGE_FRACTION, true);
+    }
+
+    private onPointerDown(e: PointerEvent): void {
+        if (e.pointerType !== 'mouse' || e.button !== 0 || !this.overflowing) return;
+        // Reordering is a drag of its own; move mode is always drawn wrapped,
+        // so this is only a guard.
+        if (this.bar.classList.contains('move-mode')) return;
+        this.endMouseDrag?.();
+        const s = this.strip;
+        const startX = e.clientX;
+        const startLeft = s.scrollLeft;
+        let moved = false;
+        const move = (ev: Event): void => {
+            const dx = (ev as PointerEvent).clientX - startX;
+            if (!moved) {
+                if (Math.abs(dx) < DRAG_START_PX) return;
+                moved = true;
+                this.userScrolled = true;
+                s.classList.add(GRABBING_CLASS);
+            }
+            s.scrollLeft = startLeft - dx;
+        };
+        const end = (): void => {
+            window.removeEventListener('pointermove', move, true);
+            window.removeEventListener('pointerup', end, true);
+            window.removeEventListener('pointercancel', end, true);
+            this.endMouseDrag = null;
+            s.classList.remove(GRABBING_CLASS);
+            if (moved && !this.disposed) {
+                // The click this release makes comes before the next task: swallow
+                // that one, and never a later one.
+                this.swallowClick = true;
+                setTimeout(() => {
+                    this.swallowClick = false;
+                }, 0);
+            }
+        };
+        window.addEventListener('pointermove', move, true);
+        window.addEventListener('pointerup', end, true);
+        window.addEventListener('pointercancel', end, true);
+        this.endMouseDrag = end;
+    }
+
+    private onClickCapture(e: Event): void {
+        if (!this.swallowClick) return;
+        this.swallowClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+    }
+
+    /** A Gmail drag is at this point: rest on an arrow and the row pages that way. */
+    dragAt(x: number, y: number): void {
+        if (this.disposed) return;
+        let dir: 1 | -1 | 0 = 0;
+        if (this.overflowing) {
+            if (!this.prev.disabled && within(this.prev, x, y)) dir = -1;
+            else if (!this.next.disabled && within(this.next, x, y)) dir = 1;
+        }
+        if (dir === 0) {
+            this.stopHover();
+            return;
+        }
+        if (this.hover?.dir === dir) return;
+        this.stopHover();
+        const button = dir < 0 ? this.prev : this.next;
+        button.classList.add(DRAG_HOT_CLASS);
+        const tick = (): void => {
+            if (this.disposed || !this.hover) return;
+            this.page(dir as 1 | -1);
+            this.hover.timer = setTimeout(tick, DRAG_HOVER_REPEAT_MS);
+        };
+        this.hover = { dir, button, timer: setTimeout(tick, DRAG_HOVER_DELAY_MS) };
+    }
+
+    stopHover(): void {
+        if (!this.hover) return;
+        clearTimeout(this.hover.timer);
+        this.hover.button.classList.remove(DRAG_HOT_CLASS);
+        this.hover = null;
+    }
+
+    dispose(): Memory {
+        const memory: Memory = {
+            left: this.strip.scrollLeft,
+            activeId: this.revealedId,
+            userScrolled: this.userScrolled,
+        };
+        this.disposed = true;
+        this.cancelFrame?.();
+        this.cancelFrame = null;
+        this.endMouseDrag?.();
+        this.stopHover();
+        this.swallowClick = false;
+        this.cleanups.forEach((undo) => undo());
+        this.cleanups.length = 0;
+        this.bar.classList.remove(OVERFLOW_CLASS);
+        return memory;
+    }
+}
+
+let current: StripController | null = null;
+let memory: Memory | null = null;
+
+/**
+ * Start managing a freshly drawn one-line row. Call after the open tab is
+ * marked, so it can be brought into view.
+ */
+export function mountTabStrip(parts: StripParts): void {
+    disposeTabStrip();
+    current = new StripController(parts, memory);
+}
+
+/** Stop managing the row: before every redraw, and when this copy stands down. */
+export function disposeTabStrip(): void {
+    if (!current) return;
+    memory = current.dispose();
+    current = null;
+}
+
+/** Stop, and forget where the row was: for a copy that stands down. */
+export function resetTabStrip(): void {
+    disposeTabStrip();
+    memory = null;
+}
+
+/** The open tab changed (or Gmail moved the bar): bring it into view. */
+export function revealActiveTab(): void {
+    current?.revealActive(true);
+}
+
+/** Called on every mousemove of a Gmail drag, with the pointer's position. */
+export function scrollStripDuringDrag(x: number, y: number): void {
+    current?.dragAt(x, y);
+}
+
+/** The Gmail drag ended, whichever way. */
+export function stopStripDragScroll(): void {
+    current?.stopHover();
+}
+
+/**
+ * False when this tab lies in the one-line row and the point is outside the
+ * row's visible part: the tab is scrolled out of view there, under an arrow,
+ * + or the gear, and must not take a drop.
+ */
+export function pointInStripView(tab: Element, x: number): boolean {
+    if (!current || !current.strip.contains(tab)) return true;
+    const r = current.strip.getBoundingClientRect();
+    return x >= r.left && x <= r.right;
+}

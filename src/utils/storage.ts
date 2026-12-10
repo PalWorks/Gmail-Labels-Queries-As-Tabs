@@ -32,6 +32,7 @@
 
 import { TabColor, normalizeTabColor, isPlainColorToken } from './colors';
 import { ignoreChromeError } from '../modules/extensionContext';
+import { tabBarLayoutOf, type TabBarLayout } from './tabBarLayout';
 
 export interface Tab {
     id: string;
@@ -65,6 +66,9 @@ export type DropAction = 'replace' | 'move' | 'label';
 /** How a tab's colour shows on the bar (1.12.1): a dot before its name, or an outline round it. */
 export type TabColorStyle = 'dot' | 'outline';
 
+/** What the bar does when its tabs do not fit (1.12.3): see tabBarLayout.ts. */
+export type { TabBarLayout };
+
 /** The preferences `setPrefs` may change. Tabs and rules have ops of their own. */
 export type PrefKey =
     | 'theme'
@@ -77,7 +81,8 @@ export type PrefKey =
     | 'keyboardShortcuts'
     | 'dropAction'
     | 'dropActionChoice'
-    | 'tabColorStyle';
+    | 'tabColorStyle'
+    | 'tabBarLayout';
 
 export type RuleAction = 'trash' | 'archive' | 'markRead' | 'moveToLabel';
 
@@ -150,6 +155,8 @@ export interface Settings {
     dropActionChoice?: boolean;
     /** How tab colours show on the bar (1.12.1). "outline" unless set to "dot" (owner, 2026-12-08). */
     tabColorStyle?: TabColorStyle;
+    /** What the bar does when its tabs do not fit (1.12.3). "wrap" unless chosen otherwise. */
+    tabBarLayout?: TabBarLayout;
     /**
      * Optimistic-concurrency token, bumped on every successful write. Absent in
      * anything written before v1.5, which reads as 0. Never set by callers:
@@ -192,6 +199,7 @@ const DEFAULT_SETTINGS: Settings = {
     keyboardShortcuts: true,
     dropAction: 'replace',
     tabColorStyle: 'outline',
+    tabBarLayout: 'wrap',
     rev: 0,
 };
 
@@ -242,7 +250,7 @@ function sanitizeShortcutPref(settings: Settings): void {
         settings.keyboardShortcuts = DEFAULT_SETTINGS.keyboardShortcuts;
 }
 
-/** Anything that is not a known drop setting reads as the default. */
+/** Anything that is not a known drop setting, tab colour style or bar layout reads as the default. */
 function sanitizeDropAction(settings: Settings): void {
     if (settings.dropAction !== 'replace' && settings.dropAction !== 'move' && settings.dropAction !== 'label') {
         settings.dropAction = DEFAULT_SETTINGS.dropAction;
@@ -251,6 +259,7 @@ function sanitizeDropAction(settings: Settings): void {
     if (settings.tabColorStyle !== 'dot' && settings.tabColorStyle !== 'outline') {
         settings.tabColorStyle = DEFAULT_SETTINGS.tabColorStyle;
     }
+    settings.tabBarLayout = tabBarLayoutOf(settings.tabBarLayout);
 }
 
 /**

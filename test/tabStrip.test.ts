@@ -1,0 +1,617 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+export {};
+/**
+ * tabStrip.test.ts
+ *
+ * The one-line layout's row (1.12.3, ADR-055): overflow and the arrows, the
+ * fades, the unread dots, paging, keeping the open tab in view, dragging the
+ * row with the mouse, scrolling while a Gmail drag rests on an arrow, the
+ * drop hit-test, and disposal. jsdom has no layout, so every width and
+ * position here is stubbed; the responsive audit and the live run see the
+ * real thing.
+ */
+
+import {
+    disposeTabStrip,
+    mountTabStrip,
+    pointInStripView,
+    resetTabStrip,
+    revealActiveTab,
+    scrollStripDuringDrag,
+    stopStripDragScroll,
+    STRIP_CLASS,
+    OVERFLOW_CLASS,
+} from '../src/modules/tabStrip';
+
+/** Every tab is 100px wide with an 8px gap, from 4px in (the row's padding). */
+const TAB_W = 100;
+const GAP = 8;
+
+interface Rig {
+    bar: HTMLElement;
+    strip: HTMLElement;
+    prev: HTMLButtonElement;
+    next: HTMLButtonElement;
+    tabs: HTMLElement[];
+    view: { width: number; left: number };
+    scrollTo: jest.Mock;
+}
+
+function rig(count: number, viewWidth: number, opts: { active?: number; unread?: number[] } = {}): Rig {
+    document.body.innerHTML = '';
+    const bar = document.createElement('div');
+    bar.className = 'gmail-tabs-bar glt-layout-scroll';
+    const strip = document.createElement('div');
+    strip.className = STRIP_CLASS;
+    const tabs: HTMLElement[] = [];
+    for (let i = 0; i < count; i++) {
+        const tab = document.createElement('div');
+        tab.className = 'gmail-tab';
+        tab.dataset.tabId = `t${i}`;
+        if (opts.active === i) tab.classList.add('active');
+        const name = document.createElement('span');
+        name.className = 'tab-name';
+        name.tabIndex = 0;
+        name.textContent = `Tab ${i}`;
+        const count2 = document.createElement('span');
+        count2.className = 'unread-count';
+        count2.textContent = opts.unread?.includes(i) ? '3' : '';
+        tab.append(name, count2);
+        Object.defineProperty(tab, 'offsetLeft', { get: () => 4 + i * (TAB_W + GAP) });
+        Object.defineProperty(tab, 'offsetWidth', { get: () => TAB_W });
+        strip.appendChild(tab);
+        tabs.push(tab);
+    }
+    const prev = document.createElement('button');
+    const next = document.createElement('button');
+    bar.append(strip, prev, next);
+    document.body.appendChild(bar);
+
+    const view = { width: viewWidth, left: 0 };
+    const content = 8 + count * TAB_W + Math.max(0, count - 1) * GAP;
+    Object.defineProperty(strip, 'clientWidth', { get: () => view.width });
+    Object.defineProperty(strip, 'scrollWidth', { get: () => Math.max(content, view.width) });
+    Object.defineProperty(strip, 'scrollLeft', {
+        get: () => view.left,
+        set: (v: number) => {
+            view.left = Math.max(0, Math.min(v, Math.max(content, view.width) - view.width));
+        },
+    });
+    const scrollTo = jest.fn((o: { left: number }) => {
+        strip.scrollLeft = o.left;
+    });
+    (strip as unknown as { scrollTo: unknown }).scrollTo = scrollTo;
+    // The row sits from x=10 to x=10+width on screen; the arrows after it.
+    strip.getBoundingClientRect = () => ({ left: 10, right: 10 + view.width, top: 0, bottom: 40 }) as DOMRect;
+    prev.getBoundingClientRect = () =>
+        ({ left: 20 + view.width, right: 52 + view.width, top: 4, bottom: 36, width: 32 }) as DOMRect;
+    next.getBoundingClientRect = () =>
+        ({ left: 56 + view.width, right: 88 + view.width, top: 4, bottom: 36, width: 32 }) as DOMRect;
+    return { bar, strip, prev, next, tabs, view, scrollTo };
+}
+
+function mount(r: Rig): void {
+    mountTabStrip({ bar: r.bar, strip: r.strip, prev: r.prev, next: r.next });
+}
+
+/** Let the batched update run. */
+function frame(): void {
+    jest.advanceTimersByTime(20);
+}
+
+beforeEach(() => {
+    jest.useFakeTimers();
+});
+
+afterEach(() => {
+    resetTabStrip();
+    jest.useRealTimers();
+});
+
+describe('overflow, ends and fades', () => {
+    test('tabs that fit: no arrows, no fades, both arrows off', () => {
+        const r = rig(3, 600);
+        mount(r);
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(false);
+        expect(r.strip.classList.contains('glt-fade-start')).toBe(false);
+        expect(r.strip.classList.contains('glt-fade-end')).toBe(false);
+        expect(r.prev.disabled).toBe(true);
+        expect(r.next.disabled).toBe(true);
+    });
+
+    test('tabs that do not fit: arrows shown, at the start only › works and only the end fades', () => {
+        const r = rig(10, 400);
+        mount(r);
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+        expect(r.prev.disabled).toBe(true);
+        expect(r.next.disabled).toBe(false);
+        expect(r.strip.classList.contains('glt-fade-start')).toBe(false);
+        expect(r.strip.classList.contains('glt-fade-end')).toBe(true);
+    });
+
+    test('scrolled to the end: ‹ works, › greys out, only the start fades', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.strip.scrollLeft = 10000;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.prev.disabled).toBe(false);
+        expect(r.next.disabled).toBe(true);
+        expect(r.strip.classList.contains('glt-fade-start')).toBe(true);
+        expect(r.strip.classList.contains('glt-fade-end')).toBe(false);
+    });
+
+    test('in the middle both arrows work and both edges fade', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.strip.scrollLeft = 300;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.prev.disabled).toBe(false);
+        expect(r.next.disabled).toBe(false);
+        expect(r.strip.classList.contains('glt-fade-start')).toBe(true);
+        expect(r.strip.classList.contains('glt-fade-end')).toBe(true);
+    });
+
+    test('many scroll events in one frame update once', () => {
+        const r = rig(10, 400);
+        mount(r);
+        const toggle = jest.spyOn(r.bar.classList, 'toggle');
+        for (let i = 0; i < 5; i++) r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(toggle).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('unread dots', () => {
+    test('a tab out of view to the right with unread mail puts the dot on ›, and says so', () => {
+        const r = rig(10, 400, { unread: [8] });
+        mount(r);
+        expect(r.next.classList.contains('has-unread')).toBe(true);
+        expect(r.next.getAttribute('aria-label')).toBe('More tabs, some with unread mail');
+        expect(r.prev.classList.contains('has-unread')).toBe(false);
+        expect(r.prev.getAttribute('aria-label')).toBe('Earlier tabs');
+    });
+
+    test('a visible tab with unread mail puts no dot anywhere', () => {
+        const r = rig(10, 400, { unread: [1] });
+        mount(r);
+        expect(r.next.classList.contains('has-unread')).toBe(false);
+        expect(r.prev.classList.contains('has-unread')).toBe(false);
+    });
+
+    test('scrolled past it, the dot moves to ‹', () => {
+        const r = rig(10, 400, { unread: [0] });
+        mount(r);
+        r.strip.scrollLeft = 600;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.prev.classList.contains('has-unread')).toBe(true);
+        expect(r.prev.title).toBe('Earlier tabs, some with unread mail');
+    });
+
+    test('a count arriving late (a slow network) lights the dot', () => {
+        const r = rig(10, 400);
+        mount(r);
+        expect(r.next.classList.contains('has-unread')).toBe(false);
+        r.tabs[9].querySelector('.unread-count')!.textContent = '2';
+        // The MutationObserver callback is a microtask; then the frame.
+        return Promise.resolve().then(() => {
+            frame();
+            expect(r.next.classList.contains('has-unread')).toBe(true);
+        });
+    });
+});
+
+describe('arrows', () => {
+    test('› pages by 85% of the visible row, ‹ pages back', () => {
+        const r = rig(20, 400);
+        mount(r);
+        r.next.click();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 340, behavior: 'smooth' });
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.prev.disabled).toBe(false);
+        r.prev.click();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' });
+    });
+
+    test('paging never goes past the end', () => {
+        const r = rig(5, 400);
+        mount(r);
+        r.strip.scrollLeft = 100;
+        r.next.click();
+        const max = 8 + 5 * TAB_W + 4 * GAP - 400;
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: max, behavior: 'smooth' });
+    });
+
+    test('asked for less motion, the row jumps instead of gliding', () => {
+        const original = window.matchMedia;
+        window.matchMedia = jest.fn().mockReturnValue({ matches: true }) as unknown as typeof window.matchMedia;
+        try {
+            const r = rig(20, 400);
+            mount(r);
+            r.next.click();
+            expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 340, behavior: 'auto' });
+        } finally {
+            window.matchMedia = original;
+        }
+    });
+});
+
+describe('keeping the open tab in view', () => {
+    test('at mount, an open tab out of view is brought in at once, clear of the fade', () => {
+        const r = rig(10, 400, { active: 7 });
+        mount(r);
+        const end = 4 + 7 * (TAB_W + GAP) + TAB_W;
+        expect(r.scrollTo).toHaveBeenCalledWith({ left: end + 32 - 400, behavior: 'auto' });
+    });
+
+    test('an open tab already in view is left where it is', () => {
+        const r = rig(10, 400, { active: 1 });
+        mount(r);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('a different open tab glides into view', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.tabs[0].classList.remove('active');
+        r.tabs[8].classList.add('active');
+        revealActiveTab();
+        const end = 4 + 8 * (TAB_W + GAP) + TAB_W;
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: end + 32 - 400, behavior: 'smooth' });
+    });
+
+    test('a tab to the left of the view is brought in from the left', () => {
+        const r = rig(10, 400, { active: 9 });
+        mount(r);
+        r.tabs[9].classList.remove('active');
+        r.tabs[1].classList.add('active');
+        revealActiveTab();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 4 + 108 - 32, behavior: 'smooth' });
+    });
+
+    test('once the user has scrolled, the same open tab is not pulled back', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        r.scrollTo.mockClear();
+        revealActiveTab();
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('a tab reached with the keyboard comes out from under the fade', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.tabs[6].querySelector<HTMLElement>('.tab-name')!.focus();
+        const end = 4 + 6 * (TAB_W + GAP) + TAB_W;
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: end + 32 - 400, behavior: 'auto' });
+    });
+
+    test('a redraw keeps the row where the user left it while the open tab is the same', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.strip.scrollLeft = 250;
+        disposeTabStrip();
+        const again = rig(10, 400, { active: 0 });
+        mount(again);
+        expect(again.strip.scrollLeft).toBe(250);
+    });
+
+    test('a redraw with a different open tab brings that tab in instead', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.strip.scrollLeft = 250;
+        disposeTabStrip();
+        const again = rig(10, 400, { active: 9 });
+        mount(again);
+        expect(again.strip.scrollLeft).toBe(again.strip.scrollWidth - 400);
+    });
+
+    test('a redraw after opening a tab that is in view keeps the row where it was (a tab click redraws)', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.strip.scrollLeft = 250;
+        disposeTabStrip();
+        const again = rig(10, 400, { active: 4 }); // 436 to 536: in view from 250
+        mount(again);
+        expect(again.strip.scrollLeft).toBe(250);
+        expect(again.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('Gmail moving the bar loses the row position; the next reveal puts it back', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        expect(r.strip.scrollLeft).toBe(340);
+        const elsewhere = document.createElement('div');
+        document.body.appendChild(elsewhere);
+        elsewhere.appendChild(r.bar);
+        r.view.left = 0; // what a move to another place in the page does
+        revealActiveTab();
+        expect(r.strip.scrollLeft).toBe(340);
+    });
+
+    test('the same after a move that fires a scroll event first', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        const elsewhere = document.createElement('div');
+        document.body.appendChild(elsewhere);
+        elsewhere.appendChild(r.bar);
+        r.view.left = 0;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.strip.scrollLeft).toBe(340);
+    });
+
+    test('scrolling back to the start by hand, without a move, stays at the start', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        r.strip.scrollLeft = 0;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        revealActiveTab();
+        expect(r.strip.scrollLeft).toBe(0);
+    });
+});
+
+describe('dragging the row with the mouse', () => {
+    function pointer(type: string, target: EventTarget, x: number, extra: Record<string, unknown> = {}): void {
+        const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 });
+        Object.assign(e, { pointerType: 'mouse', ...extra });
+        target.dispatchEvent(e);
+    }
+
+    test('a drag scrolls with the pointer and swallows the click it ends in', () => {
+        const r = rig(10, 400);
+        mount(r);
+        const opened = jest.fn();
+        r.tabs[2].addEventListener('click', opened);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 200);
+        expect(r.strip.scrollLeft).toBe(100);
+        expect(r.strip.classList.contains('glt-grabbing')).toBe(true);
+        pointer('pointerup', window, 200);
+        expect(r.strip.classList.contains('glt-grabbing')).toBe(false);
+        r.tabs[2].click();
+        expect(opened).not.toHaveBeenCalled();
+    });
+
+    test('a later click is not swallowed', () => {
+        const r = rig(10, 400);
+        mount(r);
+        const opened = jest.fn();
+        r.tabs[2].addEventListener('click', opened);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 200);
+        pointer('pointerup', window, 200);
+        jest.advanceTimersByTime(1); // the next task: no click came
+        r.tabs[2].click();
+        expect(opened).toHaveBeenCalledTimes(1);
+    });
+
+    test('a press that moves under 5px is a click, not a drag', () => {
+        const r = rig(10, 400);
+        mount(r);
+        const opened = jest.fn();
+        r.tabs[2].addEventListener('click', opened);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 297);
+        pointer('pointerup', window, 297);
+        r.tabs[2].click();
+        expect(opened).toHaveBeenCalledTimes(1);
+        expect(r.strip.scrollLeft).toBe(0);
+    });
+
+    test('only the mouse drags: touch and pen scroll the row natively', () => {
+        const r = rig(10, 400);
+        mount(r);
+        pointer('pointerdown', r.tabs[2], 300, { pointerType: 'touch' });
+        pointer('pointermove', window, 100);
+        expect(r.strip.scrollLeft).toBe(0);
+    });
+
+    test('nothing to drag when the tabs fit', () => {
+        const r = rig(2, 400);
+        mount(r);
+        pointer('pointerdown', r.tabs[0], 300);
+        pointer('pointermove', window, 100);
+        expect(r.strip.scrollLeft).toBe(0);
+    });
+
+    test('never in move mode', () => {
+        const r = rig(10, 400);
+        r.bar.classList.add('move-mode');
+        mount(r);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 100);
+        expect(r.strip.scrollLeft).toBe(0);
+    });
+
+    test('a redraw mid-drag drops the window listeners', () => {
+        const r = rig(10, 400);
+        mount(r);
+        const remove = jest.spyOn(window, 'removeEventListener');
+        pointer('pointerdown', r.tabs[2], 300);
+        disposeTabStrip();
+        expect(remove.mock.calls.map((c) => c[0])).toEqual(
+            expect.arrayContaining(['pointermove', 'pointerup', 'pointercancel'])
+        );
+        pointer('pointermove', window, 100);
+        expect(r.strip.scrollLeft).toBe(0);
+        remove.mockRestore();
+    });
+});
+
+describe('a Gmail drag resting on an arrow', () => {
+    test('after 300 ms on › the row pages, then again every 600 ms', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20); // over ›
+        expect(r.next.classList.contains('glt-drag-hot')).toBe(true);
+        jest.advanceTimersByTime(299);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(r.scrollTo).toHaveBeenCalledTimes(1);
+        jest.advanceTimersByTime(600);
+        expect(r.scrollTo).toHaveBeenCalledTimes(2);
+    });
+
+    test('moving on along the same arrow does not restart the wait', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        jest.advanceTimersByTime(200);
+        scrollStripDuringDrag(470, 22);
+        jest.advanceTimersByTime(100);
+        expect(r.scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    test('leaving the arrow stops it', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        scrollStripDuringDrag(200, 20);
+        expect(r.next.classList.contains('glt-drag-hot')).toBe(false);
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('the end of the drag stops it', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        stopStripDragScroll();
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['the window losing focus', () => window.dispatchEvent(new Event('blur'))],
+        ['the pointer leaving the page', () => document.documentElement.dispatchEvent(new Event('mouseleave'))],
+    ])('%s stops it', (_name, fire) => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        fire();
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('a greyed-out arrow does nothing', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(430, 20); // over ‹, at the start
+        expect(r.prev.classList.contains('glt-drag-hot')).toBe(false);
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('reaching the end stops it', () => {
+        const r = rig(6, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        jest.advanceTimersByTime(300); // one page reaches the end
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.next.disabled).toBe(true);
+        expect(r.next.classList.contains('glt-drag-hot')).toBe(false);
+        const calls = r.scrollTo.mock.calls.length;
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo.mock.calls.length).toBe(calls);
+    });
+
+    test('a redraw stops it', () => {
+        const r = rig(30, 400);
+        mount(r);
+        scrollStripDuringDrag(460, 20);
+        disposeTabStrip();
+        jest.advanceTimersByTime(2000);
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+});
+
+describe('where a drop can land', () => {
+    test('a tab under the visible row takes it; a point past the row does not', () => {
+        const r = rig(10, 400);
+        mount(r);
+        expect(pointInStripView(r.tabs[1], 200)).toBe(true);
+        expect(pointInStripView(r.tabs[4], 430)).toBe(false);
+    });
+
+    test('with no one-line row (wrap, pinned), every point counts', () => {
+        const r = rig(10, 400);
+        expect(pointInStripView(r.tabs[4], 5000)).toBe(true);
+    });
+});
+
+describe('disposal', () => {
+    test('a queued update after a redraw touches nothing', () => {
+        const r = rig(10, 400);
+        mount(r);
+        r.strip.scrollLeft = 300;
+        r.strip.dispatchEvent(new Event('scroll'));
+        disposeTabStrip();
+        frame();
+        expect(r.prev.disabled).toBe(true); // still as mounted: the queued update did not run
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(false);
+    });
+
+    test('the arrows stop working on a disposed row', () => {
+        const r = rig(20, 400);
+        mount(r);
+        disposeTabStrip();
+        r.next.click();
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('every observer is disconnected', () => {
+        const disconnect = jest.fn();
+        const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = jest.fn(() => ({
+            observe: jest.fn(),
+            disconnect,
+        }));
+        try {
+            const r = rig(4, 400);
+            mount(r);
+            disposeTabStrip();
+            expect(disconnect).toHaveBeenCalledTimes(1);
+        } finally {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        }
+    });
+
+    test('a late resize re-reveals the open tab until the user scrolls', () => {
+        let fire: () => void = () => {};
+        const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = jest.fn((cb: () => void) => {
+            fire = cb;
+            return { observe: jest.fn(), disconnect: jest.fn() };
+        });
+        try {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            r.view.left = 0; // a tab before it widened and pushed it out again
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
+            r.next.click();
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).not.toHaveBeenCalled();
+        } finally {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        }
+    });
+});

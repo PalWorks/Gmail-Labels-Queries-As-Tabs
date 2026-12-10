@@ -64,6 +64,7 @@ import { hideDropToast, showDropToast } from './dropToast';
 import { clearLabelMissing, markLabelMissing } from './missingLabels';
 import { showDropTip, takeDropTip } from './dropTip';
 import { MENU_ITEM_ID } from './labelMenu';
+import { pointInStripView, scrollStripDuringDrag, stopStripDragScroll } from './tabStrip';
 
 /** How far the pointer must travel with the button down before it is a drag. */
 const DRAG_THRESHOLD_PX = 6;
@@ -278,11 +279,15 @@ function gmailIsDragging(): boolean {
  * The tab under the pointer, if any. By geometry, not hit-testing: Gmail's
  * drag proxy sits under the pointer, so `elementFromPoint` answers with the
  * proxy at the moment of the drop (measured 2026-12-03).
+ *
+ * In the one-line layout (1.12.3) a tab scrolled out of view still has its
+ * box, under the arrows, + or the gear; only the part of a tab inside the
+ * row's visible width counts.
  */
 function tabAt(x: number, y: number): HTMLElement | null {
     for (const tab of Array.from(document.querySelectorAll<HTMLElement>('.gmail-tabs-bar .gmail-tab'))) {
         const r = tab.getBoundingClientRect();
-        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return tab;
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && pointInStripView(tab, x)) return tab;
     }
     return null;
 }
@@ -299,6 +304,7 @@ function reset(): void {
     pressed = null;
     dragging = false;
     light(null);
+    stopStripDragScroll();
 }
 
 /** The press Gmail answers: its handlers react to mousedown and mouseup, not click alone. */
@@ -983,7 +989,11 @@ function onMouseMove(e: MouseEvent): void {
     if (!dragging && Math.hypot(e.clientX - pressX, e.clientY - pressY) >= DRAG_THRESHOLD_PX && gmailIsDragging()) {
         dragging = true;
     }
-    if (dragging) light(tabAt(e.clientX, e.clientY));
+    if (dragging) {
+        light(tabAt(e.clientX, e.clientY));
+        // Held over an arrow of the one-line layout, the row scrolls (1.12.3).
+        scrollStripDuringDrag(e.clientX, e.clientY);
+    }
 }
 
 function run(subject: DropSubject, target: DropTarget, mode: Mode): void {

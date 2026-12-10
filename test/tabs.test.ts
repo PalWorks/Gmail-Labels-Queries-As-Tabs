@@ -823,3 +823,88 @@ describe('clicking the tab already showing reloads the list (1.12.1)', () => {
         );
     });
 });
+
+// ---------------------------------------------------------------------------
+// Layouts when tabs do not fit (1.12.3, ADR-055)
+// ---------------------------------------------------------------------------
+
+describe('tab bar layouts', () => {
+    const dragdrop = jest.requireMock('../src/modules/dragdrop') as { isMoveMode: boolean };
+
+    function draw(layout?: unknown): HTMLElement {
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: mockTabs,
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+            tabBarLayout: layout,
+        };
+        renderTabs();
+        return bar;
+    }
+
+    const order = (bar: HTMLElement): string[] => Array.from(bar.children).map((el) => el.className.split(' ')[0]);
+
+    afterEach(() => {
+        dragdrop.isMoveMode = false;
+    });
+
+    test('wrap, the default: every tab in the strip, then + and the gear, no arrows', () => {
+        const bar = draw();
+        expect(order(bar)).toEqual(['glt-tab-strip', 'gmail-tab-btn', 'gmail-tab-btn']);
+        expect(bar.querySelectorAll('.glt-tab-strip > .gmail-tab')).toHaveLength(3);
+        expect(bar.classList.contains('glt-layout-pinned')).toBe(false);
+        expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
+    });
+
+    test('an unknown stored layout draws as wrap', () => {
+        const bar = draw('sideways');
+        expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
+    });
+
+    test('pinned: the same parts, marked pinned', () => {
+        const bar = draw('pinned');
+        expect(bar.classList.contains('glt-layout-pinned')).toBe(true);
+        expect(order(bar)).toEqual(['glt-tab-strip', 'gmail-tab-btn', 'gmail-tab-btn']);
+    });
+
+    test('one line: the arrows sit between the tabs and +, as real buttons with names', () => {
+        const bar = draw('scroll');
+        expect(bar.classList.contains('glt-layout-scroll')).toBe(true);
+        expect(order(bar)).toEqual(['glt-tab-strip', 'glt-scroll-nav', 'gmail-tab-btn', 'gmail-tab-btn']);
+        const nav = bar.querySelector('.glt-scroll-nav')!;
+        expect(nav.getAttribute('role')).toBe('group');
+        expect(nav.getAttribute('aria-label')).toBe('Scroll tabs');
+        const [prev, next] = Array.from(nav.querySelectorAll('button'));
+        expect(prev.type).toBe('button');
+        expect(prev.getAttribute('aria-label')).toBe('Earlier tabs');
+        expect(next.getAttribute('aria-label')).toBe('More tabs');
+        expect(prev.querySelector('.glt-scroll-dot')).not.toBeNull();
+    });
+
+    test('switching layouts back takes the classes and the arrows away', () => {
+        const bar = draw('scroll');
+        mockState.currentSettings = { ...mockState.currentSettings, tabBarLayout: 'wrap' };
+        renderTabs();
+        expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.classList.contains('glt-overflowing')).toBe(false);
+        expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
+    });
+
+    test('move mode is always drawn wrapped, whatever the layout', () => {
+        dragdrop.isMoveMode = true;
+        const bar = draw('scroll');
+        expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
+        expect(bar.querySelector('.done-btn')).not.toBeNull();
+    });
+
+    test('no empty extras holder when there is no chip or ask to show', () => {
+        const bar = draw('scroll');
+        expect(bar.querySelector('.glt-bar-extras')).toBeNull();
+    });
+});

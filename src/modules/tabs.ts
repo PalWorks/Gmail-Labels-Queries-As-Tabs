@@ -7,6 +7,7 @@
  */
 
 import { Tab, savePreferences } from '../utils/storage';
+import { tabBarLayoutOf, type TabBarLayout } from '../utils/tabBarLayout';
 import { isValidTabColor, tabColorClass } from '../utils/colors';
 import { TABS_BAR_ID, getAppSettings, setAppSettings, getUserEmail } from './state';
 import { createSenderIconsChip, senderIconsChipDue } from './senderIconsChip';
@@ -29,6 +30,7 @@ import {
 import { decodeGmailHashSegment, hashTabTarget } from '../utils/gmailHash';
 import { ariaShortcut, shortcutLabel } from './shortcuts';
 import { REFRESH_BUTTON_SELECTORS, TOOLBAR_SELECTORS } from '../utils/selectors';
+import { STRIP_CLASS, disposeTabStrip, mountTabStrip, resetTabStrip, revealActiveTab } from './tabStrip';
 
 // ---------------------------------------------------------------------------
 // Module State
@@ -184,24 +186,67 @@ function handleMoveModeKeydown(e: KeyboardEvent): void {
 export function disposeTabs(): void {
     document.removeEventListener('keydown', handleMoveModeKeydown);
     document.removeEventListener('click', closeDropdownOutside);
+    resetTabStrip();
     setMoveMode(false);
+}
+
+/** On the bar while tab colours show as outlines instead of dots (1.12.1). */
+export const COLOR_OUTLINE_CLASS = 'glt-color-outline';
+
+/** On the bar for the two layouts that are not plain wrapping (1.12.3, ADR-055). */
+export const LAYOUT_CLASSES: Record<Exclude<TabBarLayout, 'wrap'>, string> = {
+    pinned: 'glt-layout-pinned',
+    scroll: 'glt-layout-scroll',
+};
+
+/** Holds the sender icons chip or the rating ask, after the gear. */
+const EXTRAS_CLASS = 'glt-bar-extras';
+
+const CHEVRONS = {
+    prev: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>',
+    next: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>',
+} as const;
+const SCROLL_DOT = '<span class="glt-scroll-dot" aria-hidden="true"></span>';
+
+/** One of the one-line layout's arrows; tabStrip.ts keeps its label and state. */
+function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `glt-scroll-btn glt-scroll-${which}`;
+    button.innerHTML = CHEVRONS[which] + SCROLL_DOT;
+    const label = which === 'prev' ? 'Earlier tabs' : 'More tabs';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    return button;
 }
 
 /**
  * Render all tabs into the tab bar based on current settings.
+ *
+ * The tabs go in one container, `.glt-tab-strip`, in every layout. Wrapping
+ * draws it as if it were not there (`display: contents`), so the bar is the
+ * one it always was; the pinned layout makes it a wrapping area of its own
+ * beside + and the gear; the one-line layout makes it a row that scrolls, with
+ * arrows, managed by tabStrip.ts. Move mode is always drawn wrapped: reordering
+ * needs every tab on screen.
  */
-/** On the bar while tab colours show as outlines instead of dots (1.12.1). */
-export const COLOR_OUTLINE_CLASS = 'glt-color-outline';
-
 export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
+    disposeTabStrip();
     bar.innerHTML = '';
     // How tab colours show (1.12.1): an outline, which takes no width, unless
     // the user chose the dot before the name that 1.12.0 and earlier drew.
     bar.classList.toggle(COLOR_OUTLINE_CLASS, getAppSettings()!.tabColorStyle !== 'dot');
 
     const handleDrop = createHandleDrop(renderTabs);
+
+    const layout: TabBarLayout = isMoveMode ? 'wrap' : tabBarLayoutOf(getAppSettings()!.tabBarLayout);
+    bar.classList.toggle(LAYOUT_CLASSES.pinned, layout === 'pinned');
+    bar.classList.toggle(LAYOUT_CLASSES.scroll, layout === 'scroll');
+    const strip = document.createElement('div');
+    strip.className = STRIP_CLASS;
+    bar.appendChild(strip);
 
     if (isMoveMode) {
         bar.classList.add('move-mode');
@@ -325,8 +370,20 @@ export function renderTabs(): void {
         tabEl.addEventListener('drop', handleDrop);
         tabEl.addEventListener('dragend', handleDragEnd);
 
-        bar.appendChild(tabEl);
+        strip.appendChild(tabEl);
     });
+
+    // The one-line layout's arrows, between the tabs and +.
+    let arrows: { prev: HTMLButtonElement; next: HTMLButtonElement } | null = null;
+    if (layout === 'scroll') {
+        const nav = document.createElement('div');
+        nav.className = 'glt-scroll-nav';
+        nav.setAttribute('role', 'group');
+        nav.setAttribute('aria-label', 'Scroll tabs');
+        arrows = { prev: scrollButton('prev'), next: scrollButton('next') };
+        nav.append(arrows.prev, arrows.next);
+        bar.appendChild(nav);
+    }
 
     // "Save View" Button
     const saveViewBtn = document.createElement('div');
@@ -363,9 +420,11 @@ export function renderTabs(): void {
     // One ask at a time at the end of the bar, never over the tour or while
     // moving tabs: the sender icons chip on the first visits (1.12.0), then
     // the rating ask when it is due.
+    const extras = document.createElement('div');
+    extras.className = EXTRAS_CLASS;
     if (!isMoveMode && !isOnboardingOpen()) {
         if (senderIconsChipDue(getAppSettings())) {
-            bar.appendChild(
+            extras.appendChild(
                 createSenderIconsChip({
                     save: async (prefs) => {
                         const account = getUserEmail();
@@ -376,9 +435,10 @@ export function renderTabs(): void {
                 })
             );
         } else if (ratingNudgeDue()) {
-            bar.appendChild(createRatingNudge());
+            extras.appendChild(createRatingNudge());
         }
     }
+    if (extras.childElementCount > 0) bar.appendChild(extras);
 
     // Done Button (Move Mode only)
     if (isMoveMode) {
@@ -393,7 +453,9 @@ export function renderTabs(): void {
         bar.appendChild(doneBtn);
     }
 
+    // The open tab is marked first, so the one-line row can bring it into view.
     updateActiveTab();
+    if (arrows) mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next });
 }
 
 // ---------------------------------------------------------------------------
@@ -621,4 +683,6 @@ export function updateActiveTab(): void {
             nameSpan?.removeAttribute('aria-current');
         }
     }
+    // In the one-line layout, the open tab is scrolled into view.
+    revealActiveTab();
 }

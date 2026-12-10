@@ -2311,3 +2311,184 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
         flex: 1 1 100%;
     }
 }
+
+/* ===================================================================
+   Tab bar layouts (1.12.3, ADR-055): what the bar does when its tabs do
+   not fit. The tabs always sit in .glt-tab-strip, and the sender icons
+   chip or the rating ask in .glt-bar-extras. Wrapping, the default, draws
+   both as if they were not there, so that bar is the one it always was.
+   =================================================================== */
+.gmail-tabs-bar .glt-tab-strip,
+.gmail-tabs-bar .glt-bar-extras {
+    display: contents;
+}
+
+/* Pinned: the tabs wrap in an area of their own, and + and the gear stay
+   at the right end of the first row, however many rows the tabs take. */
+.gmail-tabs-bar.glt-layout-pinned {
+    align-items: flex-start;
+}
+
+.gmail-tabs-bar.glt-layout-pinned .glt-tab-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* One line: a grid, so the row of tabs takes the room it needs and no
+   more (+ follows the last tab while they fit), and shrinks to what is
+   left beside the arrows, + and the gear once they do not. */
+.gmail-tabs-bar.glt-layout-scroll {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) repeat(3, auto) 1fr;
+    align-items: center;
+}
+
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    /* A trackpad swipe that reaches the end must not go Back in history. */
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    /* Room inside the scrolling row for focus rings and the drop outline,
+       given back by the margin so the bar keeps its height. */
+    padding: 6px 4px;
+    margin: -6px -4px;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip::-webkit-scrollbar {
+    display: none;
+}
+
+.gmail-tabs-bar.glt-layout-scroll .gmail-tab {
+    flex: none;
+}
+
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-grabbing,
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-grabbing * {
+    cursor: grabbing;
+}
+
+/* A soft fade on an edge with more tabs beyond it. */
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-fade-start {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
+    mask-image: linear-gradient(to right, transparent, black 28px);
+}
+
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-fade-end {
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+
+.gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-fade-start.glt-fade-end {
+    -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+}
+
+/* The arrows: only while the tabs do not fit. */
+.gmail-tabs-bar .glt-scroll-nav {
+    display: none;
+    align-items: center;
+    gap: 4px;
+}
+
+.gmail-tabs-bar.glt-overflowing .glt-scroll-nav {
+    display: inline-flex;
+}
+
+.gmail-tabs-bar .glt-scroll-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--gmail-tab-border);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--gmail-tab-text);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.gmail-tabs-bar .glt-scroll-btn svg {
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+}
+
+.gmail-tabs-bar .glt-scroll-btn:hover:not(:disabled) {
+    background-color: var(--gmail-tab-hover-bg);
+    color: var(--gmail-tab-hover-text);
+}
+
+/* A Gmail conversation held over the arrow: the row is about to move. */
+.gmail-tabs-bar .glt-scroll-btn.glt-drag-hot {
+    border-color: var(--primary-btn-bg);
+    background-color: var(--gmail-tab-active-bg);
+    color: var(--gmail-tab-active-text);
+}
+
+.gmail-tabs-bar .glt-scroll-btn:disabled {
+    opacity: 0.38;
+    cursor: default;
+}
+
+.gmail-tabs-bar .glt-scroll-btn:focus-visible {
+    outline: 2px solid var(--primary-btn-bg);
+    outline-offset: 2px;
+}
+
+/* A tab out of view that way has unread mail. */
+.gmail-tabs-bar .glt-scroll-dot {
+    display: none;
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--primary-btn-bg);
+    box-shadow: 0 0 0 2px var(--gmail-tabs-bg);
+}
+
+.gmail-tabs-bar .glt-scroll-btn.has-unread .glt-scroll-dot {
+    display: block;
+}
+
+/* Pinned and one line: the sender icons chip or the rating ask takes a
+   row of its own below, while it shows, so the tabs keep theirs. */
+.gmail-tabs-bar.glt-layout-pinned .glt-bar-extras,
+.gmail-tabs-bar.glt-layout-scroll .glt-bar-extras {
+    display: flex;
+    flex: 1 0 100%;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#gmail-labels-as-tabs-bar.glt-layout-pinned .glt-bar-extras > *,
+#gmail-labels-as-tabs-bar.glt-layout-scroll .glt-bar-extras > * {
+    margin-left: 0;
+}
+
+/* The chip and the ask take themselves away when answered. */
+#gmail-labels-as-tabs-bar .glt-bar-extras:empty {
+    display: none;
+}

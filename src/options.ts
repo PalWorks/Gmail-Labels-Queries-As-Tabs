@@ -36,6 +36,7 @@ import {
     DropAction,
     TabColorStyle,
 } from './utils/storage';
+import { tabBarLayoutOf } from './utils/tabBarLayout';
 import { dropActionOf } from './utils/dropAction';
 import {
     buildExportPayload,
@@ -583,6 +584,20 @@ function setupPreferences(): void {
             }
         });
     }
+    const layoutSelect = document.getElementById('pref-tab-layout') as HTMLSelectElement | null;
+    if (layoutSelect) {
+        layoutSelect.addEventListener('change', async () => {
+            if (!currentAccountId) return;
+            const value = tabBarLayoutOf(layoutSelect.value);
+            try {
+                currentSettings = await savePreferences(currentAccountId, { tabBarLayout: value });
+            } catch (e) {
+                console.error('Options: could not save the tab bar layout', e);
+                showNotice(describeWriteFailure(e), 'error');
+                if (currentSettings) renderPreferences(currentSettings);
+            }
+        });
+    }
     setupSenderIconPreferences();
 }
 
@@ -669,6 +684,10 @@ function renderPreferences(settings: Settings): void {
     const styleSelect = document.getElementById('pref-color-style') as HTMLSelectElement | null;
     if (styleSelect) {
         styleSelect.value = settings.tabColorStyle === 'dot' ? 'dot' : 'outline';
+    }
+    const layoutSelect = document.getElementById('pref-tab-layout') as HTMLSelectElement | null;
+    if (layoutSelect) {
+        layoutSelect.value = tabBarLayoutOf(settings.tabBarLayout);
     }
     const c = senderIconControls();
     if (c) {
@@ -1654,6 +1673,7 @@ function settingsFingerprint(settings: Settings): string {
         settings.keyboardShortcuts !== false,
         dropActionOf(settings),
         settings.tabColorStyle === 'dot' ? 'dot' : 'outline',
+        tabBarLayoutOf(settings.tabBarLayout),
         settings.senderIcons,
         settings.senderIconsFavicons,
         settings.senderIconsDomain,

@@ -15,6 +15,9 @@
 export {};
 import { flush } from './helpers/async';
 import { noticeNow } from './helpers/notice';
+import * as fs from 'fs';
+import * as path from 'path';
+import { TAB_BAR_LAYOUTS } from '../src/utils/tabBarLayout';
 
 // ---------------------------------------------------------------------------
 // Mock dependencies
@@ -208,6 +211,7 @@ function buildOptionsDOM(): void {
             <input type="checkbox" id="pref-shortcuts">
             <select id="pref-drop-action"><option value="replace">Replace</option><option value="move">Move</option><option value="label">Label</option></select>
             <select id="pref-color-style"><option value="outline">Outline</option><option value="dot">Dot</option></select>
+            <select id="pref-tab-layout"><option value="wrap">Wrap</option><option value="pinned">Pinned</option><option value="scroll">One line</option></select>
 
             <span id="health-label-menu-name">Label menu item</span>
             <span class="health-pill" id="health-label-menu">-</span>
@@ -841,6 +845,30 @@ describe('preferences', () => {
         select.dispatchEvent(new Event('change'));
         await flush(30);
         expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { tabColorStyle: 'dot' });
+    });
+
+    test('tab bar layout shows the stored layout and saves a change (1.12.3)', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const select = document.getElementById('pref-tab-layout') as HTMLSelectElement;
+        expect(select.value).toBe('wrap');
+
+        select.value = 'scroll';
+        select.dispatchEvent(new Event('change'));
+        await flush(30);
+        expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { tabBarLayout: 'scroll' });
+
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, tabBarLayout: 'pinned' });
+        buildOptionsDOM();
+        await loadOptionsPage();
+        expect((document.getElementById('pref-tab-layout') as HTMLSelectElement).value).toBe('pinned');
+    });
+
+    test('the layout choices on the page are exactly the layouts there are', () => {
+        const html = fs.readFileSync(path.join(__dirname, '../src/options.html'), 'utf8');
+        const select = html.match(/<select id="pref-tab-layout"[\s\S]*?<\/select>/)?.[0] ?? '';
+        const values = Array.from(select.matchAll(/value="([^"]+)"/g), (m: RegExpMatchArray) => m[1]);
+        expect(values).toEqual([...TAB_BAR_LAYOUTS]);
     });
 
     test('saves the keyboard shortcuts toggle', async () => {

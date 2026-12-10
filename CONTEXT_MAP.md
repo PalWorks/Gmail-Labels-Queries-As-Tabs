@@ -67,7 +67,9 @@ Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
 | The "reload Gmail" notice every modal shows once orphaned, and the notice for a save that failed (settings full, or any other write error) | [src/modules/modals/contextNotice.ts](src/modules/modals/contextNotice.ts) |
 | Shared modal dialog accessibility: role, focus trap, focus return, key isolation | [src/modules/modals/dialogA11y.ts](src/modules/modals/dialogA11y.ts) |
 | How the copy of the content script already in a tab stands down when a newer copy arrives (the injection itself is `adoptOpenGmailTabs` in background.ts) | [src/modules/handover.ts](src/modules/handover.ts) |
-| Tab bar rendering, dropdowns, keyboard/aria | [src/modules/tabs.ts](src/modules/tabs.ts) |
+| Tab bar rendering, dropdowns, keyboard/aria; the three layouts' parts (ADR-055) | [src/modules/tabs.ts](src/modules/tabs.ts) |
+| The one-line layout's row: arrows, fades, unread dots, keeping the open tab in view, mouse drag, scrolling while a Gmail drag rests on an arrow, and where a drop may land (ADR-055) | [src/modules/tabStrip.ts](src/modules/tabStrip.ts) |
+| What the bar does when tabs do not fit: the three layouts, read safely (ADR-055) | [src/utils/tabBarLayout.ts](src/utils/tabBarLayout.ts) |
 | Unread counts: Gmail's own sidebar first, the Atom feed for labels it hides, read again after Gmail changes mail, only under the account's own path (ADR-030, ADR-052, ADR-053) | [src/modules/unread.ts](src/modules/unread.ts) |
 | The rating ask at the end of the tab bar, after a week and 30 tab clicks, and once at the third successful moment (ADR-042) | [src/modules/ratingNudge.ts](src/modules/ratingNudge.ts) |
 | "Sender icons are on" with Got it, Turn off and a close cross at the end of the tab bar, on the first two Gmail visits (ADR-045) | [src/modules/senderIconsChip.ts](src/modules/senderIconsChip.ts) |

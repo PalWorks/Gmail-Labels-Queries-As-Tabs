@@ -570,6 +570,16 @@ describe('updateTab clears a colour across the message boundary', () => {
         const other = applyOp(baseSettings(), { kind: 'setPrefs', prefs: { tabColorStyle: 'outline' } });
         expect(other.dropActionChoice).toBeUndefined();
     });
+
+    test('the tab bar layout is a plain, repeatable preference (1.12.3)', () => {
+        const op: SettingsOp = { kind: 'setPrefs', prefs: { tabBarLayout: 'scroll' } };
+        const once = applyOp(baseSettings(), op);
+        expect(once.tabBarLayout).toBe('scroll');
+        expect(applyOp(once, op)).toEqual(once);
+        expect(once.tabs).toEqual(baseSettings().tabs);
+        expect(once.dropActionChoice).toBeUndefined();
+        expect(once.senderIconsChoice).toBeUndefined();
+    });
 });
 
 // ---------------------------------------------------------------------------

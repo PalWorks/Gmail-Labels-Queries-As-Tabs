@@ -9,7 +9,8 @@
  * Which surface is chosen by the page's hash: #modal (Configure tabs),
  * #starter (starter tabs), #tabset (paste a tab set), #tour (the first-run tour),
  * #notice (the red notice), #droptip (the first drop's green notice with Settings, 1.12.1)
- * or #bar (the tab bar with the sender icons chip). `chrome.*` is a small in-memory stand-in, so
+ * #bar (the tab bar with the sender icons chip), or #bar-pinned and #bar-scroll (the same bar in
+ * the two other layouts, 1.12.3). `chrome.*` is a small in-memory stand-in, so
  * nothing here touches a real profile or the network.
  */
 
@@ -139,7 +140,13 @@ async function main(): Promise<void> {
             ms: 600000,
             action: { label: 'Settings', run: () => {} },
         });
-    } else if (surface === 'bar') {
+    } else if (surface === 'bar' || surface === 'bar-pinned' || surface === 'bar-scroll') {
+        // The two other layouts (1.12.3), with the last tab open so the one-line
+        // row has to bring it into view.
+        if (surface !== 'bar') {
+            setAppSettings({ ...SETTINGS, tabBarLayout: surface === 'bar-pinned' ? 'pinned' : 'scroll' });
+            history.replaceState(null, '', '#label/Spamletters');
+        }
         const tabs = await import('../../src/modules/tabs');
         const chip = await import('../../src/modules/senderIconsChip');
         const noop = () => {};
