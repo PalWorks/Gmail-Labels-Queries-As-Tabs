@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
+Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 
 ## Table of Contents
 
@@ -72,7 +72,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tabs** | Pin tabs for Gmail labels, search queries (`is:unread from:boss`), or hash views (`#starred`, `#sent`). Clicking the tab already showing reloads the list, as Gmail's sidebar does (1.12.1) |
 | **"Show as Tabs" in Gmail's own menu** | The three-dot menu beside any label, including sublabels, ends with "Show as Tabs", or "Remove from Tabs" if it already has one. The item hardcodes no Gmail class name: it clones one of Gmail's own menu items, so it inherits Gmail's styling and survives a Gmail rename. It lights up under the pointer like Gmail's own items, using a highlight learned from them at runtime. See ADR-022 and ADR-024 |
 | **Sender icons** | On by default from 1.12.0 (ADR-045). A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with the organisation's own icon, or a coloured letter if website icons are off. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
-| **When tabs don't fit** | Settings, "When tabs don't fit": wrap onto more rows (the default), wrap with + and the gear kept at the right of the first row, or one line with arrows that never grows. On one line the open tab is kept in view, a dot on an arrow flags unread mail out of view, the tabs scroll by trackpad, Shift + wheel or a click and drag, and holding a dragged email over an arrow scrolls to any tab (ADR-055) |
+| **When tabs don't fit** | Settings, "When tabs don't fit": wrap the tabs (the default; once they wrap, + and the gear stay at the right of the first row), or horizontally scroll them on one line with arrows that never grows. On one line the open tab is kept in view, a dot on an arrow flags unread mail out of view, the tabs scroll by trackpad, Shift + wheel or a click and drag, and holding a dragged email over an arrow scrolls to any tab (ADR-055) |
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab, shown from 1.12.1 as an outline around the tab, or as a dot before the name (Settings, Tab colors); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
@@ -376,7 +376,7 @@ Gmail-Labels-As-Tabs/
 │   │
 │   ├── modules/                      # Feature modules (extracted from content.ts)
 │   │   ├── state.ts                  # Shared state & DOM selectors
-│   │   ├── tabs.ts                   # Tab bar rendering & navigation; the three layouts
+│   │   ├── tabs.ts                   # Tab bar rendering & navigation; the two layouts
 │   │   ├── tabStrip.ts               # The one-line layout's row: arrows, reveal, drags
 │   │   ├── dragdrop.ts               # Drag and drop reordering
 │   │   ├── theme.ts                  # Theme management & Gmail dark detection
@@ -501,7 +501,7 @@ npx jest test/modals/
 | Hash decoding | `gmailHash.test.ts` | `+` before escapes, a stray `%`, and every caller using the one decoder |
 | Rating ask | `ratingNudge.test.ts` | When it is due, "Not now" and "Don't ask again", malformed stored state, and other tabs following |
 | Drag & Drop | `dragdrop.test.ts` | Horizontal/vertical drag, reorder logic, edge cases |
-| Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation, the three layouts, a tab menu following its tab |
+| Tab Rendering | `tabs.test.ts` | Tab creation, active state, hash navigation, the two layouts, a tab menu following its tab |
 | One-line row | `tabStrip.test.ts` | Arrows, fades, unread dots, keeping the open tab in view, mouse drag, scrolling while a Gmail drag rests on an arrow, disposal |
 | Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
@@ -531,7 +531,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 62 test files, 1715 test cases.**
+**Total: 62 test files, 1714 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -564,7 +564,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1715 tests across 62 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1714 tests across 62 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -725,7 +725,7 @@ competitors, notifications and the rating ask.
 ### v1.12.3: In progress (held until more features join it)
 
 - A new version clears the integration results an older one left in Settings (ADR-054, from a user's report)
-- When tabs don't fit: wrap as before, keep + and the gear in place, or one line with arrows (ADR-055, from a user's request)
+- When tabs don't fit: wrap them with + and the gear kept on the first row, or scroll them on one line with arrows (ADR-055, from a user's request)
 
 ### v1.12.2: Live on the Chrome Web Store (seen 2026-12-10)
 
@@ -808,7 +808,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1715 tests across 62 suites)
+npm test          # Jest (1714 tests across 62 suites)
 npm run build     # Verify production build
 ```
 

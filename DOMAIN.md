@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
+Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 
 ## The problem it solves
 
@@ -39,9 +39,9 @@ away, and it can automate routine cleanup of those labels.
 - **Tab colour.** An optional palette token on a tab, one of twelve. Decorative only, never
   the sole way to tell tabs apart.
 - **Tab bar layout.** What the bar does when its tabs do not fit (1.12.3, ADR-055), per
-  account: **wrap** (the default; more rows, + and the gear after the last tab), **pinned**
-  (more rows, + and the gear fixed at the right of the first row) or **one line** (`scroll`:
-  one row that scrolls sideways behind arrows). "Move tab" mode always draws it wrapped.
+  account: **wrap** (the default; once the tabs do not fit they take more rows, and + and the
+  gear stay at the right of the first row) or **one line** (`scroll`: one row that scrolls
+  sideways behind arrows). "Move tab" mode always draws the plain wrapped bar of 1.12.2.
 - **The row.** In the one-line layout, the strip that holds the tabs and scrolls. Its
   **arrows** (‹ ›) show only while the tabs overflow; a dot on one means a tab out of view
   that way has unread mail. A tab scrolled out of view cannot take a drop.

@@ -133,12 +133,12 @@ describe('getSettings', () => {
         expect((await getSettings('user@gmail.com')).tabColorStyle).toBe('dot');
     });
 
-    test('tab bar layout: "wrap" unless one of the three is stored (1.12.3)', async () => {
-        for (const bad of [undefined, 'sideways', 3, null, { a: 1 }]) {
+    test('tab bar layout: "wrap" unless one of the two is stored (1.12.3)', async () => {
+        for (const bad of [undefined, 'sideways', 'pinned', 3, null, { a: 1 }]) {
             mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], tabBarLayout: bad };
             expect((await getSettings('user@gmail.com')).tabBarLayout).toBe('wrap');
         }
-        for (const good of ['wrap', 'pinned', 'scroll']) {
+        for (const good of ['wrap', 'scroll']) {
             mockStorage['account_user@gmail.com'] = { tabs: [], rules: [], tabBarLayout: good };
             expect((await getSettings('user@gmail.com')).tabBarLayout).toBe(good);
         }

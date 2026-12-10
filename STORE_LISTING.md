@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T18:47:21+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts added)
+**Last updated:** 2026-12-10T20:56:39+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts cut to two)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -507,7 +507,7 @@ published item sends the listing back to review, so they waited for a version su
 Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00. 1.12.2 is live; its notes follow below.
 
 ```
-New: choose what the tab bar does when your tabs don't fit (Settings, "When tabs don't fit"): wrap onto more rows as before, keep + and settings in place, or one line with arrows that never grows. On one line the open tab stays in view, a dot on an arrow flags unread mail out of view, and holding a dragged email over an arrow scrolls to any tab.
+New: choose what the tab bar does when your tabs don't fit (Settings, "When tabs don't fit"): wrap the tabs, with + and settings kept on the first row, or scroll them on one line with arrows that never grows. On one line the open tab stays in view, a dot on an arrow flags unread mail out of view, and holding a dragged email over an arrow scrolls to any tab.
 
 Fixed: after an update, Settings no longer shows an old "Unavailable" message recorded by an earlier version. Each part shows "Not used yet" until it runs again.
 ```
@@ -978,6 +978,10 @@ something, a single reading is worth nothing.
       mouse drag that opened nothing, a plain click that did, a real Gmail drag held over ›
       scrolling the row with no hidden tab lit, the arrows hiding on a wider window, and a
       slow network (400 ms, 1.5 Mbps) settling correctly.
+- [x] Layouts cut to two (owner, 2026-12-10T20:56:39+00:00): "Wrap the tabs" is the pinned form, the
+      default; "Horizontally scroll the tabs" as before. 1714 tests pass serially with coverage, the
+      responsive audit passes 228 of 228 pairs, and live in the 9222 browser + and the gear sit on the
+      first row once tabs wrap and follow the last tab while they fit.
 - [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 

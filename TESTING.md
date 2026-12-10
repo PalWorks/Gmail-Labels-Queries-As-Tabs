@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
+Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 
 ## Philosophy
 
@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 62 suites, 1715 tests as of v1.12.3 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 62 suites, 1714 tests as of v1.12.3 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -352,8 +352,8 @@ at twelve sizes, 360x740, 390x844, 412x915, 768x1024, 1024x768, 1280x720, 1366x7
 - over a blank page, drawn by [scripts/responsive/harness.ts](scripts/responsive/harness.ts)
   with an in-memory `chrome.*`: Configure tabs, starter tabs, the tour, the tour's sender
   icons slide, the red notice with an action, and the tab bar with the sender icons chip, in
-  each of its three layouts (`gmail-bar-with-chip`, `gmail-bar-pinned`, `gmail-bar-scroll`,
-  1.12.3; the last with the last tab open, so the row has to bring it into view).
+  in both layouts (`gmail-bar-with-chip`, wrapping, and `gmail-bar-scroll`, 1.12.3, with the
+  last tab open, so the row has to bring it into view).
 
 **Table TS6: What the responsive audit fails on**
 

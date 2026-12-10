@@ -161,6 +161,17 @@ live run:
   240, with the wrap screenshots byte-identical to main's; live on the owner's Gmail (see
   STORE_LISTING.md, "For 1.12.3").
 
+### Cut to two layouts (2026-12-10T20:56:39+00:00)
+
+The owner simplified the choice to "Wrap the tabs" and "Horizontally scroll the tabs", wrap
+meaning the pinned form. `pinned` is gone from `TAB_BAR_LAYOUTS` (a stored one reads as
+`wrap`); the wrap layout is now a grid like the one-line layout (`minmax(0, max-content)`
+first track), so + and the gear follow the last tab while the tabs fit and stay on the first
+row once they wrap; "Move tab" mode sets no layout class and draws the plain 1.12.2 bar. The
+`gmail-bar-pinned` audit surface is gone, as the default bar now covers it. Verified: 1714 tests
+serially with coverage, lint, build, the responsive audit 228 of 228, and live in the 9222
+browser at 900, 1400, 1920 and 3200 px.
+
 ## Engineering review (2026-12-10T17:55:00+00:00)
 
 Run by `/plan-eng-review` with an outside voice (Codex). The owner asked for no interruptions,

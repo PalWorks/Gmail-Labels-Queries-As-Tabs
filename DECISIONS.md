@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
+Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1846,23 +1846,33 @@ run on the next Gmail page load. A break that survives the update is told in Gma
 ## ADR-055: What the tab bar does when its tabs do not fit
 
 Decided 2026-12-10 by the owner, from a preview of both layouts with the owner's additions
-(Table V1, V3). Recorded 2026-12-10T18:47:21+00:00.
+(Table V1, V3). Recorded 2026-12-10T18:47:21+00:00; cut to two choices 2026-12-10T20:56:39+00:00 (below).
 
 **Context.** The bar wraps onto more rows when its tabs do not fit, and + and the gear follow
 the last tab, so they move with every tab added. A user with a second set of labels asked for
 the bar not to grow (2026-12-10); the owner had wanted the same.
 
-**Decision.** A per-account preference `tabBarLayout`: `wrap` (default, unchanged), `pinned`
-(tabs wrap in their own area, + and the gear fixed at the right of the first row) or `scroll`
-(one row that scrolls sideways, with arrows). Settings offers it beside Tab colors.
+**Decision.** A per-account preference `tabBarLayout`, offered in Settings beside Tab colors
+as "Wrap the tabs" or "Horizontally scroll the tabs":
 
-- **One DOM shape for all three.** The tabs always sit in `.glt-tab-strip` and the sender icons
-  chip or rating ask in `.glt-bar-extras`. In `wrap` both are `display: contents`, so that bar
-  is the one it always was; the responsive audit's bar screenshots are byte-identical to
-  1.12.2's at all twelve widths. Everything that finds tabs already used descendant selectors.
-- **The one-line row is a grid track `minmax(0, max-content)`**, so + follows the last tab
-  while the tabs fit and the row shrinks once they do not. A flex row with wrapping could not
-  do both: a row as wide as its tabs breaks onto a line of its own.
+- `wrap`, the default: while the tabs fit, + and the gear follow the last tab as before; once
+  they do not, the tabs wrap in their own area and + and the gear stay at the right end of the
+  first row.
+- `scroll`: one row that scrolls sideways, with arrows.
+
+The first build offered three: plain wrapping as in 1.12.2, wrapping with + and the gear kept
+in place (`pinned`), and one line. The owner cut it to two on 2026-12-10T20:56:39+00:00, with wrapping meaning
+the pinned form: fewer choices for users, and the pinned form is the better wrap. A stored
+`pinned` from a test build reads as `wrap`, which is the same thing.
+
+- **One DOM shape for both.** The tabs always sit in `.glt-tab-strip` and the sender icons chip
+  or rating ask in `.glt-bar-extras`. "Move tab" mode sets no layout class, and there both are
+  `display: contents`, so that bar is the plain one of 1.12.2. Everything that finds tabs
+  already used descendant selectors.
+- **Both layouts make the bar a grid whose first track is `minmax(0, max-content)`**, so +
+  follows the last tab while the tabs fit and the tabs' area shrinks once they do not. A flex
+  row with wrapping could not do both: an area as wide as its tabs breaks onto a line of its
+  own.
 - **One controller per drawing** (`src/modules/tabStrip.ts`) owns overflow, arrows, fades,
   unread dots, revealing the open tab, the mouse drag and the scroll while a Gmail drag rests on
   an arrow. `renderTabs` disposes it before every redraw; every frame, timer, observer and
@@ -1880,8 +1890,9 @@ the bar not to grow (2026-12-10); the owner had wanted the same.
   `updateActiveTab` runs on every Gmail redraw, up to ten a second, so with the same tab open
   the reveal measures nothing.
 
-**Consequences.** The bar is unchanged unless a user picks another layout. In the one-line
-layout the sender icons chip and the rating ask take a second row while they show. The
+**Consequences.** Every user sees + and the gear stay on the first row once their tabs wrap;
+while the tabs fit, the bar is laid out as before. In both layouts the sender icons chip and
+the rating ask take a row of their own while they show. The
 in-Gmail settings dialog does not offer the setting, as it does not offer Tab colors. Smooth
 scrolling follows the browser's frames, so in a hidden or throttled window an arrow press
 completes when the window next draws (seen in the live test, 2026-12-10).

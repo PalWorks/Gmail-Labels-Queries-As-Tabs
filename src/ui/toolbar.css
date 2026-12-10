@@ -2315,27 +2315,38 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
 /* ===================================================================
    Tab bar layouts (1.12.3, ADR-055): what the bar does when its tabs do
    not fit. The tabs always sit in .glt-tab-strip, and the sender icons
-   chip or the rating ask in .glt-bar-extras. Wrapping, the default, draws
-   both as if they were not there, so that bar is the one it always was.
+   chip or the rating ask in .glt-bar-extras. With no layout class, as in
+   "Move tab" mode, both are drawn as if they were not there: the plain bar
+   of 1.12.2 and earlier.
    =================================================================== */
 .gmail-tabs-bar .glt-tab-strip,
 .gmail-tabs-bar .glt-bar-extras {
     display: contents;
 }
 
-/* Pinned: the tabs wrap in an area of their own, and + and the gear stay
-   at the right end of the first row, however many rows the tabs take. */
-.gmail-tabs-bar.glt-layout-pinned {
-    align-items: flex-start;
+/* Wrap, the default: a grid, so the tabs take the room they need and no
+   more (+ follows the last tab while they fit); once they do not, they wrap
+   in the room left, and + and the gear stay at the right end of the first
+   row, however many rows the tabs take. */
+.gmail-tabs-bar.glt-layout-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) repeat(2, auto) 1fr;
+    align-items: start;
 }
 
-.gmail-tabs-bar.glt-layout-pinned .glt-tab-strip {
+.gmail-tabs-bar.glt-layout-wrap .glt-tab-strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    flex: 1 1 0;
     min-width: 0;
+}
+
+/* Top aligned, so + and the gear stay on the first row: a tab is 34px with
+   its border and they are 32px, so 1px down centres them on it, where the
+   plain bar's centring put them. */
+.gmail-tabs-bar.glt-layout-wrap > .gmail-tab-btn {
+    margin-top: 1px;
 }
 
 /* One line: a grid, so the row of tabs takes the room it needs and no
@@ -2487,9 +2498,9 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     display: block;
 }
 
-/* Pinned and one line: the sender icons chip or the rating ask takes a
+/* Wrap and one line: the sender icons chip or the rating ask takes a
    row of its own below, while it shows, so the tabs keep theirs. */
-.gmail-tabs-bar.glt-layout-pinned .glt-bar-extras,
+.gmail-tabs-bar.glt-layout-wrap .glt-bar-extras,
 .gmail-tabs-bar.glt-layout-scroll .glt-bar-extras {
     display: flex;
     flex: 1 0 100%;
@@ -2499,7 +2510,7 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     gap: 8px;
 }
 
-#gmail-labels-as-tabs-bar.glt-layout-pinned .glt-bar-extras > *,
+#gmail-labels-as-tabs-bar.glt-layout-wrap .glt-bar-extras > *,
 #gmail-labels-as-tabs-bar.glt-layout-scroll .glt-bar-extras > * {
     margin-left: 0;
 }

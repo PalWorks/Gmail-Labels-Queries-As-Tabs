@@ -8,23 +8,24 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.12.3] - unreleased (held for more features)
 
-_Updated 2026-12-10T18:47:21+00:00._
+_Updated 2026-12-10T20:56:39+00:00._
 
 ### Added
 
 - **What the bar does when tabs don't fit** (ADR-055). A new setting in Settings, Preferences,
   "When tabs don't fit", from a user with many tabs (2026-12-10) and the owner's own wish:
-  - **Wrap onto more rows**, the default: the bar as it always was, drawn pixel for pixel the same.
-  - **Wrap, keep + and settings in place**: tabs wrap in their own area, and + and the gear
-    stay at the right end of the first row however many rows the tabs take.
-  - **One line with arrows**: the bar never grows. Tabs scroll sideways behind circled ‹ and ›
+  - **Wrap the tabs**, the default: while the tabs fit, + and the gear follow the last tab as
+    before; once they do not, the tabs wrap in their own area and + and the gear stay at the
+    right end of the first row however many rows the tabs take. The sender icons chip and the
+    rating ask, while they show, take a row of their own below the tabs.
+  - **Horizontally scroll the tabs**: the bar never grows. Tabs scroll sideways behind circled ‹ and ›
     arrows, which page one screenful and grey out at either end; + and the gear stay fixed on
     the right. The arrows show only while the tabs do not fit, and a soft fade marks an edge
     with more tabs beyond it. The open tab is brought into view when it changes; a dot on an
     arrow says a tab out of view that way has unread mail; trackpad swipes, Shift + mouse
     wheel and clicking and dragging the tabs scroll the row (a drag never opens a tab);
     holding a dragged email over an arrow scrolls the row, so a drop can reach any tab, and a
-    tab scrolled out of view never takes a drop. "Move tab" mode is always drawn wrapped.
+    tab scrolled out of view never takes a drop. "Move tab" mode is always the plain wrapped bar of 1.12.2.
   - The row keeps its place when the bar is redrawn or Gmail moves it to another view, an
     open tab menu follows its tab along the row, and a touch swipe or a tab reached with the
     keyboard is not pulled back to the open tab.

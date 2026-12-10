@@ -855,21 +855,19 @@ describe('tab bar layouts', () => {
         const bar = draw();
         expect(order(bar)).toEqual(['glt-tab-strip', 'gmail-tab-btn', 'gmail-tab-btn']);
         expect(bar.querySelectorAll('.glt-tab-strip > .gmail-tab')).toHaveLength(3);
-        expect(bar.classList.contains('glt-layout-pinned')).toBe(false);
+        expect(bar.classList.contains('glt-layout-wrap')).toBe(true);
         expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
         expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
     });
 
-    test('an unknown stored layout draws as wrap', () => {
-        const bar = draw('sideways');
-        expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
-        expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
-    });
-
-    test('pinned: the same parts, marked pinned', () => {
-        const bar = draw('pinned');
-        expect(bar.classList.contains('glt-layout-pinned')).toBe(true);
-        expect(order(bar)).toEqual(['glt-tab-strip', 'gmail-tab-btn', 'gmail-tab-btn']);
+    test('an unknown stored layout, or the "pinned" of an early 1.12.3 build, draws as wrap', () => {
+        for (const stored of ['sideways', 'pinned']) {
+            const bar = draw(stored);
+            expect(bar.classList.contains('glt-layout-wrap')).toBe(true);
+            expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+            expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
+            bar.remove();
+        }
     });
 
     test('one line: the arrows sit between the tabs and +, as real buttons with names', () => {
@@ -891,14 +889,16 @@ describe('tab bar layouts', () => {
         mockState.currentSettings = { ...mockState.currentSettings, tabBarLayout: 'wrap' };
         renderTabs();
         expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.classList.contains('glt-layout-wrap')).toBe(true);
         expect(bar.classList.contains('glt-overflowing')).toBe(false);
         expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
     });
 
-    test('move mode is always drawn wrapped, whatever the layout', () => {
+    test('move mode is always the plain wrapped bar, whatever the layout', () => {
         dragdrop.isMoveMode = true;
         const bar = draw('scroll');
         expect(bar.classList.contains('glt-layout-scroll')).toBe(false);
+        expect(bar.classList.contains('glt-layout-wrap')).toBe(false);
         expect(bar.querySelector('.glt-scroll-nav')).toBeNull();
         expect(bar.querySelector('.done-btn')).not.toBeNull();
     });

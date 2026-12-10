@@ -3,7 +3,7 @@
 Storage schema and data shapes for **Gmail Labels and Search Queries as Tabs**. The
 source of truth is [src/utils/storage.ts](src/utils/storage.ts); this file explains it.
 
-Last updated: 2026-12-10T18:47:21+00:00 (v1.12.3)
+Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 
 ## Storage areas
 
@@ -171,7 +171,7 @@ interface Settings {
   dropAction?: 'replace' | 'move' | 'label'; // 1.12.1: 'replace' unless chosen (ADR-051)
   dropActionChoice?: true;        // 1.12.1: set by applyOp when the drop setting is picked
   tabColorStyle?: 'dot' | 'outline'; // 1.12.1: how tab colors show on the bar; 'outline' unless 'dot'
-  tabBarLayout?: 'wrap' | 'pinned' | 'scroll'; // 1.12.3: when tabs don't fit (ADR-055); 'wrap' unless one of the others
+  tabBarLayout?: 'wrap' | 'scroll'; // 1.12.3: when tabs don't fit (ADR-055); 'wrap' unless 'scroll' is stored
   rev?: number;               // optimistic-concurrency token, see below
 }
 

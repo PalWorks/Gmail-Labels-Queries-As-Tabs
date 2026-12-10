@@ -195,9 +195,9 @@ export function disposeTabs(): void {
 /** On the bar while tab colours show as outlines instead of dots (1.12.1). */
 export const COLOR_OUTLINE_CLASS = 'glt-color-outline';
 
-/** On the bar for the two layouts that are not plain wrapping (1.12.3, ADR-055). */
-export const LAYOUT_CLASSES: Record<Exclude<TabBarLayout, 'wrap'>, string> = {
-    pinned: 'glt-layout-pinned',
+/** On the bar for each layout (1.12.3, ADR-055); with neither, as in "Move tab" mode, the bar is the plain one of 1.12.2. */
+export const LAYOUT_CLASSES: Record<TabBarLayout, string> = {
+    wrap: 'glt-layout-wrap',
     scroll: 'glt-layout-scroll',
 };
 
@@ -223,17 +223,17 @@ function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
  * Render all tabs into the tab bar based on current settings.
  *
  * The tabs go in one container, `.glt-tab-strip`, in every layout. Wrapping
- * draws it as if it were not there (`display: contents`), so the bar is the
- * one it always was; the pinned layout makes it a wrapping area of its own
- * beside + and the gear; the one-line layout makes it a row that scrolls, with
- * arrows, managed by tabStrip.ts. Move mode is always drawn wrapped: reordering
- * needs every tab on screen.
+ * makes it a wrapping area of its own beside + and the gear, so they stay at
+ * the right end of the first row; the one-line layout makes it a row that
+ * scrolls, with arrows, managed by tabStrip.ts. "Move tab" mode draws it as if
+ * it were not there (`display: contents`), the plain bar of 1.12.2 and
+ * earlier: reordering needs every tab on screen and nothing else moving.
  */
 export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
     const chosen = tabBarLayoutOf(getAppSettings()!.tabBarLayout);
-    const layout: TabBarLayout = isMoveMode ? 'wrap' : chosen;
+    const layout: TabBarLayout | null = isMoveMode ? null : chosen;
     // Where the one-line row was scrolled to is kept while one line is the
     // chosen layout, across "Move tab" mode too, and forgotten otherwise.
     if (chosen === 'scroll') disposeTabStrip();
@@ -245,7 +245,7 @@ export function renderTabs(): void {
 
     const handleDrop = createHandleDrop(renderTabs);
 
-    bar.classList.toggle(LAYOUT_CLASSES.pinned, layout === 'pinned');
+    bar.classList.toggle(LAYOUT_CLASSES.wrap, layout === 'wrap');
     bar.classList.toggle(LAYOUT_CLASSES.scroll, layout === 'scroll');
     const strip = document.createElement('div');
     strip.className = STRIP_CLASS;

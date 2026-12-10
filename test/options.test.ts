@@ -211,7 +211,7 @@ function buildOptionsDOM(): void {
             <input type="checkbox" id="pref-shortcuts">
             <select id="pref-drop-action"><option value="replace">Replace</option><option value="move">Move</option><option value="label">Label</option></select>
             <select id="pref-color-style"><option value="outline">Outline</option><option value="dot">Dot</option></select>
-            <select id="pref-tab-layout"><option value="wrap">Wrap</option><option value="pinned">Pinned</option><option value="scroll">One line</option></select>
+            <select id="pref-tab-layout"><option value="wrap">Wrap</option><option value="scroll">Scroll</option></select>
 
             <span id="health-label-menu-name">Label menu item</span>
             <span class="health-pill" id="health-label-menu">-</span>
@@ -858,10 +858,10 @@ describe('preferences', () => {
         await flush(30);
         expect(mockSavePreferences).toHaveBeenCalledWith('user@gmail.com', { tabBarLayout: 'scroll' });
 
-        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, tabBarLayout: 'pinned' });
+        mockGetSettings.mockResolvedValue({ ...DEFAULT_SETTINGS, tabBarLayout: 'scroll' });
         buildOptionsDOM();
         await loadOptionsPage();
-        expect((document.getElementById('pref-tab-layout') as HTMLSelectElement).value).toBe('pinned');
+        expect((document.getElementById('pref-tab-layout') as HTMLSelectElement).value).toBe('scroll');
     });
 
     test('the layout choices on the page are exactly the layouts there are', () => {

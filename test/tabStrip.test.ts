@@ -705,7 +705,7 @@ describe('where a drop can land', () => {
         expect(pointInStripView(r.tabs[4], 430)).toBe(false);
     });
 
-    test('with no one-line row (wrap, pinned), every point counts', () => {
+    test('with no one-line row (wrap, or move mode), every point counts', () => {
         const r = rig(10, 400);
         expect(pointInStripView(r.tabs[4], 5000)).toBe(true);
     });

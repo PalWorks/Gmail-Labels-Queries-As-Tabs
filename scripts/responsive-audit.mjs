@@ -325,13 +325,7 @@ async function main() {
             },
         },
         { id: 'gmail-bar-with-chip', url: harness('bar'), ready: 'html[data-ready="bar"]', desktopOnly: true },
-        // The two other layouts (1.12.3): pinned + and gear, and one line with arrows.
-        {
-            id: 'gmail-bar-pinned',
-            url: harness('bar-pinned'),
-            ready: 'html[data-ready="bar-pinned"]',
-            desktopOnly: true,
-        },
+        // The other layout (1.12.3): one line with arrows.
         {
             id: 'gmail-bar-scroll',
             url: harness('bar-scroll'),
