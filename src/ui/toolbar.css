@@ -2389,10 +2389,11 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     /* A trackpad swipe that reaches the end must not go Back in history. */
     overscroll-behavior-x: contain;
     scrollbar-width: none;
-    /* Room inside the scrolling row for focus rings and the drop outline,
-       given back by the margin so the bar keeps its height. */
-    padding: 6px 4px;
-    margin: -6px -4px;
+    /* Room inside the scrolling row for focus rings and the drop outline
+       and its glow (8px blur, 2px down), given back by the margin so the bar
+       keeps its height. */
+    padding: 10px 4px;
+    margin: -10px -4px;
     user-select: none;
     -webkit-user-select: none;
 }

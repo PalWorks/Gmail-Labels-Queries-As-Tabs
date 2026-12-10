@@ -234,7 +234,7 @@ export function renderTabs(): void {
     if (!bar || !getAppSettings()) return;
     // An open tab menu belongs to a button this redraw replaces: Escape would
     // send focus to a button that is gone, and the tab may be gone too.
-    if (activeDropdown) closeDropdown();
+    const refocusTabId = closeDropdownForRedraw();
     const chosen = tabBarLayoutOf(getAppSettings()!.tabBarLayout);
     const layout: TabBarLayout | null = isMoveMode ? null : chosen;
     // Where the one-line row was scrolled to is kept while one line is the
@@ -466,6 +466,7 @@ export function renderTabs(): void {
     if (arrows) {
         mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next, onUpdate: () => followDropdown(strip) });
     }
+    if (refocusTabId !== null) focusTabMenuButton(bar, refocusTabId);
 }
 
 // ---------------------------------------------------------------------------
@@ -601,7 +602,7 @@ function followDropdown(strip: HTMLElement): void {
         (t) => t.dataset.tabId === activeDropdownTabId
     );
     if (!tabEl) {
-        closeDropdown();
+        closeDropdownForRedraw();
         return;
     }
     // Every read before the writes, so a scroll frame lays out once.
@@ -609,11 +610,33 @@ function followDropdown(strip: HTMLElement): void {
     const view = strip.getBoundingClientRect();
     const room = window.innerWidth - activeDropdown.offsetWidth - 8;
     if (r.right <= view.left || r.left >= view.right) {
-        closeDropdown();
+        const refocus = closeDropdownForRedraw();
+        if (refocus !== null) focusTabMenuButton(strip, refocus);
         return;
     }
     activeDropdown.style.top = `${r.bottom + 4}px`;
     activeDropdown.style.left = `${Math.max(8, Math.min(r.left, room))}px`;
+}
+
+/**
+ * Close the tab menu for a reason of the bar's own (a redraw, its tab leaving
+ * the row). Returns the menu's tab when the menu had keyboard focus, so focus
+ * can go back to that tab instead of falling to the page and Gmail's shortcuts.
+ */
+function closeDropdownForRedraw(): string | null {
+    if (!activeDropdown) return null;
+    const hadFocus = activeDropdown.contains(document.activeElement);
+    const tabId = activeDropdownTabId;
+    closeDropdown();
+    return hadFocus ? tabId : null;
+}
+
+/** Focus a tab's menu button, or the first tab's name if the tab is gone. */
+function focusTabMenuButton(root: HTMLElement, tabId: string): void {
+    const tabEl = Array.from(root.querySelectorAll<HTMLElement>('.gmail-tab')).find((t) => t.dataset.tabId === tabId);
+    const target =
+        tabEl?.querySelector<HTMLElement>('.gmail-tab-menu-btn') ?? root.querySelector<HTMLElement>('.tab-name');
+    target?.focus({ preventScroll: true });
 }
 
 function closeDropdownOutside(e: MouseEvent): void {

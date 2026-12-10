@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T22:08:07+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts cut to two)
+**Last updated:** 2026-12-10T22:50:45+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts cut to two)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -989,8 +989,13 @@ something, a single reading is worth nothing.
       structured review; nine more fixes, each with a test or audit check that failed first (arrow
       flicker at a few pixels over, right-to-left Gmail, a right-click or blur leaving a press behind,
       a page swipe counted as a row scroll, focus on a hidden arrow, drops in the fading edge, a menu
-      over a hidden row, a redraw while hidden, any redraw closing the tab menu); 1735 tests serially
-      with coverage; the responsive audit 252 of 252; live in the 9222 browser, settings restored exactly.
+      over a hidden row, a redraw while hidden, any redraw closing the tab menu); the responsive audit
+      252 of 252; live in the 9222 browser, settings restored exactly.
+- [x] Third full pass (2026-12-10T22:50:45+00:00), the review's cap of three editing passes: specialists, red team, Claude
+      and Codex adversarial, Codex structured (gate pass). Eight more fixes with tests, plus one found
+      in the live test: a tab opened just before Gmail moved the bar was not brought into view (the
+      place to come back to was taken before the scroll landed). 1744 tests serially with coverage;
+      the responsive audit 252 of 252; live in the 9222 browser, settings restored exactly.
 - [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 

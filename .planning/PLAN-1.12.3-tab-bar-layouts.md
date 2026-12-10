@@ -212,6 +212,27 @@ button it replaces. Live: with reduced motion emulated, opening Sent moved the r
 without it the hidden 9222 window drew no frames for the smooth scroll, as recorded before.
 Verified: 1735 tests serially with coverage, lint, build, the responsive audit 252 of 252.
 
+### Third full pass (2026-12-10T22:50:45+00:00)
+
+All reviewers again, red team included. Codex structured: gate pass (P2: in right-to-left Gmail
+the bar is mirrored, tabs on the right and + and the gear on the left, kept as the expected
+right-to-left order; P3: a trailing blank line, fixed). Fixed, each with a test that failed first:
+the open tab was not revealed when it changed while the row was hidden (now retried once it
+shows); a frame put an old place back over a newly revealed tab (place first, then reveal);
+dispose ignored a hide seen since the last update; a cancelled touch left a stale mark that turned
+the next reveal into a user scroll; a mostly vertical trackpad scroll counted as moving the row; a
+second arrow press during a smooth scroll paged from where the row was, not where it was heading;
+a redraw mid-drag let the release click open a tab; a tab menu closed by the bar while it had
+keyboard focus dropped focus to the page (now back to the tab's menu button); the drop glow was
+clipped in the one-line row (10px room, layout byte-identical). The live test found one more: a
+tab revealed just before Gmail moved and redrew the bar lost that place (the scroll target is now
+the place to come back to). Verified: 1744 tests serially with coverage, lint, build, the
+responsive audit 252 of 252, live in the 9222 browser with reduced motion emulated (Sent, then
+Inbox, brought into view after paging away).
+
+Not changed, for the owner: Settings export carries tabs, rules and theme only, so the layout,
+like every other preference, is not in a backup file.
+
 ## Engineering review (2026-12-10T17:55:00+00:00)
 
 Run by `/plan-eng-review` with an outside voice (Codex). The owner asked for no interruptions,

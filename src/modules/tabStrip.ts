@@ -114,7 +114,8 @@ class StripController {
     private userScrolled = false;
 
     private endMouseDrag: (() => void) | null = null;
-    private swallowClick = false;
+    /** Where a smooth scroll is heading, so a second arrow press pages on from there. */
+    private target: number | null = null;
     private hover: { dir: 1 | -1; button: HTMLButtonElement; timer: ReturnType<typeof setTimeout> } | null = null;
 
     constructor(parts: StripParts, memory: Memory | null) {
@@ -153,7 +154,7 @@ class StripController {
             'wheel',
             (e) => {
                 const w = e as WheelEvent;
-                if (w.deltaX !== 0 || w.shiftKey) this.userScrolled = true;
+                if (Math.abs(w.deltaX) > Math.abs(w.deltaY) || w.shiftKey) this.userScrolled = true;
             },
             { passive: true }
         );
@@ -298,6 +299,9 @@ class StripController {
             if (this.disposed) return;
             const doReveal = this.pendingReveal;
             this.pendingReveal = false;
+            // Back from a move or a hide first, so the place put back cannot
+            // land over the tab brought into view below.
+            this.followMove();
             // A late resize (a count or a font arriving) can push the open tab
             // out again: bring it back until the user has moved the row.
             const active = doReveal && !this.userScrolled ? this.activeTab() : null;
@@ -354,6 +358,7 @@ class StripController {
 
         this.overflowing = overflowing;
         this.lastLeft = left;
+        if (this.target !== null && Math.abs(left - this.target) <= 1) this.target = null;
         this.bar.classList.toggle(OVERFLOW_CLASS, overflowing);
         s.classList.toggle(FADE_START_CLASS, !atStart);
         s.classList.toggle(FADE_END_CLASS, !atEnd);
@@ -389,8 +394,13 @@ class StripController {
     private scrollTo(left: number, smooth: boolean): void {
         const s = this.strip;
         const to = Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth));
+        const glide = smooth && !reducedMotion();
+        this.target = glide ? to : null;
+        // Where the row is going is the place to come back to: Gmail can move
+        // or redraw the bar before the next update records it.
+        this.lastLeft = to;
         if (typeof s.scrollTo === 'function') {
-            s.scrollTo({ left: to, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
+            s.scrollTo({ left: to, behavior: glide ? 'smooth' : 'auto' });
         } else {
             s.scrollLeft = to;
         }
@@ -430,8 +440,15 @@ class StripController {
             if (moved) this.schedule(false);
             return;
         }
+        // Hidden: nothing can be measured. Not marked done, so the next Gmail
+        // redraw with the row shown brings the tab in.
+        if (this.strip.clientWidth === 0) {
+            this.schedule(false);
+            return;
+        }
         this.revealedId = id;
         this.userScrolled = false;
+        this.panFrom = null;
         if (active) this.reveal(active, smooth);
         this.schedule(false);
     }
@@ -439,7 +456,9 @@ class StripController {
     page(dir: 1 | -1): void {
         if (this.disposed) return;
         this.userScrolled = true;
-        this.scrollTo(this.strip.scrollLeft + dir * this.strip.clientWidth * PAGE_FRACTION, true);
+        this.panFrom = null;
+        const from = this.target ?? this.strip.scrollLeft;
+        this.scrollTo(from + dir * this.strip.clientWidth * PAGE_FRACTION, true);
     }
 
     private onPointerDown(e: PointerEvent): void {
@@ -481,12 +500,13 @@ class StripController {
             window.removeEventListener('pointercancel', end, true);
             this.endMouseDrag = null;
             s.classList.remove(GRABBING_CLASS);
-            if (moved && !this.disposed) {
+            if (moved) {
                 // The click this release makes comes before the next task: swallow
-                // that one, and never a later one.
-                this.swallowClick = true;
+                // that one, and never a later one. Kept outside the controller,
+                // so a redraw mid-drag still swallows it on the new row.
+                swallowClick = true;
                 setTimeout(() => {
-                    this.swallowClick = false;
+                    swallowClick = false;
                 }, 0);
             }
         };
@@ -497,8 +517,8 @@ class StripController {
     }
 
     private onClickCapture(e: Event): void {
-        if (!this.swallowClick) return;
-        this.swallowClick = false;
+        if (!swallowClick) return;
+        swallowClick = false;
         e.preventDefault();
         e.stopPropagation();
     }
@@ -537,18 +557,18 @@ class StripController {
     dispose(): Memory {
         // A bar Gmail has just moved, or has hidden, reads 0 until the next
         // update puts it back.
-        const unsettled = this.where().some((el, i) => el !== this.place[i]) || this.strip.clientWidth === 0;
+        const unsettled =
+            this.detached || this.where().some((el, i) => el !== this.place[i]) || this.strip.clientWidth === 0;
         const memory: Memory = {
             left: unsettled && this.strip.scrollLeft <= 1 ? this.lastLeft : this.strip.scrollLeft,
             activeId: this.revealedId,
             userScrolled: this.userScrolled,
         };
+        this.endMouseDrag?.();
         this.disposed = true;
         this.cancelFrame?.();
         this.cancelFrame = null;
-        this.endMouseDrag?.();
         this.stopHover();
-        this.swallowClick = false;
         this.cleanups.forEach((undo) => undo());
         this.cleanups.length = 0;
         this.bar.classList.remove(OVERFLOW_CLASS);
@@ -558,6 +578,8 @@ class StripController {
 
 let current: StripController | null = null;
 let memory: Memory | null = null;
+/** The click a mouse drag of the row ends in, swallowed once on whichever row is drawn then. */
+let swallowClick = false;
 
 /**
  * Start managing a freshly drawn one-line row. Call after the open tab is
@@ -579,6 +601,7 @@ export function disposeTabStrip(): void {
 export function resetTabStrip(): void {
     disposeTabStrip();
     memory = null;
+    swallowClick = false;
 }
 
 /** The open tab changed (or Gmail moved the bar): bring it into view. */

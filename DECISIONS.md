@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-10T22:08:07+00:00 (v1.12.3)
+Last updated: 2026-12-10T22:50:45+00:00 (v1.12.3)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1901,4 +1901,3 @@ Added 2026-12-10T22:08:07+00:00, from the second full review: the one-line row a
 in right-to-left Gmail (Hebrew, Arabic), where a row's scroll positions run negative; tab names
 keep their own direction. Any redraw closes an open tab menu, since it replaces the menu's
 button. A drop in a fading edge does not count.
-

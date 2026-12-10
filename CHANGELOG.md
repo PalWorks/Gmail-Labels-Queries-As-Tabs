@@ -8,7 +8,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.12.3] - unreleased (held for more features)
 
-_Updated 2026-12-10T22:08:07+00:00._
+_Updated 2026-12-10T22:50:45+00:00._
 
 ### Added
 

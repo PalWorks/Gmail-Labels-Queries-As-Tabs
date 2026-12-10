@@ -1054,15 +1054,148 @@ describe('re-review: the row and the pointer', () => {
         // and lands later; a direct write before then cancels it.
         r.view.width = 400;
         let landing: number | null = null;
+        const desc = Object.getOwnPropertyDescriptor(r.strip, 'scrollLeft')!;
+        Object.defineProperty(r.strip, 'scrollLeft', {
+            configurable: true,
+            get: desc.get,
+            set: (v: number) => {
+                landing = null; // a direct write cancels a smooth scroll under way
+                desc.set!.call(r.strip, v);
+            },
+        });
         r.scrollTo.mockImplementation((o: { left: number; behavior?: string }) => {
             if (o.behavior === 'smooth') landing = o.left;
-            else r.strip.scrollLeft = o.left;
+            else desc.set!.call(r.strip, o.left);
         });
         revealActiveTab();
         r.strip.dispatchEvent(new Event('scroll'));
         frame();
-        if (landing !== null && r.strip.scrollLeft <= 1) r.strip.scrollLeft = landing;
+        if (landing !== null) desc.set!.call(r.strip, landing);
         const start = 4 + 1 * (TAB_W + GAP);
         expect(r.strip.scrollLeft).toBeLessThanOrEqual(start);
+    });
+
+    test('a tab opened while the row is hidden is brought in when the row shows (not marked done unseen)', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.view.width = 0;
+        r.tabs[0].classList.remove('active');
+        r.tabs[8].classList.add('active');
+        revealActiveTab(); // hidden: nothing can be measured
+        r.view.width = 400;
+        r.scrollTo.mockClear();
+        revealActiveTab(); // the next Gmail redraw, row shown
+        expect(r.scrollTo).toHaveBeenCalled();
+    });
+
+    test('a resize after the row was out of the page reveals the open tab, not the old place', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 0 });
+            mount(r);
+            r.strip.scrollLeft = 500;
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            r.bar.remove(); // Gmail takes the bar out
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            document.body.appendChild(r.bar); // and puts it back
+            r.view.left = 0; // a moved element starts again at 0
+            fire();
+            frame();
+            expect(r.strip.scrollLeft).toBeLessThanOrEqual(1); // the open tab, first, is in view
+        });
+    });
+
+    test('a cancelled touch that moved nothing does not turn the next reveal into a user scroll', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 0 });
+            mount(r);
+            pointer('pointerdown', r.tabs[1], 300, { pointerType: 'touch' });
+            pointer('pointercancel', window, 300, { pointerType: 'touch' });
+            r.tabs[0].classList.remove('active');
+            r.tabs[8].classList.add('active');
+            revealActiveTab();
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            r.view.left = 0; // pushed out again by a late widening
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
+        });
+    });
+
+    test('a mostly vertical trackpad scroll is not the user moving the row', () => {
+        withResize((fire) => {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            r.strip.dispatchEvent(new WheelEvent('wheel', { deltaX: 2, deltaY: 60 }));
+            r.view.left = 0;
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
+        });
+    });
+
+    test('two quick arrow presses page twice, from where the first is heading', () => {
+        const r = rig(20, 400);
+        mount(r);
+        r.scrollTo.mockImplementation(() => {}); // a smooth scroll still under way
+        r.next.click();
+        r.next.click();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 2 * 340, behavior: 'smooth' });
+    });
+
+    test('a redraw mid-drag still swallows the click the release makes', () => {
+        const r = rig(10, 400);
+        mount(r);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 200);
+        disposeTabStrip();
+        const r2 = rig(10, 400);
+        mount(r2);
+        const opened = jest.fn();
+        r2.tabs[2].addEventListener('click', opened);
+        r2.tabs[2].click();
+        expect(opened).not.toHaveBeenCalled();
+    });
+
+    test('a redraw right after a hidden-then-shown row keeps its place', () => {
+        withResize((fire) => {
+            const r = rig(10, 400);
+            mount(r);
+            r.strip.scrollLeft = 300;
+            r.strip.dispatchEvent(new Event('scroll'));
+            frame();
+            r.view.width = 0;
+            r.view.left = 0;
+            fire();
+            frame();
+            r.view.width = 400; // shown again, no update yet
+            disposeTabStrip();
+            mount(r);
+            expect(r.strip.scrollLeft).toBe(300);
+        });
+    });
+
+    test('a tab brought into view just before Gmail moves the bar keeps that place through the redraw', () => {
+        const r = rig(10, 400, { active: 9 });
+        mount(r);
+        frame();
+        // Another tab opens and is brought in; Gmail then moves the bar to the
+        // new view (a moved element reads 0) and the bar is redrawn, before
+        // any frame has run.
+        r.tabs[9].classList.remove('active');
+        r.tabs[1].classList.add('active');
+        revealActiveTab();
+        const target = r.strip.scrollLeft;
+        const parent = document.createElement('section');
+        document.body.appendChild(parent);
+        parent.appendChild(r.bar);
+        r.view.left = 0;
+        disposeTabStrip();
+        mount(r);
+        expect(r.strip.scrollLeft).toBe(target);
     });
 });

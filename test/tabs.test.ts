@@ -985,4 +985,29 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         renderTabs();
         expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
     });
+
+    test('a menu closed by a redraw while it had focus gives focus back to the menu button of its tab', () => {
+        document.body.innerHTML = '';
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: mockTabs,
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+            tabBarLayout: 'wrap',
+        };
+        renderTabs();
+        (
+            bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn') as HTMLElement
+        ).click();
+        const item = document.querySelector<HTMLElement>(
+            '.gmail-tab-dropdown [role="menuitem"], .gmail-tab-dropdown button'
+        );
+        item?.focus();
+        expect(document.querySelector('.gmail-tab-dropdown')!.contains(document.activeElement)).toBe(true);
+        renderTabs();
+        const button = bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn');
+        expect(document.activeElement).toBe(button);
+    });
 });
