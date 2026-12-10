@@ -251,7 +251,7 @@ function sanitizeShortcutPref(settings: Settings): void {
 }
 
 /** Anything that is not a known drop setting, tab colour style or bar layout reads as the default. */
-function sanitizeDropAction(settings: Settings): void {
+function sanitizeDropAndBarPrefs(settings: Settings): void {
     if (settings.dropAction !== 'replace' && settings.dropAction !== 'move' && settings.dropAction !== 'label') {
         settings.dropAction = DEFAULT_SETTINGS.dropAction;
     }
@@ -386,7 +386,7 @@ export async function getSettings(accountId: string): Promise<Settings> {
                     sanitizeSenderIconPrefs(settings);
                     resolveSenderIconsDefault(stored, settings);
                     sanitizeShortcutPref(settings);
-                    sanitizeDropAction(settings);
+                    sanitizeDropAndBarPrefs(settings);
                     resolveDropActionDefault(stored, settings);
                     resolve(settings);
                 } catch (e) {

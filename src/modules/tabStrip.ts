@@ -127,9 +127,13 @@ class StripController {
             { passive: true }
         );
         // A tab reached with the keyboard is brought out from under the fade.
+        // Reaching another tab counts as the user's own scroll, or the next
+        // Gmail redraw would pull the row back to the open tab and hide it.
         this.listen(this.strip, 'focusin', (e) => {
             const tab = e.target instanceof Element ? e.target.closest<HTMLElement>('.gmail-tab') : null;
-            if (tab) this.reveal(tab, false);
+            if (!tab) return;
+            if (tab !== this.activeTab()) this.userScrolled = true;
+            this.reveal(tab, false);
         });
         // A Gmail drag that leaves the window or the page never sends its
         // mouseup here, so these end the scrolling it started.
@@ -161,6 +165,7 @@ class StripController {
         const active = this.activeTab();
         const activeId = active?.dataset.tabId ?? null;
         if (memory) this.strip.scrollLeft = memory.left;
+        this.lastLeft = this.strip.scrollLeft;
         if (memory && memory.activeId === activeId) {
             this.revealedId = activeId;
             this.userScrolled = memory.userScrolled;
@@ -197,11 +202,14 @@ class StripController {
      * beside the new view's toolbar), and a moved element starts again at
      * scroll position 0. Put the row back where it was.
      */
-    private followMove(): void {
+    private followMove(): boolean {
+        // Out of the page for a moment: nothing to measure, and nothing to forget.
+        if (!this.bar.isConnected) return false;
         const now = this.where();
-        if (now[0] === this.place[0] && now[1] === this.place[1]) return;
+        if (now[0] === this.place[0] && now[1] === this.place[1]) return false;
         this.place = now;
         if (this.strip.scrollLeft <= 1 && this.lastLeft > 1) this.strip.scrollLeft = this.lastLeft;
+        return true;
     }
 
     /** One update per frame, however many things asked for one. */
@@ -214,7 +222,10 @@ class StripController {
             if (this.disposed) return;
             const doReveal = this.pendingReveal;
             this.pendingReveal = false;
-            if (doReveal) this.revealActive(false);
+            // A late resize (a count or a font arriving) can push the open tab
+            // out again: bring it back until the user has moved the row.
+            const active = doReveal && !this.userScrolled ? this.activeTab() : null;
+            if (active) this.reveal(active, false);
             this.update();
         };
         if (typeof requestAnimationFrame === 'function') {
@@ -228,26 +239,25 @@ class StripController {
 
     /** Overflow, the ends, the fades, the arrows and their dots, from what the row shows now. */
     update(): void {
-        if (this.disposed) return;
+        if (this.disposed || !this.bar.isConnected) return;
         this.followMove();
+        // Every read first, then every write, so the frame lays out once.
         const s = this.strip;
         const max = s.scrollWidth - s.clientWidth;
         const left = s.scrollLeft;
-        this.overflowing = max > 1;
-        this.lastLeft = left;
-        const atStart = !this.overflowing || left <= 1;
-        const atEnd = !this.overflowing || left >= max - 1;
-
-        this.bar.classList.toggle(OVERFLOW_CLASS, this.overflowing);
-        s.classList.toggle(FADE_START_CLASS, !atStart);
-        s.classList.toggle(FADE_END_CLASS, !atEnd);
-        if (this.prev.disabled !== atStart) this.prev.disabled = atStart;
-        if (this.next.disabled !== atEnd) this.next.disabled = atEnd;
-
+        // The arrows take room from the row while they show. Hide them only
+        // when the tabs would fit in that room too, or once shown they would
+        // never go again after the window widens.
+        const nav = this.prev.parentElement;
+        const spare =
+            this.overflowing && nav ? nav.offsetWidth + (parseFloat(getComputedStyle(this.bar).columnGap) || 0) : 0;
+        const overflowing = max - spare > 1;
+        const atStart = !overflowing || left <= 1;
+        const atEnd = !overflowing || left >= max - 1;
         // A tab counts as out of view on a side when its middle is past that edge.
         let unreadBefore = false;
         let unreadAfter = false;
-        if (this.overflowing) {
+        if (overflowing) {
             for (const tab of this.tabs()) {
                 if (!hasUnread(tab)) continue;
                 const middle = tab.offsetLeft + tab.offsetWidth / 2;
@@ -255,6 +265,14 @@ class StripController {
                 else if (middle > left + s.clientWidth) unreadAfter = true;
             }
         }
+
+        this.overflowing = overflowing;
+        this.lastLeft = left;
+        this.bar.classList.toggle(OVERFLOW_CLASS, overflowing);
+        s.classList.toggle(FADE_START_CLASS, !atStart);
+        s.classList.toggle(FADE_END_CLASS, !atEnd);
+        if (this.prev.disabled !== atStart) this.prev.disabled = atStart;
+        if (this.next.disabled !== atEnd) this.next.disabled = atEnd;
         this.label(this.prev, LABELS.prev, unreadBefore && !atStart);
         this.label(this.next, LABELS.next, unreadAfter && !atEnd);
 
@@ -292,21 +310,22 @@ class StripController {
     }
 
     /**
-     * Bring the open tab into view: always when it is a different tab from
-     * last time; otherwise only until the user has moved the row themselves.
+     * Bring the open tab into view when it is a different tab from last time.
+     * Called on every Gmail redraw (content.ts, up to ten a second), so with
+     * the same tab open it measures nothing unless Gmail has moved the bar.
      */
     revealActive(smooth: boolean): void {
         if (this.disposed) return;
-        this.followMove();
+        const moved = this.followMove();
         const active = this.activeTab();
         const id = active?.dataset.tabId ?? null;
-        if (id !== this.revealedId) {
-            this.revealedId = id;
-            this.userScrolled = false;
-            if (active) this.reveal(active, smooth);
-        } else if (active && !this.userScrolled) {
-            this.reveal(active, false);
+        if (id === this.revealedId) {
+            if (moved) this.schedule(false);
+            return;
         }
+        this.revealedId = id;
+        this.userScrolled = false;
+        if (active) this.reveal(active, smooth);
         this.schedule(false);
     }
 
@@ -317,7 +336,12 @@ class StripController {
     }
 
     private onPointerDown(e: PointerEvent): void {
-        if (e.pointerType !== 'mouse' || e.button !== 0 || !this.overflowing) return;
+        // Touch and pen scroll the row natively: that is the user's own scroll.
+        if (e.pointerType !== 'mouse') {
+            this.userScrolled = true;
+            return;
+        }
+        if (e.button !== 0 || !this.overflowing) return;
         // Reordering is a drag of its own; move mode is always drawn wrapped,
         // so this is only a guard.
         if (this.bar.classList.contains('move-mode')) return;
@@ -327,6 +351,11 @@ class StripController {
         const startLeft = s.scrollLeft;
         let moved = false;
         const move = (ev: Event): void => {
+            // The release went somewhere else (a dialog, another window): stop.
+            if (((ev as PointerEvent).buttons & 1) === 0) {
+                end();
+                return;
+            }
             const dx = (ev as PointerEvent).clientX - startX;
             if (!moved) {
                 if (Math.abs(dx) < DRAG_START_PX) return;
@@ -396,8 +425,10 @@ class StripController {
     }
 
     dispose(): Memory {
+        // A bar Gmail has just moved reads 0 until the next update puts it back.
+        const placeChanged = this.where().some((el, i) => el !== this.place[i]);
         const memory: Memory = {
-            left: this.strip.scrollLeft,
+            left: placeChanged && this.strip.scrollLeft <= 1 ? this.lastLeft : this.strip.scrollLeft,
             activeId: this.revealedId,
             userScrolled: this.userScrolled,
         };

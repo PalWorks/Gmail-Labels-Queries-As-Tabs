@@ -908,3 +908,35 @@ describe('tab bar layouts', () => {
         expect(bar.querySelector('.glt-bar-extras')).toBeNull();
     });
 });
+
+describe('an open tab menu on the one-line row (1.12.3)', () => {
+    test('follows its tab as the row scrolls, and closes once the tab leaves the row', () => {
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: mockTabs,
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+            tabBarLayout: 'scroll',
+        };
+        renderTabs();
+        const strip = bar.querySelector<HTMLElement>('.glt-tab-strip')!;
+        const tab = bar.querySelectorAll<HTMLElement>('.gmail-tab')[1];
+        let left = 100;
+        tab.getBoundingClientRect = () => ({ left, right: left + 80, top: 10, bottom: 42 }) as DOMRect;
+        strip.getBoundingClientRect = () => ({ left: 0, right: 300, top: 6, bottom: 46 }) as DOMRect;
+        (tab.querySelector('.gmail-tab-menu-btn') as HTMLElement).click();
+        const menu = document.querySelector<HTMLElement>('.gmail-tab-dropdown')!;
+        expect(menu).not.toBeNull();
+
+        left = 40;
+        strip.dispatchEvent(new Event('scroll'));
+        expect(menu.style.left).toBe('40px');
+        expect(menu.style.top).toBe('46px');
+
+        left = -120;
+        strip.dispatchEvent(new Event('scroll'));
+        expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
+    });
+});

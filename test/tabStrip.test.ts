@@ -57,7 +57,7 @@ function rig(count: number, viewWidth: number, opts: { active?: number; unread?:
         count2.className = 'unread-count';
         count2.textContent = opts.unread?.includes(i) ? '3' : '';
         tab.append(name, count2);
-        Object.defineProperty(tab, 'offsetLeft', { get: () => 4 + i * (TAB_W + GAP) });
+        Object.defineProperty(tab, 'offsetLeft', { get: () => 4 + i * (TAB_W + GAP), configurable: true });
         Object.defineProperty(tab, 'offsetWidth', { get: () => TAB_W });
         strip.appendChild(tab);
         tabs.push(tab);
@@ -160,6 +160,60 @@ describe('overflow, ends and fades', () => {
         for (let i = 0; i < 5; i++) r.strip.dispatchEvent(new Event('scroll'));
         frame();
         expect(toggle).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('the arrows do not stick', () => {
+    test('once shown, they go when the tabs would fit in the room they leave', () => {
+        const r = rig(4, 420); // content 8 + 400 + 24 = 432: overflows by 12
+        mount(r);
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+        const nav = document.createElement('div');
+        r.bar.insertBefore(nav, r.prev);
+        nav.append(r.prev, r.next);
+        Object.defineProperty(nav, 'offsetWidth', { get: () => 68 });
+        r.view.width = 352; // the arrows now take their 68px: 80 short, 12 even without them
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+        r.view.width = 380; // window widened: 52 short with the arrows, none without them
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(false);
+    });
+});
+
+describe('a bar Gmail has taken out of the page for a moment', () => {
+    test('an update while it is out changes nothing; the position comes back with it', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        r.bar.remove();
+        r.view.left = 0;
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        expect(r.bar.classList.contains(OVERFLOW_CLASS)).toBe(true);
+        const elsewhere = document.createElement('div');
+        document.body.appendChild(elsewhere);
+        elsewhere.appendChild(r.bar);
+        revealActiveTab();
+        expect(r.strip.scrollLeft).toBe(340);
+    });
+
+    test('a redraw right after a move keeps the position it had', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        const elsewhere = document.createElement('div');
+        document.body.appendChild(elsewhere);
+        elsewhere.appendChild(r.bar);
+        r.view.left = 0;
+        disposeTabStrip();
+        const again = rig(10, 400, { active: 0 });
+        mount(again);
+        expect(again.strip.scrollLeft).toBe(340);
     });
 });
 
@@ -289,6 +343,32 @@ describe('keeping the open tab in view', () => {
         expect(r.scrollTo).toHaveBeenLastCalledWith({ left: end + 32 - 400, behavior: 'auto' });
     });
 
+    test('a tab reached with the keyboard stays in view through the next Gmail redraw', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.tabs[6].querySelector<HTMLElement>('.tab-name')!.focus();
+        r.scrollTo.mockClear();
+        revealActiveTab(); // content.ts calls this on every Gmail mutation burst
+        frame();
+        expect(r.scrollTo).not.toHaveBeenCalled();
+    });
+
+    test('with the same tab open, a Gmail redraw measures nothing', () => {
+        const r = rig(10, 400, { active: 7 });
+        mount(r);
+        frame();
+        const reads = jest.fn();
+        Object.defineProperty(r.tabs[7], 'offsetLeft', {
+            get: () => {
+                reads();
+                return 4 + 7 * (TAB_W + GAP);
+            },
+        });
+        revealActiveTab();
+        revealActiveTab();
+        expect(reads).not.toHaveBeenCalled();
+    });
+
     test('a redraw keeps the row where the user left it while the open tab is the same', () => {
         const r = rig(10, 400, { active: 0 });
         mount(r);
@@ -363,8 +443,15 @@ describe('keeping the open tab in view', () => {
 
 describe('dragging the row with the mouse', () => {
     function pointer(type: string, target: EventTarget, x: number, extra: Record<string, unknown> = {}): void {
-        const e = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, button: 0 });
-        Object.assign(e, { pointerType: 'mouse', ...extra });
+        const e = new MouseEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            clientX: x,
+            button: 0,
+            buttons: typeof extra.buttons === 'number' ? extra.buttons : type === 'pointerup' ? 0 : 1,
+        });
+        const { buttons: _ignored, ...rest } = extra;
+        Object.assign(e, { pointerType: 'mouse', ...rest });
         target.dispatchEvent(e);
     }
 
@@ -432,6 +519,42 @@ describe('dragging the row with the mouse', () => {
         pointer('pointerdown', r.tabs[2], 300);
         pointer('pointermove', window, 100);
         expect(r.strip.scrollLeft).toBe(0);
+    });
+
+    test('a move with the button already up ends the drag (the release went elsewhere)', () => {
+        const r = rig(10, 400);
+        mount(r);
+        pointer('pointerdown', r.tabs[2], 300);
+        pointer('pointermove', window, 200);
+        expect(r.strip.scrollLeft).toBe(100);
+        pointer('pointermove', window, 100, { buttons: 0 });
+        expect(r.strip.scrollLeft).toBe(100);
+        expect(r.strip.classList.contains('glt-grabbing')).toBe(false);
+        pointer('pointermove', window, 50);
+        expect(r.strip.scrollLeft).toBe(100);
+    });
+
+    test('a touch on the row counts as the user scrolling: the open tab is not pulled back', () => {
+        let fire: () => void = () => {};
+        const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = jest.fn((cb: () => void) => {
+            fire = cb;
+            return { observe: jest.fn(), disconnect: jest.fn() };
+        });
+        try {
+            const r = rig(10, 400, { active: 0 });
+            mount(r);
+            pointer('pointerdown', r.tabs[1], 300, { pointerType: 'touch' });
+            r.strip.scrollLeft = 500; // the native swipe
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            revealActiveTab();
+            expect(r.scrollTo).not.toHaveBeenCalled();
+            expect(r.strip.scrollLeft).toBe(500);
+        } finally {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        }
     });
 
     test('a redraw mid-drag drops the window listeners', () => {

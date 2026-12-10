@@ -37,6 +37,8 @@ import { STRIP_CLASS, disposeTabStrip, mountTabStrip, resetTabStrip, revealActiv
 // ---------------------------------------------------------------------------
 
 let activeDropdown: HTMLElement | null = null;
+/** The tab whose menu is open, so the menu can follow it along the one-line row. */
+let activeDropdownTabId: string | null = null;
 
 // Callbacks injected by content.ts to avoid circular deps
 let _showPinModal: () => void;
@@ -208,15 +210,12 @@ const CHEVRONS = {
 } as const;
 const SCROLL_DOT = '<span class="glt-scroll-dot" aria-hidden="true"></span>';
 
-/** One of the one-line layout's arrows; tabStrip.ts keeps its label and state. */
+/** One of the one-line layout's arrows; tabStrip.ts gives it its name and keeps its state. */
 function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = `glt-scroll-btn glt-scroll-${which}`;
+    button.className = 'glt-scroll-btn';
     button.innerHTML = CHEVRONS[which] + SCROLL_DOT;
-    const label = which === 'prev' ? 'Earlier tabs' : 'More tabs';
-    button.setAttribute('aria-label', label);
-    button.title = label;
     return button;
 }
 
@@ -233,7 +232,11 @@ function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
 export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
-    disposeTabStrip();
+    const layout: TabBarLayout = isMoveMode ? 'wrap' : tabBarLayoutOf(getAppSettings()!.tabBarLayout);
+    // Where the one-line row was scrolled to is kept only from one one-line
+    // drawing to the next.
+    if (layout === 'scroll') disposeTabStrip();
+    else resetTabStrip();
     bar.innerHTML = '';
     // How tab colours show (1.12.1): an outline, which takes no width, unless
     // the user chose the dot before the name that 1.12.0 and earlier drew.
@@ -241,7 +244,6 @@ export function renderTabs(): void {
 
     const handleDrop = createHandleDrop(renderTabs);
 
-    const layout: TabBarLayout = isMoveMode ? 'wrap' : tabBarLayoutOf(getAppSettings()!.tabBarLayout);
     bar.classList.toggle(LAYOUT_CLASSES.pinned, layout === 'pinned');
     bar.classList.toggle(LAYOUT_CLASSES.scroll, layout === 'scroll');
     const strip = document.createElement('div');
@@ -383,6 +385,9 @@ export function renderTabs(): void {
         arrows = { prev: scrollButton('prev'), next: scrollButton('next') };
         nav.append(arrows.prev, arrows.next);
         bar.appendChild(nav);
+        // An open tab menu is placed under its tab when it opens: it follows
+        // the tab as the row scrolls, and closes once the tab is out of view.
+        strip.addEventListener('scroll', () => followDropdown(strip), { passive: true });
     }
 
     // "Save View" Button
@@ -474,6 +479,7 @@ function toggleDropdown(tab: Tab, triggerBtn: HTMLElement): void {
     if (activeDropdown) {
         activeDropdown.remove();
         activeDropdown = null;
+        activeDropdownTabId = null;
         if (triggerBtn.classList.contains('active')) {
             triggerBtn.classList.remove('active');
             triggerBtn.setAttribute('aria-expanded', 'false');
@@ -559,6 +565,7 @@ function toggleDropdown(tab: Tab, triggerBtn: HTMLElement): void {
 
     document.body.appendChild(dropdown);
     activeDropdown = dropdown;
+    activeDropdownTabId = tab.id;
     items[0]?.focus();
 
     setTimeout(() => {
@@ -571,11 +578,32 @@ function closeDropdown(): void {
         activeDropdown.remove();
         activeDropdown = null;
     }
+    activeDropdownTabId = null;
     document.querySelectorAll('.gmail-tab-menu-btn').forEach((b) => {
         b.classList.remove('active');
         b.setAttribute('aria-expanded', 'false');
     });
     document.removeEventListener('click', closeDropdownOutside);
+}
+
+/**
+ * The one-line row scrolled (1.12.3): keep an open tab menu under its tab, or
+ * close it once the tab has left the visible part of the row.
+ */
+function followDropdown(strip: HTMLElement): void {
+    if (!activeDropdown || !activeDropdownTabId) return;
+    const tabEl = Array.from(strip.querySelectorAll<HTMLElement>('.gmail-tab')).find(
+        (t) => t.dataset.tabId === activeDropdownTabId
+    );
+    if (!tabEl) return;
+    const r = tabEl.getBoundingClientRect();
+    const view = strip.getBoundingClientRect();
+    if (r.right <= view.left || r.left >= view.right) {
+        closeDropdown();
+        return;
+    }
+    activeDropdown.style.top = `${r.bottom + 4}px`;
+    activeDropdown.style.left = `${r.left}px`;
 }
 
 function closeDropdownOutside(e: MouseEvent): void {

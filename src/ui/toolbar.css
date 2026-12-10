@@ -2380,7 +2380,9 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
     cursor: grabbing;
 }
 
-/* A soft fade on an edge with more tabs beyond it. */
+/* A soft fade on an edge with more tabs beyond it. 28px: tabStrip.ts keeps
+   a tab it brings into view REVEAL_MARGIN_PX (32px) clear of the edge, so
+   change the two together. */
 .gmail-tabs-bar.glt-layout-scroll .glt-tab-strip.glt-fade-start {
     -webkit-mask-image: linear-gradient(to right, transparent, black 28px);
     mask-image: linear-gradient(to right, transparent, black 28px);
@@ -2452,6 +2454,20 @@ html.glt-dropping [role='menu']:has([role='menuitem'], [role='menuitemcheckbox']
 .gmail-tabs-bar .glt-scroll-btn:focus-visible {
     outline: 2px solid var(--primary-btn-bg);
     outline-offset: 2px;
+}
+
+/* On a touch screen the arrows take a 40px tap, with the circle as drawn. */
+@media (pointer: coarse) {
+    .gmail-tabs-bar .glt-scroll-nav {
+        gap: 8px;
+    }
+
+    .gmail-tabs-bar .glt-scroll-btn::before {
+        content: '';
+        position: absolute;
+        inset: -4px;
+        border-radius: 50%;
+    }
 }
 
 /* A tab out of view that way has unread mail. */
