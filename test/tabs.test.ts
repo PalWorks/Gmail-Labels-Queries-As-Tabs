@@ -910,7 +910,7 @@ describe('tab bar layouts', () => {
 });
 
 describe('an open tab menu on the one-line row (1.12.3)', () => {
-    test('follows its tab as the row scrolls, and closes once the tab leaves the row', () => {
+    test('follows its tab as the row scrolls, and closes once the tab leaves the row', async () => {
         const bar = createTabsBar();
         document.body.appendChild(bar);
         mockState.currentSettings = {
@@ -930,13 +930,16 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         const menu = document.querySelector<HTMLElement>('.gmail-tab-dropdown')!;
         expect(menu).not.toBeNull();
 
+        const settle = () => new Promise((r) => setTimeout(r, 40));
         left = 40;
         strip.dispatchEvent(new Event('scroll'));
+        await settle();
         expect(menu.style.left).toBe('40px');
         expect(menu.style.top).toBe('46px');
 
         left = -120;
         strip.dispatchEvent(new Event('scroll'));
+        await settle();
         expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
     });
 });

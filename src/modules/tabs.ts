@@ -232,10 +232,11 @@ function scrollButton(which: 'prev' | 'next'): HTMLButtonElement {
 export function renderTabs(): void {
     const bar = document.getElementById(TABS_BAR_ID);
     if (!bar || !getAppSettings()) return;
-    const layout: TabBarLayout = isMoveMode ? 'wrap' : tabBarLayoutOf(getAppSettings()!.tabBarLayout);
-    // Where the one-line row was scrolled to is kept only from one one-line
-    // drawing to the next.
-    if (layout === 'scroll') disposeTabStrip();
+    const chosen = tabBarLayoutOf(getAppSettings()!.tabBarLayout);
+    const layout: TabBarLayout = isMoveMode ? 'wrap' : chosen;
+    // Where the one-line row was scrolled to is kept while one line is the
+    // chosen layout, across "Move tab" mode too, and forgotten otherwise.
+    if (chosen === 'scroll') disposeTabStrip();
     else resetTabStrip();
     bar.innerHTML = '';
     // How tab colours show (1.12.1): an outline, which takes no width, unless
@@ -385,9 +386,6 @@ export function renderTabs(): void {
         arrows = { prev: scrollButton('prev'), next: scrollButton('next') };
         nav.append(arrows.prev, arrows.next);
         bar.appendChild(nav);
-        // An open tab menu is placed under its tab when it opens: it follows
-        // the tab as the row scrolls, and closes once the tab is out of view.
-        strip.addEventListener('scroll', () => followDropdown(strip), { passive: true });
     }
 
     // "Save View" Button
@@ -460,7 +458,11 @@ export function renderTabs(): void {
 
     // The open tab is marked first, so the one-line row can bring it into view.
     updateActiveTab();
-    if (arrows) mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next });
+    // An open tab menu is placed under its tab when it opens: it follows the
+    // tab as the row scrolls or its tabs move, and closes once the tab is out of view.
+    if (arrows) {
+        mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next, onUpdate: () => followDropdown(strip) });
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -603,7 +605,8 @@ function followDropdown(strip: HTMLElement): void {
         return;
     }
     activeDropdown.style.top = `${r.bottom + 4}px`;
-    activeDropdown.style.left = `${r.left}px`;
+    const room = window.innerWidth - activeDropdown.offsetWidth - 8;
+    activeDropdown.style.left = `${Math.max(8, Math.min(r.left, room))}px`;
 }
 
 function closeDropdownOutside(e: MouseEvent): void {

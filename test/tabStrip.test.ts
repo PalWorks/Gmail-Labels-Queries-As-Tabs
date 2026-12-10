@@ -201,6 +201,20 @@ describe('a bar Gmail has taken out of the page for a moment', () => {
         expect(r.strip.scrollLeft).toBe(340);
     });
 
+    test('taken out and put back in the same place, the row still comes back', () => {
+        const r = rig(10, 400, { active: 0 });
+        mount(r);
+        r.next.click();
+        frame();
+        r.bar.remove();
+        r.strip.dispatchEvent(new Event('scroll'));
+        frame();
+        document.body.appendChild(r.bar);
+        r.view.left = 0;
+        revealActiveTab();
+        expect(r.strip.scrollLeft).toBe(340);
+    });
+
     test('a redraw right after a move keeps the position it had', () => {
         const r = rig(10, 400, { active: 0 });
         mount(r);
@@ -546,12 +560,35 @@ describe('dragging the row with the mouse', () => {
             mount(r);
             pointer('pointerdown', r.tabs[1], 300, { pointerType: 'touch' });
             r.strip.scrollLeft = 500; // the native swipe
+            r.strip.dispatchEvent(new Event('scroll'));
             r.scrollTo.mockClear();
             fire();
             frame();
             revealActiveTab();
             expect(r.scrollTo).not.toHaveBeenCalled();
             expect(r.strip.scrollLeft).toBe(500);
+        } finally {
+            (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
+        }
+    });
+
+    test('a tap that scrolls nothing does not stop the open tab being kept in view', () => {
+        let fire: () => void = () => {};
+        const original = (globalThis as { ResizeObserver?: unknown }).ResizeObserver;
+        (globalThis as { ResizeObserver?: unknown }).ResizeObserver = jest.fn((cb: () => void) => {
+            fire = cb;
+            return { observe: jest.fn(), disconnect: jest.fn() };
+        });
+        try {
+            const r = rig(10, 400, { active: 7 });
+            mount(r);
+            pointer('pointerdown', r.tabs[3], 300, { pointerType: 'touch' });
+            pointer('pointerup', window, 300, { pointerType: 'touch' });
+            r.view.left = 0; // a tab before it widened late
+            r.scrollTo.mockClear();
+            fire();
+            frame();
+            expect(r.scrollTo).toHaveBeenCalled();
         } finally {
             (globalThis as { ResizeObserver?: unknown }).ResizeObserver = original;
         }

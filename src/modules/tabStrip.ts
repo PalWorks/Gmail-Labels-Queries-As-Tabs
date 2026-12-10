@@ -52,6 +52,8 @@ export interface StripParts {
     strip: HTMLElement;
     prev: HTMLButtonElement;
     next: HTMLButtonElement;
+    /** Called after every update, when the tabs may have moved: an open tab menu follows. */
+    onUpdate?: () => void;
 }
 
 /** Where the row was, kept from one render to the next. */
@@ -84,6 +86,7 @@ class StripController {
     private readonly bar: HTMLElement;
     private readonly prev: HTMLButtonElement;
     private readonly next: HTMLButtonElement;
+    private readonly onUpdate: (() => void) | undefined;
 
     private disposed = false;
     private cancelFrame: (() => void) | null = null;
@@ -95,6 +98,10 @@ class StripController {
     private lastLeft = 0;
     /** Where the bar sat in Gmail's page at the last look: Gmail moving it resets the row. */
     private place: [Element | null, Element | null];
+    /** Seen out of the page since the last look: put back even in the same place. */
+    private detached = false;
+    /** A finger or pen is on the row: a scroll now is the user's own. */
+    private touching = false;
     /** The open tab last brought into view. */
     private revealedId: string | null = null;
     /** True once the user has moved the row since the open tab was last brought into view. */
@@ -109,9 +116,18 @@ class StripController {
         this.strip = parts.strip;
         this.prev = parts.prev;
         this.next = parts.next;
+        this.onUpdate = parts.onUpdate;
         this.place = this.where();
 
-        this.listen(this.strip, 'scroll', () => this.schedule(false), { passive: true });
+        this.listen(
+            this.strip,
+            'scroll',
+            () => {
+                if (this.touching) this.userScrolled = true;
+                this.schedule(false);
+            },
+            { passive: true }
+        );
         this.listen(this.prev, 'click', () => this.page(-1));
         this.listen(this.next, 'click', () => this.page(1));
         this.listen(this.strip, 'pointerdown', (e) => this.onPointerDown(e as PointerEvent));
@@ -132,11 +148,15 @@ class StripController {
         this.listen(this.strip, 'focusin', (e) => {
             const tab = e.target instanceof Element ? e.target.closest<HTMLElement>('.gmail-tab') : null;
             if (!tab) return;
-            if (tab !== this.activeTab()) this.userScrolled = true;
-            this.reveal(tab, false);
+            if (this.reveal(tab, false) && tab !== this.activeTab()) this.userScrolled = true;
         });
         // A Gmail drag that leaves the window or the page never sends its
         // mouseup here, so these end the scrolling it started.
+        const lift = (): void => {
+            this.touching = false;
+        };
+        this.listen(window, 'pointerup', lift, { capture: true });
+        this.listen(window, 'pointercancel', lift, { capture: true });
         const stop = (): void => this.stopHover();
         this.listen(window, 'blur', stop);
         this.listen(document.documentElement, 'mouseleave', stop);
@@ -204,9 +224,13 @@ class StripController {
      */
     private followMove(): boolean {
         // Out of the page for a moment: nothing to measure, and nothing to forget.
-        if (!this.bar.isConnected) return false;
+        if (!this.bar.isConnected) {
+            this.detached = true;
+            return false;
+        }
         const now = this.where();
-        if (now[0] === this.place[0] && now[1] === this.place[1]) return false;
+        if (!this.detached && now[0] === this.place[0] && now[1] === this.place[1]) return false;
+        this.detached = false;
         this.place = now;
         if (this.strip.scrollLeft <= 1 && this.lastLeft > 1) this.strip.scrollLeft = this.lastLeft;
         return true;
@@ -239,8 +263,9 @@ class StripController {
 
     /** Overflow, the ends, the fades, the arrows and their dots, from what the row shows now. */
     update(): void {
-        if (this.disposed || !this.bar.isConnected) return;
+        if (this.disposed) return;
         this.followMove();
+        if (!this.bar.isConnected) return;
         // Every read first, then every write, so the frame lays out once.
         const s = this.strip;
         const max = s.scrollWidth - s.clientWidth;
@@ -277,6 +302,7 @@ class StripController {
         this.label(this.next, LABELS.next, unreadAfter && !atEnd);
 
         if (this.hover && this.hover.button.disabled) this.stopHover();
+        this.onUpdate?.();
     }
 
     private label(button: HTMLButtonElement, words: readonly [string, string], unread: boolean): void {
@@ -298,15 +324,24 @@ class StripController {
         }
     }
 
-    /** Scroll the row, and only the row, so this tab sits fully in view clear of the fades. */
-    private reveal(tab: HTMLElement, smooth: boolean): void {
+    /**
+     * Scroll the row, and only the row, so this tab sits fully in view clear of
+     * the fades. True when it had to scroll.
+     */
+    private reveal(tab: HTMLElement, smooth: boolean): boolean {
         const s = this.strip;
-        if (s.scrollWidth - s.clientWidth <= 1) return;
+        if (s.scrollWidth - s.clientWidth <= 1) return false;
         const start = tab.offsetLeft;
         const end = start + tab.offsetWidth;
-        if (start - REVEAL_MARGIN_PX < s.scrollLeft) this.scrollTo(start - REVEAL_MARGIN_PX, smooth);
-        else if (end + REVEAL_MARGIN_PX > s.scrollLeft + s.clientWidth)
+        if (start - REVEAL_MARGIN_PX < s.scrollLeft) {
+            this.scrollTo(start - REVEAL_MARGIN_PX, smooth);
+            return true;
+        }
+        if (end + REVEAL_MARGIN_PX > s.scrollLeft + s.clientWidth) {
             this.scrollTo(end + REVEAL_MARGIN_PX - s.clientWidth, smooth);
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -336,9 +371,9 @@ class StripController {
     }
 
     private onPointerDown(e: PointerEvent): void {
-        // Touch and pen scroll the row natively: that is the user's own scroll.
+        // Touch and pen scroll the row natively; a scroll while one is down is the user's own.
         if (e.pointerType !== 'mouse') {
-            this.userScrolled = true;
+            this.touching = true;
             return;
         }
         if (e.button !== 0 || !this.overflowing) return;
