@@ -29,10 +29,11 @@ import {
     IntegrationComponent,
     readIntegrationHealth,
     setHealthNotifier,
+    HEALTH_NOTIFIED_KEY,
 } from './health';
 import { showNotice } from './notice';
 
-export const HEALTH_NOTIFIED_KEY = 'healthNotified';
+export { HEALTH_NOTIFIED_KEY };
 
 const MESSAGES: Partial<Record<IntegrationComponent, Partial<Record<HealthReason, string>>>> = {
     tabBar: {

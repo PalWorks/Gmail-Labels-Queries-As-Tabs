@@ -6,6 +6,19 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+## [1.12.3] - 2026-12-10
+
+_Updated 2026-12-10T04:07:50+00:00._
+
+### Fixed
+
+- **Settings no longer shows an old "Unavailable" after an update.** Each part of the Gmail
+  integration keeps the last result it saw, and a result recorded by an older version stayed on
+  Settings until that part happened to run again; a user still saw an error a version had
+  already fixed (reported 2026-12-09). A new version now starts with a clean slate: each part
+  shows "Not used yet" until it runs, and a break it finds is told again in Gmail (ADR-054).
+  Reloading the same version, as in development, keeps what it saw.
+
 ## [1.12.2] - 2026-12-09
 
 _Updated 2026-12-09T04:14:05+00:00._

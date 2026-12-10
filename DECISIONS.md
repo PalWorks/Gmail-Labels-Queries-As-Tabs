@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
+Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1827,3 +1827,18 @@ code older than 1.12.2.
 the rev check, as before; the common case, every write going through the worker's queue, is
 unchanged. A label whose loose name collides with another tab's gets its count from Gmail's
 sidebar or the feed, not from sync data.
+
+## ADR-054: A new version forgets the integration health an older one recorded
+
+Decided 2026-12-10 by the owner (Table N2, Option A), after a user's Settings still said "Label
+menu item: Unavailable" from a bug 1.12.1 had fixed. Recorded 2026-12-10T04:07:50+00:00. Amends ADR-023 and ADR-049.
+
+**Decision.** When Chrome updates the extension to a different version (`onInstalled` with
+reason `update` and a `previousVersion` other than the manifest's), the worker removes every
+stored verdict (`integrationHealth` and `integrationHealth.<component>`) and the record of breaks
+already told in Gmail (`healthNotified`), before it reaches the open Gmail tabs
+(`clearIntegrationHealth` in `src/modules/health.ts`). The copies it starts there record afresh.
+A reload of the same version, which Chrome reports the same way, clears nothing.
+
+**Consequences.** After an update Settings says "Not used yet" for a part until it runs; most
+run on the next Gmail page load. A break that survives the update is told in Gmail once more.

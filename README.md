@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
+Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
 
 ## Table of Contents
 
@@ -526,7 +526,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 61 test files, 1643 test cases.**
+**Total: 61 test files, 1645 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -559,7 +559,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1643 tests across 61 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1645 tests across 61 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -717,6 +717,10 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
+### v1.12.3: Prepared 2026-12-10
+
+- A new version clears the integration results an older one left in Settings (ADR-054, from a user's report)
+
 ### v1.12.2: Live on the Chrome Web Store (seen 2026-12-10)
 
 - Unread counts for labels Gmail's sidebar does not show keep up after any change to mail (ADR-052, from a user's report)
@@ -798,7 +802,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1643 tests across 61 suites)
+npm test          # Jest (1645 tests across 61 suites)
 npm run build     # Verify production build
 ```
 

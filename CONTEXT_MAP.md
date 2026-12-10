@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-09T04:57:21+00:00 (v1.12.2)
+Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
 
 ## Documentation index
 

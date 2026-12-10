@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-09T04:16:32+00:00 (v1.12.2)
+Last updated: 2026-12-10T04:07:50+00:00 (v1.12.3)
 
 ## Philosophy
 
@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 61 suites, 1643 tests as of v1.12.2 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 61 suites, 1645 tests as of v1.12.3 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -55,6 +55,7 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
+- Since 1.12.3: a new version clears old integration health before the Gmail tabs are reached, a reload of the same version keeps it, in [background](test/background.test.ts).
 - Since 1.12.2: feed counts read again after Gmail changes mail (a fetch from before the change neither reused nor kept, one fetch per label queued at most, a sign-in page or bad count not read as 0) in [unread](test/unread.test.ts); the settle, the 10 s cap with its quiet follow-up and the 5 s gap in [content](test/content.test.ts); the signal in [xhrInterceptorHook](test/xhrInterceptorHook.test.ts); the export download refusing anything but a .json text in [background](test/background.test.ts); no loose count guessed between look-alike names and the feed only under an account path in [unread](test/unread.test.ts); local writes under the per-account lock, which never waits for ever, in [settingsOps](test/settingsOps.test.ts).
 - Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts); tab sets in [tabSet](test/tabSet.test.ts) and [tabSetModal](test/tabSetModal.test.ts); the layout audit gains Paste a tab set over Gmail and in Settings; the "replace" drop (tick boxes, Apply, a redrawn row, several conversations in Gmail's "some" state, no tick box, no Apply) and `labelsToTakeOff` in [dropToTab](test/dropToTab.test.ts); the first-drop tip in [dropTip](test/dropTip.test.ts); every tick read back before Apply, Apply drawn late and our own menu item never taken for it in [dropToTab](test/dropToTab.test.ts); a press inside an open menu never read as a sidebar label in [labelMenu](test/labelMenu.test.ts); the Important view as its search in [tabSet](test/tabSet.test.ts); the canary's D4 (live only); clearing a colour across the worker's JSON boundary and the drop default in [settingsOps](test/settingsOps.test.ts) and [storage](test/storage.test.ts).
 - Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held

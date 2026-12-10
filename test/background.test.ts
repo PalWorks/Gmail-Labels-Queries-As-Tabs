@@ -57,12 +57,12 @@ function makeArea(store: Record<string, any>) {
                 if (cb) cb();
             });
         }),
-        remove: jest.fn((k: string, cb?: any) => {
-            void Promise.resolve().then(() => {
-                delete store[k];
+        remove: jest.fn((k: string | string[], cb?: any) =>
+            Promise.resolve().then(() => {
+                for (const key of Array.isArray(k) ? k : [k]) delete store[key];
                 if (cb) cb();
-            });
-        }),
+            })
+        ),
     };
 }
 
@@ -373,6 +373,36 @@ describe('onInstalled handler', () => {
         expect(mockExecuteScript).toHaveBeenCalledWith({ target: { tabId: 2 }, files: ['js/content.js'] });
         expect(mockTabsCreate).not.toHaveBeenCalled();
         expect(localStore.pendingOnboarding).toBeUndefined();
+    });
+
+    test('a new version forgets what the old one saw, before the tabs are reached (1.12.3)', async () => {
+        localStore['integrationHealth.labelMenu'] = { status: 'unavailable', reason: 'no-menu', at: 1 };
+        localStore['integrationHealth.dropToTab'] = { status: 'active', at: 1 };
+        localStore.integrationHealth = { tabBar: { status: 'active', at: 1 } };
+        localStore.healthNotified = { labelMenu: 'no-menu' };
+        localStore.ratingNudge = { tabClicks: 3 };
+        gmailTabs = [{ id: 1 }];
+        let healthWhenInjected: unknown = 'not injected';
+        mockExecuteScript.mockImplementationOnce(async () => {
+            healthWhenInjected = localStore['integrationHealth.labelMenu'];
+        });
+
+        installedListeners[0]({ reason: 'update', previousVersion: '1.8.0' });
+        await flush();
+
+        expect(localStore['integrationHealth.labelMenu']).toBeUndefined();
+        expect(localStore['integrationHealth.dropToTab']).toBeUndefined();
+        expect(localStore.integrationHealth).toBeUndefined();
+        expect(localStore.healthNotified).toBeUndefined();
+        expect(localStore.ratingNudge).toEqual({ tabClicks: 3 });
+        expect(healthWhenInjected).toBeUndefined();
+    });
+
+    test('reloading the same version keeps what it saw', async () => {
+        localStore['integrationHealth.labelMenu'] = { status: 'unavailable', reason: 'no-menu', at: 1 };
+        installedListeners[0]({ reason: 'update', previousVersion: '1.9.0' });
+        await flush();
+        expect(localStore['integrationHealth.labelMenu']).toEqual({ status: 'unavailable', reason: 'no-menu', at: 1 });
     });
 
     test('does not inject a second copy into a tab whose script answers', async () => {

@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.11.0 (live since 2026-12-05)
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T04:00:17+00:00 (1.12.2 live)
+**Last updated:** 2026-12-10T04:07:50+00:00 (1.12.2 live, 1.12.3 prepared)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -502,7 +502,17 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.12.2
+## 5. Release notes for 1.12.3
+
+Written 2026-12-10T04:07:50+00:00. 1.12.2 is live; its notes follow below.
+
+```
+Fixed: after an update, Settings no longer shows an old "Unavailable" message recorded by an earlier version. Each part shows "Not used yet" until it runs again.
+```
+
+No new permission and no new host.
+
+### Release notes for 1.12.2 (live since 2026-12-10)
 
 Written 2026-12-09T04:16:32+00:00. 1.12.1 is live; its notes follow below.
 
@@ -951,6 +961,16 @@ something, a single reading is worth nothing.
 ---
 
 ## 10. Pre-submission checklist
+
+### For 1.12.3
+
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.3; the whole suite passes in parallel,
+      serially and with coverage; lint has no errors; no `console.log` in the build (2026-12-10).
+- [x] Live in the 9222 browser: an old "Unavailable" record cleared when the unpacked build went
+      from 1.12.2 to 1.12.3, and the running parts recorded afresh (2026-12-10).
+- [x] No new permission or host.
+- [ ] Uploaded and submitted (awaiting the owner's go).
+- [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 
 ### For 1.12.2
 

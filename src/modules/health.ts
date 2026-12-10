@@ -109,6 +109,9 @@ export interface ComponentHealth {
 
 export type IntegrationHealth = Partial<Record<IntegrationComponent, ComponentHealth>>;
 
+/** Which definite breaks have been told in Gmail (healthNotice.ts). Kept here so the worker can clear it without loading the notice. */
+export const HEALTH_NOTIFIED_KEY = 'healthNotified';
+
 /** The shared object versions before 1.8 wrote. Read, never written. */
 export const INTEGRATION_HEALTH_KEY = 'integrationHealth';
 
@@ -261,6 +264,20 @@ export async function readIntegrationHealth(): Promise<IntegrationHealth> {
             resolve({});
         }
     });
+}
+
+/**
+ * Forget every stored verdict, and which breaks were already told in Gmail
+ * (`extraKeys`, healthNotice.ts's key), when a new version arrives (1.12.3).
+ * A verdict says what an older version saw: a user's "Unavailable" from a bug
+ * since fixed stayed on the options page until that part happened to run
+ * again (reported 2026-12-09). Each part records afresh the next time it runs;
+ * until then the page says "Not used yet".
+ */
+export async function clearIntegrationHealth(extraKeys: string[] = []): Promise<void> {
+    const keys = [INTEGRATION_HEALTH_KEY, ...INTEGRATION_COMPONENTS.map(healthKeyFor), ...extraKeys];
+    await chrome.storage.local.remove(keys);
+    lastWritten.clear();
 }
 
 /** Reset the write-suppression cache. Tests use this; nothing else should. */

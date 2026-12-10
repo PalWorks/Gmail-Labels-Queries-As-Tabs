@@ -28,6 +28,7 @@ import {
     SET_UNINSTALL_ADDRESS_ACTION,
 } from './modules/messages';
 import { UNINSTALL_ADDRESS_KEY, isReplyAddress, withReplyAddress } from './utils/uninstallUrl';
+import { clearIntegrationHealth, HEALTH_NOTIFIED_KEY } from './modules/health';
 
 const mutationQueue = createMutationQueue();
 
@@ -514,6 +515,20 @@ chrome.runtime.onInstalled.addListener((details) => {
         // version being installed. Both leave every open Gmail tab running an
         // orphaned script whose every `chrome.*` call throws, so both need
         // the same repair.
-        adoptOpenGmailTabs().catch((e: unknown) => console.warn('Background: could not reach the open Gmail tabs:', e));
+        // A new version, not a reload of the same one: what the old version
+        // saw says nothing about this one (1.12.3). Cleared before the tabs are
+        // reached, so the copies started there record afresh.
+        const fresh = !!details.previousVersion && details.previousVersion !== chrome.runtime.getManifest().version;
+        const cleared = fresh
+            ? clearIntegrationHealth([HEALTH_NOTIFIED_KEY]).catch((e: unknown) =>
+                  console.warn('Background: could not clear the old integration health:', e)
+              )
+            : Promise.resolve();
+        // Both halves catch their own failures, so nothing is dropped here.
+        void cleared.then(() =>
+            adoptOpenGmailTabs().catch((e: unknown) =>
+                console.warn('Background: could not reach the open Gmail tabs:', e)
+            )
+        );
     }
 });
