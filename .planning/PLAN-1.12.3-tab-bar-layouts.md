@@ -1,7 +1,7 @@
 # Plan: tab bar layouts when tabs do not fit (1.12.3)
 
 Created: 2026-12-10T17:34:35+00:00
-Updated: 2026-12-11T05:58:37+00:00
+Updated: 2026-12-11T07:33:48+00:00
 
 Owner approved the preview on 2026-12-10 (canvas "Tab bar overflow variants"). A user with many
 tabs asked for the bar not to wrap onto a second row (2026-12-10); the owner had wanted the same.
@@ -255,6 +255,13 @@ Status: live on the Chrome Web Store, 1.12.3 at 100% (checked 2026-12-11T07:24:4
   clearing old health (ADR-054) can show "Not used yet" until that Gmail tab reloads.
 - Right-to-left Gmail shows the one-line row left to right. By design (ADR-055); recorded so
   1.12.4 can decide whether to mirror it.
+- Low, from the pre-release review, not fixed: switching the layout from scroll to wrap mid mouse
+  drag can let the release click open a tab (`resetTabStrip` clears the swallowed click); a
+  preference saved while the options page switches account assigns the old account's settings
+  (an existing pattern, not new in 1.12.3).
+- Candidate feature: Undo on the green "Tab removed" note (owner's idea list, 2026-12-11).
+- Closed out 2026-12-11T07:33:48+00:00: 1.12.3 live on the Chrome Web Store, website deployed at 1.12.3, David Shalev
+  told (awaiting his feedback and a screenshot of the odd layout he sees now and then).
 
 ## Engineering review (2026-12-10T17:55:00+00:00)
 
