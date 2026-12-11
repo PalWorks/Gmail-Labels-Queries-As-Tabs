@@ -723,7 +723,7 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.3: Submitted for Chrome Web Store review (2026-12-11)
+### v1.12.3: Live on the Chrome Web Store (2026-12-11)
 
 - A new version clears the integration results an older one left in Settings (ADR-054, from a user's report)
 - When tabs don't fit: wrap them with + and the gear kept on the first row, or scroll them on one line with arrows (ADR-055, from a user's request)

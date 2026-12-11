@@ -247,7 +247,7 @@ cannot be read back (then red: "Your tab was added. Reload this page to see it."
 record did not converge after one editing pass. Verified: 62 suites, 1762 tests; the
 responsive audit 264 of 264.
 
-Status: uploaded and submitted for Chrome Web Store review 2026-12-11T06:00:18+00:00 (PENDING_REVIEW). 1.12.2 is the live version until it is approved.
+Status: live on the Chrome Web Store, 1.12.3 at 100% (checked 2026-12-11T07:24:40+00:00).
 
 ### Deferred to 1.12.4
 
