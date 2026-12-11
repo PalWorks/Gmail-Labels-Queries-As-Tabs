@@ -1010,7 +1010,7 @@ something, a single reading is worth nothing.
       between an update and the worker clearing old health can show "Not used yet" until it reloads.
 - [x] Uploaded and submitted (2026-12-11T06:00:18+00:00): `node scripts/cws-upload.mjs --confirm`, then `--submit`; state PENDING_REVIEW. Package scanned for keys and source maps first: none; outbound hosts unchanged. The `v1.12.3` tag moved to the release commit.
 - [x] Approved and published (2026-12-11T07:24:40+00:00): the store API reports PUBLISHED, 1.12.3 at 100%.
-- [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
+- [x] On approval (2026-12-11T07:30:31+00:00): website `LIVE_VERSION` 1.12.3 with its release entry, many-tabs feature and FAQ deployed (ba58850, run 48736457648, live page and llms.txt read back); David Shalev told by email (Resend 01a26402).
 
 ### For 1.12.2
 
