@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-10T22:50:45+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:12:42+00:00 (v1.12.3)
 
 ## Philosophy
 
@@ -59,7 +59,7 @@ thresholds; add tests with new behavior.
 - Since 1.12.2: feed counts read again after Gmail changes mail (a fetch from before the change neither reused nor kept, one fetch per label queued at most, a sign-in page or bad count not read as 0) in [unread](test/unread.test.ts); the settle, the 10 s cap with its quiet follow-up and the 5 s gap in [content](test/content.test.ts); the signal in [xhrInterceptorHook](test/xhrInterceptorHook.test.ts); the export download refusing anything but a .json text in [background](test/background.test.ts); no loose count guessed between look-alike names and the feed only under an account path in [unread](test/unread.test.ts); local writes under the per-account lock, which never waits for ever, in [settingsOps](test/settingsOps.test.ts).
 - Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts); tab sets in [tabSet](test/tabSet.test.ts) and [tabSetModal](test/tabSetModal.test.ts); the layout audit gains Paste a tab set over Gmail and in Settings; the "replace" drop (tick boxes, Apply, a redrawn row, several conversations in Gmail's "some" state, no tick box, no Apply) and `labelsToTakeOff` in [dropToTab](test/dropToTab.test.ts); the first-drop tip in [dropTip](test/dropTip.test.ts); every tick read back before Apply, Apply drawn late and our own menu item never taken for it in [dropToTab](test/dropToTab.test.ts); a press inside an open menu never read as a sidebar label in [labelMenu](test/labelMenu.test.ts); the Important view as its search in [tabSet](test/tabSet.test.ts); the canary's D4 (live only); clearing a colour across the worker's JSON boundary and the drop default in [settingsOps](test/settingsOps.test.ts) and [storage](test/storage.test.ts).
 - Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held
-  while read), [healthNotice](test/healthNotice.test.ts) (which breaks are told in Gmail, once
+  while read; from 1.12.3 the same words again keep it in place), [healthNotice](test/healthNotice.test.ts) (which breaks are told in Gmail, once
   per problem), [senderIconsChip](test/senderIconsChip.test.ts), [shortcuts](test/shortcuts.test.ts)
   (including a number with no tab), drops on Inbox, Starred and refused tabs in
   [dropToTab](test/dropToTab.test.ts), the sender icons default and its migration in

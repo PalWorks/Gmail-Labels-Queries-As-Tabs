@@ -166,6 +166,15 @@ function reportWriteFailure(context: string, error: unknown): void {
     void reloadCurrentAccount().catch((e) => console.error('Options: failed to sync settings', e));
 }
 
+/**
+ * Say a settings change reached storage (owner, 2026-12-11, ADR-056). Most of
+ * what this page changes shows only in Gmail, so without this a change ended
+ * in silence. Said after the write resolves, never before.
+ */
+function saySaved(message = 'Settings saved'): void {
+    showNotice(message, 'ok');
+}
+
 // ---------------------------------------------------------------------------
 // Settings Loading
 // ---------------------------------------------------------------------------
@@ -283,10 +292,11 @@ function setupThemeButtons(): void {
         const theme = btn.getAttribute('data-theme') as Theme;
         if (!theme) return;
 
-        await setGlobalTheme(theme);
+        if (!(await saveTheme(theme))) return;
         currentTheme = theme;
         renderThemeButtons(theme);
         applyThemeToPage(theme);
+        saySaved();
     });
 }
 
@@ -298,11 +308,28 @@ function setupSidebarThemeToggle(): void {
     toggleBtn.addEventListener('click', async () => {
         const next: Theme = currentTheme === 'dark' ? 'light' : 'dark';
 
-        await setGlobalTheme(next);
+        if (!(await saveTheme(next))) return;
         currentTheme = next;
         renderThemeButtons(next);
         applyThemeToPage(next);
+        saySaved();
     });
+}
+
+/**
+ * Store the theme, or say why not. A failed write used to reject out of the
+ * click handler with nothing on screen; the page now stays on the theme in
+ * force and says so in red.
+ */
+async function saveTheme(theme: Theme): Promise<boolean> {
+    try {
+        await setGlobalTheme(theme);
+        return true;
+    } catch (e) {
+        console.error('Options: could not save the theme', e);
+        showNotice(describeWriteFailure(e), 'error');
+        return false;
+    }
 }
 
 /**
@@ -470,6 +497,7 @@ function setupAddTab(): void {
 
         try {
             await addTab(currentAccountId, title, value, type);
+            saySaved('Tab added');
             currentSettings = await getSettings(currentAccountId);
             renderSettingsTabList(currentSettings.tabs);
             renderRulesList(currentSettings.tabs, currentSettings.rules);
@@ -515,6 +543,7 @@ function renderSettingsTabList(tabs: Tab[]): void {
             console.error('Options: tab list action failed', e);
             showNotice(describeWriteFailure(e), 'error');
         },
+        onSaved: saySaved,
     });
 }
 
@@ -529,6 +558,7 @@ function setupPreferences(): void {
             if (!currentAccountId) return;
             try {
                 currentSettings = await savePreferences(currentAccountId, { showUnreadCount: unreadCheck.checked });
+                saySaved();
             } catch (e) {
                 // Same handling as the sender icon controls: say so, and
                 // show what storage holds rather than a toggle that lies.
@@ -549,6 +579,7 @@ function setupPreferences(): void {
                 currentSettings = await savePreferences(currentAccountId, {
                     keyboardShortcuts: shortcutsCheck.checked,
                 });
+                saySaved();
             } catch (e) {
                 console.error('Options: could not save the keyboard shortcuts preference', e);
                 showNotice(describeWriteFailure(e), 'error');
@@ -563,6 +594,7 @@ function setupPreferences(): void {
             const value = dropActionOf({ dropAction: dropSelect.value as DropAction });
             try {
                 currentSettings = await savePreferences(currentAccountId, { dropAction: value });
+                saySaved();
             } catch (e) {
                 console.error('Options: could not save the drop preference', e);
                 showNotice(describeWriteFailure(e), 'error');
@@ -577,6 +609,7 @@ function setupPreferences(): void {
             const value: TabColorStyle = styleSelect.value === 'dot' ? 'dot' : 'outline';
             try {
                 currentSettings = await savePreferences(currentAccountId, { tabColorStyle: value });
+                saySaved();
             } catch (e) {
                 console.error('Options: could not save the tab color style', e);
                 showNotice(describeWriteFailure(e), 'error');
@@ -591,6 +624,7 @@ function setupPreferences(): void {
             const value = tabBarLayoutOf(layoutSelect.value);
             try {
                 currentSettings = await savePreferences(currentAccountId, { tabBarLayout: value });
+                saySaved();
             } catch (e) {
                 console.error('Options: could not save the tab bar layout', e);
                 showNotice(describeWriteFailure(e), 'error');
@@ -648,6 +682,7 @@ function setupSenderIconPreferences(): void {
         savePreferences(currentAccountId, prefs)
             .then((next) => {
                 currentSettings = next;
+                saySaved();
             })
             .catch((e) => {
                 console.error('Options: could not save sender icon preference', e);
@@ -1089,6 +1124,7 @@ async function handleRuleChange(e: Event): Promise<void> {
             // The page may have moved to another account since the edit.
             if (accountId !== currentAccountId) return;
             currentSettings = next;
+            saySaved('Rule saved');
             const focus = captureFocus();
             if (redrawRow || target.classList.contains('rule-target-label')) {
                 renderRulesList(next.tabs, next.rules);

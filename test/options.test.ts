@@ -14,7 +14,7 @@
 
 export {};
 import { flush } from './helpers/async';
-import { noticeNow } from './helpers/notice';
+import { noticeNow, shownNotice } from './helpers/notice';
 import * as fs from 'fs';
 import * as path from 'path';
 import { TAB_BAR_LAYOUTS } from '../src/utils/tabBarLayout';
@@ -254,14 +254,40 @@ function flushAsync(): Promise<void> {
 }
 
 /**
+ * The page's start listener from the last load. Each load requires a fresh
+ * copy of options.ts, and an older copy's listener would otherwise start too
+ * on the next DOMContentLoaded: two pages on one DOM, each answering every
+ * change (found when saves began to say "Settings saved", ADR-056).
+ */
+let lastStart: EventListenerOrEventListenerObject | null = null;
+
+/** A fresh copy of options.ts, the only one whose start listener remains. */
+function requireOptions(): typeof import('../src/options') {
+    if (lastStart) document.removeEventListener('DOMContentLoaded', lastStart);
+    lastStart = null;
+    const add = document.addEventListener.bind(document);
+    const spy = jest.spyOn(document, 'addEventListener').mockImplementation(((type: string, fn: any, o?: any) => {
+        if (type === 'DOMContentLoaded') lastStart = fn;
+        add(type, fn, o);
+    }) as typeof document.addEventListener);
+    let mod: typeof import('../src/options') | undefined;
+    try {
+        jest.isolateModules(() => {
+            // eslint-disable-next-line @typescript-eslint/no-require-imports
+            mod = require('../src/options');
+        });
+    } finally {
+        spy.mockRestore();
+    }
+    return mod!;
+}
+
+/**
  * Import options.ts inside jest.isolateModules, then fire DOMContentLoaded.
  * Returns after flushing all async operations from loadSettings().
  */
 async function loadOptionsPage(): Promise<void> {
-    jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        require('../src/options');
-    });
+    requireOptions();
     document.dispatchEvent(new Event('DOMContentLoaded'));
     // Flush microtasks (awaits in loadSettings: getAllAccounts, getSettings, etc.)
     await flushAsync();
@@ -275,10 +301,7 @@ async function loadOptionsPage(): Promise<void> {
 // Pay the ts-jest compile cost for the whole options module graph once, here,
 // rather than inside whichever test happens to run first.
 beforeAll(() => {
-    jest.isolateModules(() => {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        require('../src/options');
-    });
+    requireOptions();
 });
 
 beforeEach(() => {
@@ -1102,6 +1125,18 @@ describe('rule edits', () => {
         input.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    test('a rule change that stored says "Rule saved" (ADR-056)', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+
+        const toggle = field<HTMLInputElement>('.rule-enabled[data-tab-id="news"]');
+        toggle.checked = false;
+        toggle.dispatchEvent(new Event('change', { bubbles: true }));
+        await flush(30);
+
+        expect(await shownNotice()).toEqual({ text: 'Rule saved', kind: 'ok' });
+    });
+
     test('only the changed field is sent, so two debounced edits cannot undo each other', async () => {
         buildOptionsDOM();
         await loadOptionsPage();
@@ -1431,12 +1466,7 @@ describe('import file checks', () => {
 
 describe('card numbers', () => {
     function loadOptions(): typeof import('../src/options') {
-        let mod: typeof import('../src/options') | undefined;
-        jest.isolateModules(() => {
-            // eslint-disable-next-line @typescript-eslint/no-require-imports
-            mod = require('../src/options');
-        });
-        return mod!;
+        return requireOptions();
     }
     const nums = (sel: string) => Array.from(document.querySelectorAll(`${sel} .card-num`)).map((e) => e.textContent);
 
@@ -1581,5 +1611,88 @@ describe('paste a tab set (1.12.1, ADR-050)', () => {
         expect(op.tabs.map((t: any) => t.value)).toEqual(['Clients']);
         expect(panel.hidden).toBe(true);
         expect(noticeNow()?.kind).toBe('ok');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Saved feedback (owner, 2026-12-11, ADR-056)
+// ---------------------------------------------------------------------------
+
+describe('every settings change that stores says so', () => {
+    test('a preference says "Settings saved", and only once the write has resolved', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        let release: (v: unknown) => void = () => {};
+        mockSavePreferences.mockImplementationOnce(() => new Promise((r) => (release = r)));
+
+        const select = document.getElementById('pref-tab-layout') as HTMLSelectElement;
+        select.value = 'scroll';
+        select.dispatchEvent(new Event('change'));
+        expect(await shownNotice()).toBeNull();
+
+        release({ ...DEFAULT_SETTINGS, tabBarLayout: 'scroll' });
+        expect(await shownNotice()).toEqual({ text: 'Settings saved', kind: 'ok' });
+    });
+
+    test('a preference that fails to store is red, never green', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        mockSavePreferences.mockRejectedValueOnce(new Error('boom'));
+
+        const checkbox = document.getElementById('pref-unread') as HTMLInputElement;
+        checkbox.checked = !checkbox.checked;
+        checkbox.dispatchEvent(new Event('change'));
+
+        expect((await shownNotice())?.kind).toBe('error');
+        error.mockRestore();
+    });
+
+    test('a theme pick says "Settings saved"', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+
+        (document.querySelector('.theme-btn[data-theme="dark"]') as HTMLButtonElement).click();
+
+        expect(await shownNotice()).toEqual({ text: 'Settings saved', kind: 'ok' });
+        expect(mockSetGlobalTheme).toHaveBeenCalledWith('dark');
+    });
+
+    test('a theme that fails to store says so in red and keeps the theme in force', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        mockSetGlobalTheme.mockRejectedValueOnce(new Error('boom'));
+
+        (document.getElementById('sidebar-theme-toggle') as HTMLButtonElement).click();
+
+        expect((await shownNotice())?.kind).toBe('error');
+        expect(document.body.classList.contains('theme-dark')).toBe(false);
+        expect(document.querySelector('.theme-btn.active')?.getAttribute('data-theme')).not.toBe('dark');
+        error.mockRestore();
+    });
+
+    test('an added tab says "Tab added"', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+
+        const input = document.getElementById('settings-add-input') as HTMLInputElement;
+        input.value = 'Newsletters';
+        input.dispatchEvent(new Event('input'));
+        (document.getElementById('settings-add-btn') as HTMLButtonElement).click();
+
+        expect(await shownNotice()).toEqual({ text: 'Tab added', kind: 'ok' });
+    });
+
+    test('the tab list says what it stored: removed, moved', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const callbacks = mockRenderTabListItems.mock.calls[mockRenderTabListItems.mock.calls.length - 1][2];
+
+        callbacks.onRemove(DEFAULT_SETTINGS.tabs[0].id);
+        expect(await shownNotice()).toEqual({ text: 'Tab removed', kind: 'ok' });
+
+        callbacks.onMoveDown(0);
+        expect(await shownNotice()).toEqual({ text: 'Order saved', kind: 'ok' });
     });
 });

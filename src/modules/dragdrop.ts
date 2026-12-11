@@ -312,7 +312,9 @@ export function createModalDragHandlers(
     list: HTMLUListElement,
     refreshList: () => void,
     renderTabs: () => void,
-    onError: (error: unknown) => void = reportSettingsWriteFailure
+    onError: (error: unknown) => void = reportSettingsWriteFailure,
+    /** After a drop's new order is stored; the options page says so (ADR-056). */
+    onSaved: () => void = () => {}
 ): ModalDragHandlers {
     let modalDragSrcEl: HTMLElement | null = null;
 
@@ -389,6 +391,7 @@ export function createModalDragHandlers(
                     }
 
                     await updateTabOrder(getUserEmail()!, newTabs);
+                    onSaved();
                     refreshList();
                     setAppSettings(await getSettings(getUserEmail()!));
                     renderTabs();

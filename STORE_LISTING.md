@@ -996,6 +996,10 @@ something, a single reading is worth nothing.
       in the live test: a tab opened just before Gmail moved the bar was not brought into view (the
       place to come back to was taken before the scroll landed). 1744 tests serially with coverage;
       the responsive audit 252 of 252; live in the 9222 browser, settings restored exactly.
+- [x] Merged to `main` and pushed (owner, 2026-12-11, Table D3 option B), review record not converged.
+- [x] Settings says when a change is saved (2026-12-11T05:12:42+00:00, ADR-056): 1756 tests; the
+      responsive audit 264 of 264 with the new green notice surface; live in the 9222 browser at
+      360 and 1400 px, settings restored exactly.
 - [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 

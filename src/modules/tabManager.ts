@@ -112,6 +112,12 @@ export interface ManagedTabListDeps {
      * a console error.
      */
     onError?: (error: unknown) => void;
+    /**
+     * Say a remove, move or color change reached storage, with the words to
+     * say. Only the options page passes it (ADR-056): there the change shows
+     * only in Gmail. In Gmail the bar redraws in view, which says it already.
+     */
+    onSaved?: (message: string) => void;
 }
 
 /** Attach drag-and-drop listeners to each draggable <li> in the list. */
@@ -136,6 +142,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
     const { listEl, tabs, getAccountId, reRender, renderTabBar, enableColorPicker, listOptions } = deps;
 
     const onError = deps.onError ?? ((error: unknown) => console.error('Tab list action failed', error));
+    const onSaved = deps.onSaved ?? (() => {});
 
     /**
      * Run an async row action from a callback the renderer types as `void`.
@@ -167,6 +174,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 if (!account) return;
                 const index = tabs.findIndex((t) => t.id === tabId);
                 await removeTab(account, tabId);
+                onSaved('Tab removed');
                 await reRender();
                 refocus(null, index, '.remove-btn');
             }),
@@ -177,6 +185,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 const reordered = [...tabs];
                 [reordered[index - 1], reordered[index]] = [reordered[index], reordered[index - 1]];
                 await updateTabOrder(account, reordered);
+                onSaved('Order saved');
                 await reRender();
                 refocus(tabs[index].id, index - 1, '.up-btn');
             }),
@@ -187,6 +196,7 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 const reordered = [...tabs];
                 [reordered[index + 1], reordered[index]] = [reordered[index], reordered[index + 1]];
                 await updateTabOrder(account, reordered);
+                onSaved('Order saved');
                 await reRender();
                 refocus(tabs[index].id, index + 1, '.down-btn');
             }),
@@ -194,12 +204,17 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
 
     if (enableColorPicker) {
         callbacks.onColorTrigger = (tab, anchor) => {
-            openColorPopover(anchor, tab.color, async (color) => {
-                const account = getAccountId();
-                if (!account) return;
-                await updateTab(account, tab.id, { color });
-                await reRender();
-            });
+            openColorPopover(anchor, tab.color, (color) =>
+                // Through run(), so a failed write is said rather than lost
+                // as an unhandled rejection.
+                run(async () => {
+                    const account = getAccountId();
+                    if (!account) return;
+                    await updateTab(account, tab.id, { color });
+                    onSaved('Color saved');
+                    await reRender();
+                })
+            );
         };
     }
 
@@ -209,7 +224,8 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
         listEl as HTMLUListElement,
         () => run(async () => reRender()),
         renderTabBar,
-        onError
+        onError,
+        () => onSaved('Order saved')
     );
     wireTabListDragListeners(listEl, dragHandlers);
 }

@@ -324,6 +324,23 @@ async function main() {
                 });
             },
         },
+        {
+            // The green "Settings saved" after a real change on the options
+            // page (1.12.3, ADR-056): the save path itself, not a copy of it.
+            id: 'options-notice-green',
+            url: ext('options.html#settings'),
+            ready: '#settings-tab-list li:not(.muted)',
+            then: async (page) => {
+                await page.evaluate(() => {
+                    const c = document.getElementById('pref-unread');
+                    c.checked = !c.checked;
+                    c.dispatchEvent(new Event('change'));
+                });
+                await page.waitForSelector('#glt-drop-toast.glt-drop-toast-ok.glt-drop-toast-in');
+                const text = await page.textContent('#glt-drop-toast .glt-drop-toast-text');
+                if (text !== 'Settings saved') throw new Error(`green notice says "${text}"`);
+            },
+        },
         { id: 'gmail-bar-with-chip', url: harness('bar'), ready: 'html[data-ready="bar"]', desktopOnly: true },
         {
             // A first tab with the longest name the bar shows (1.12.3): wrapping,

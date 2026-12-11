@@ -9,11 +9,20 @@ export {};
 
 const mockRemoveTab = jest.fn().mockResolvedValue(undefined);
 const mockUpdateTabOrder = jest.fn().mockResolvedValue(undefined);
+const mockUpdateTab = jest.fn().mockResolvedValue(undefined);
+/** The colour the next popover "picks", by calling its onSelect at once. */
+const mockOpenColorPopover = jest.fn();
 
 jest.mock('../src/utils/storage', () => ({
     describeWriteFailure: jest.requireActual('../src/utils/storage').describeWriteFailure,
     removeTab: (...args: any[]) => mockRemoveTab(...args),
     updateTabOrder: (...args: any[]) => mockUpdateTabOrder(...args),
+    updateTab: (...args: any[]) => mockUpdateTab(...args),
+}));
+
+jest.mock('../src/modules/colorPicker', () => ({
+    ...jest.requireActual('../src/modules/colorPicker'),
+    openColorPopover: (...args: any[]) => mockOpenColorPopover(...args),
 }));
 
 // Real tabListRenderer + dragdrop are used (they work under jsdom).
@@ -131,7 +140,7 @@ describe('renderManagedTabList', () => {
         { id: 'b', title: 'Work', type: 'label', value: 'Work' },
     ];
 
-    function setup(onError?: (e: unknown) => void) {
+    function setup(onError?: (e: unknown) => void, onSaved?: (message: string) => void, enableColorPicker = false) {
         const list = document.createElement('ul');
         document.body.appendChild(list);
         const reRender = jest.fn().mockResolvedValue(undefined);
@@ -142,6 +151,8 @@ describe('renderManagedTabList', () => {
             reRender,
             renderTabBar: jest.fn(),
             onError,
+            onSaved,
+            enableColorPicker,
         });
         return { list, reRender };
     }
@@ -215,5 +226,53 @@ describe('renderManagedTabList', () => {
 
         expect(error).toHaveBeenCalled();
         error.mockRestore();
+    });
+
+    // -----------------------------------------------------------------------
+    // Saying it stored (ADR-056): only after the write, never on a failure.
+    // -----------------------------------------------------------------------
+
+    test('a stored remove and a stored move are said, in their own words', async () => {
+        const onSaved = jest.fn();
+        const { list } = setup(undefined, onSaved);
+
+        (list.querySelector('.remove-btn') as HTMLElement).click();
+        await flush();
+        expect(onSaved).toHaveBeenLastCalledWith('Tab removed');
+
+        (list.querySelector('.down-btn') as HTMLElement).click();
+        await flush();
+        expect(onSaved).toHaveBeenLastCalledWith('Order saved');
+    });
+
+    test('a failed write is never said to have stored', async () => {
+        const onSaved = jest.fn();
+        mockRemoveTab.mockRejectedValueOnce(new Error('storage is full'));
+        const { list } = setup(jest.fn(), onSaved);
+
+        (list.querySelector('.remove-btn') as HTMLElement).click();
+        await flush();
+
+        expect(onSaved).not.toHaveBeenCalled();
+    });
+
+    test('a colour pick says "Color saved"; a failed one goes to the reporter, not nowhere', async () => {
+        const onSaved = jest.fn();
+        const onError = jest.fn();
+        mockOpenColorPopover.mockImplementation((_anchor, _current, onSelect) => onSelect('blue'));
+        const { list } = setup(onError, onSaved, true);
+        const trigger = (): void => (list.querySelector('.tab-color-trigger') as HTMLElement).click();
+
+        trigger();
+        await flush();
+        expect(mockUpdateTab).toHaveBeenCalledWith('user@gmail.com', 'a', { color: 'blue' });
+        expect(onSaved).toHaveBeenLastCalledWith('Color saved');
+
+        onSaved.mockClear();
+        mockUpdateTab.mockRejectedValueOnce(new Error('write refused'));
+        trigger();
+        await flush();
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onSaved).not.toHaveBeenCalled();
     });
 });

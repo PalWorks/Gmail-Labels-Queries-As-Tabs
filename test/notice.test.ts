@@ -89,6 +89,33 @@ describe('one at a time, and held while read', () => {
         expect(el()!.textContent).toContain('Two');
     });
 
+    test('the same green words again keep the one showing and start its time again (ADR-056)', () => {
+        showNotice('Settings saved', 'ok');
+        jest.advanceTimersByTime(50);
+        const first = el();
+        jest.advanceTimersByTime(SUCCESS_MS - 200);
+        expect(showNotice('Settings saved', 'ok')).toBe(first);
+        // Never blank, not even for a frame the browser may not draw.
+        expect(first!.querySelector('.glt-drop-toast-text')!.textContent).toBe('Settings saved');
+        jest.advanceTimersByTime(SUCCESS_MS - 200);
+        expect(el()).toBe(first);
+        jest.advanceTimersByTime(600);
+        expect(el()).toBeNull();
+    });
+
+    test('different words, or a red one, still replace it', () => {
+        showNotice('Settings saved', 'ok');
+        jest.advanceTimersByTime(50);
+        const first = el();
+        showNotice('Tab removed', 'ok');
+        expect(el()).not.toBe(first);
+        jest.advanceTimersByTime(50);
+        const second = el();
+        showNotice('Tab removed', 'error');
+        expect(el()).not.toBe(second);
+        expect(el()!.className).toContain('glt-drop-toast-error');
+    });
+
     test('pointing at it holds it; leaving lets it go after HOLD_RELEASE_MS', () => {
         showNotice('Read me', 'error');
         const notice = el()!;

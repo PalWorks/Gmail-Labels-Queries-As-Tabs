@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-10T22:50:45+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:12:42+00:00 (v1.12.3)
 
 ## 1. High-Level Overview
 
@@ -61,7 +61,7 @@ Gmail-Labels-As-Tabs/
 │   │   ├── dropToTab.ts       # Conversations dropped on a tab: label, Inbox, Starred or refused (ADR-037, ADR-048)
 │   │   ├── dropToast.ts       # What a drop says: green done, grey or red why not (ADR-043)
 │   │   ├── dropTip.ts         # The first drop's longer notice, once per device (ADR-051)
-│   │   ├── notice.ts          # The one notice every surface uses; no browser pop-ups (ADR-049)
+│   │   ├── notice.ts          # The one notice every surface uses; no browser pop-ups (ADR-049); Settings says each save (ADR-056)
 │   │   ├── healthNotice.ts    # A definite break told once in Gmail, with Copy diagnostics (ADR-049)
 │   │   ├── missingLabels.ts   # Label tabs a drop found missing, marked until reload (ADR-049)
 │   │   ├── senderIconsChip.ts # "Sender icons are on" on the bar, first two visits (ADR-045)

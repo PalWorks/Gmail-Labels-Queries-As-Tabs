@@ -8,7 +8,7 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [1.12.3] - unreleased (held for more features)
 
-_Updated 2026-12-10T22:50:45+00:00._
+_Updated 2026-12-11T05:12:42+00:00._
 
 ### Added
 
@@ -29,8 +29,15 @@ _Updated 2026-12-10T22:50:45+00:00._
   - The row keeps its place when the bar is redrawn or Gmail moves it to another view, an
     open tab menu follows its tab along the row, and a touch swipe or a tab reached with the
     keyboard is not pulled back to the open tab. The one-line row works in right-to-left Gmail.
+- **Settings says when a change is saved** (ADR-056, owner 2026-12-11). Each change on the
+  Settings page shows a short green note at the bottom right once it is stored: "Settings
+  saved", "Tab added", "Tab removed", "Order saved", "Color saved" or "Rule saved". A change
+  that could not be saved is red, as before. Several changes in a row keep one note on screen.
 
 ### Fixed
+
+- **A theme or tab colour that could not be saved now says so** in red, instead of nothing
+  (ADR-056).
 
 - **Settings no longer shows an old "Unavailable" after an update.** Each part of the Gmail
   integration keeps the last result it saw, and a result recorded by an older version stayed on

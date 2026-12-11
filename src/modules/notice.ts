@@ -98,6 +98,30 @@ function dismiss(el: HTMLElement): void {
 
 /** Show a notice. Returns its element, for tests and for callers that want to know. */
 export function showNotice(message: string, kind: NoticeKind, opts: NoticeOptions = {}): HTMLElement {
+    // The same green or grey words again while they are still showing (three
+    // settings changed in a row, each "Settings saved") keep the notice where
+    // it is and start its time again, rather than sliding a new one in each
+    // time. The words stay as they are: blanking them for a frame to have a
+    // screen reader say them again left an empty green notice in a tab the
+    // browser was not drawing (live test, 2026-12-11). Red always comes in
+    // fresh, as an alert.
+    const showing = document.getElementById(NOTICE_ID);
+    const showingText = showing?.querySelector<HTMLElement>('.glt-drop-toast-text');
+    if (
+        showing &&
+        showingText &&
+        kind !== 'error' &&
+        !opts.action &&
+        showing.classList.contains(`glt-drop-toast-${kind}`) &&
+        showing.classList.contains('glt-drop-toast-in') &&
+        showingText.textContent === message
+    ) {
+        clearTimers();
+        if (!showing.matches(':hover')) {
+            hideTimer = setTimeout(() => dismiss(showing), opts.ms ?? defaultMs(kind));
+        }
+        return showing;
+    }
     // Replacing a notice the keyboard is in (Copy diagnostics answering with
     // "Diagnostics copied") hands focus on rather than dropping it on <body>.
     const tookFocus = holdsFocus(document.getElementById(NOTICE_ID));

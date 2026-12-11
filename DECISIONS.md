@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-10T22:50:45+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:12:42+00:00 (v1.12.3)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1901,3 +1901,28 @@ Added 2026-12-10T22:08:07+00:00, from the second full review: the one-line row a
 in right-to-left Gmail (Hebrew, Arabic), where a row's scroll positions run negative; tab names
 keep their own direction. Any redraw closes an open tab menu, since it replaces the menu's
 button. A drop in a fading edge does not count.
+
+## ADR-056: Settings says when a change is saved
+
+Decided 2026-12-11 by the owner. Recorded 2026-12-11T05:12:42+00:00.
+
+**Context.** On the options page a change to a preference, a tab, a colour, the order or a rule
+was stored with nothing said. Most of these show only in Gmail, so the page gave no sign the
+change had taken. Failures were already red (ADR-049); success was silent.
+
+**Decision.**
+1. Every change the options page stores says so in the green notice of ADR-049, once the write
+   has resolved, never before: "Settings saved" for preferences and the theme, "Tab added",
+   "Tab removed", "Order saved" (arrows and drag), "Color saved", "Rule saved". A failure stays
+   red with what to do; it is never followed by green.
+2. The same green or grey words again while they show keep the notice in place and start its
+   time again, so several changes in a row do not slide a new notice in each time. Red always
+   comes in fresh.
+3. A theme or a tab colour that fails to store now says so in red; both used to fail with
+   nothing on screen. A failed theme leaves the page on the theme in force.
+4. Not in Gmail's settings dialog: there each change redraws the bar or the page in view, which
+   already says it.
+
+**Consequences.** No new strings beyond the six above, no new colours, the notice keeps its place
+at the bottom right. The tab manager and the dialog's drag handler take an optional `onSaved`
+that only the options page passes.
