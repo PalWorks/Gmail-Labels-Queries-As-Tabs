@@ -1,6 +1,7 @@
 # Plan: tab bar layouts when tabs do not fit (1.12.3)
 
 Created: 2026-12-10T17:34:35+00:00
+Updated: 2026-12-11T05:58:37+00:00
 
 Owner approved the preview on 2026-12-10 (canvas "Tab bar overflow variants"). A user with many
 tabs asked for the bar not to wrap onto a second row (2026-12-10); the owner had wanted the same.
@@ -232,6 +233,28 @@ Inbox, brought into view after paging away).
 
 Not changed, for the owner: Settings export carries tabs, rules and theme only, so the layout,
 like every other preference, is not in a backup file.
+
+### Pre-release review (2026-12-11, commit bda8555)
+
+After ADR-056 (Settings says when a change is saved) joined the release: seven specialists, a
+red team, Claude adversarial and Codex adversarial, all completed. 8 fixes, each with a test:
+after a swipe or press the next arrow pages from where the row is, not where an interrupted
+glide was heading; an open tab menu with keyboard focus whose tab scrolls out of view hands
+focus to the arrow on that side instead of pulling the row back; "Move tab" chosen from the
+menu puts focus on Done; the theme or tab colour already in force saves nothing and shows
+nothing; "Tab added" is said once the tab is stored and the field is cleared even if the list
+cannot be read back (then red: "Your tab was added. Reload this page to see it."). The review
+record did not converge after one editing pass. Verified: 62 suites, 1762 tests; the
+responsive audit 264 of 264.
+
+Status: ready for Chrome Web Store upload; not yet submitted. 1.12.2 is the live version.
+
+### Deferred to 1.12.4
+
+- A Gmail tab that records integration health in the moment between an update and the worker
+  clearing old health (ADR-054) can show "Not used yet" until that Gmail tab reloads.
+- Right-to-left Gmail shows the one-line row left to right. By design (ADR-055); recorded so
+  1.12.4 can decide whether to mirror it.
 
 ## Engineering review (2026-12-10T17:55:00+00:00)
 

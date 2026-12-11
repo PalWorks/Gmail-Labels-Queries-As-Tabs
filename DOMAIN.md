@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
 
 ## The problem it solves
 
@@ -60,6 +60,10 @@ away, and it can automate routine cleanup of those labels.
   when nothing changed for a reason that is not a fault, red when something failed or cannot
   be done (with a close cross, and sometimes one action). It replaced every browser pop-up.
   See ADR-049.
+- **Saved note.** The green notice the Settings page shows once a change is stored: "Settings
+  saved", "Tab added", "Tab removed", "Order saved", "Color saved" or "Rule saved". The same
+  words again keep the one on screen; a choice already in force saves nothing and shows
+  nothing. Not shown in Gmail's settings dialog (ADR-056).
 - **Drop notice.** The notice after a drop on a tab: green "Added to", "Moved to", "Starred"
   or "Already in", grey or red with the reason nothing changed. Gmail's own confirmation, with
   its Undo, appears as well (ADR-043).

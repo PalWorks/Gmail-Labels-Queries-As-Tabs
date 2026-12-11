@@ -2,7 +2,7 @@
 
 Testing philosophy, commands, and thresholds for **Gmail Labels and Search Queries as Tabs**.
 
-Last updated: 2026-12-11T05:12:42+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
 
 ## Philosophy
 
@@ -46,7 +46,7 @@ thresholds; add tests with new behavior.
 
 ## Suite shape
 
-- 62 suites, 1744 tests as of v1.12.3 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
+- 62 suites, 1762 tests as of v1.12.3 (the feedback relay has its own 35, `cd worker && npm test`, which CI does not run: it only typechecks the worker).
 - Unit suites cover: storage and migrations, the settings reducer and write path, tab
   rendering and keyboard/aria, unread counts copied from Gmail's sidebar with the Atom feed
   fallback, Gmail hash decoding, the rating ask, XHR interceptor validation, rules and
@@ -55,7 +55,7 @@ thresholds; add tests with new behavior.
   manager, tab colors, rule templates, in-product feedback, the color-contrast palette,
   sender icons (every fallback layer, website icons only on opt-in, slow and blocked
   networks) and the sender domain rules.
-- Since 1.12.3: a new version clears old integration health before the Gmail tabs are reached, a reload of the same version keeps it, in [background](test/background.test.ts). The tab bar layouts (ADR-055): the one-line row's overflow, ends, fades, unread dots, paging, reduced motion, revealing the open tab (not on every Gmail redraw, not after the user's own touch, wheel, keyboard or drag scroll), keeping its place across redraws and moves, the arrows hiding again on a wider window, the mouse drag and its swallowed click (never a later one, ended by a move with the button up), the scroll while a Gmail drag rests on an arrow and everything that stops it, and disposal of every frame, timer, observer and listener, in [tabStrip](test/tabStrip.test.ts) (jsdom has no layout: widths and positions are stubbed); the DOM of each layout, move mode drawn wrapped and an open tab menu following its tab, in [tabs](test/tabs.test.ts); no drop on a tab scrolled out of view, and a drag over an arrow that ends with the drop, in [dropToTab](test/dropToTab.test.ts); the stored layout read safely in [storage](test/storage.test.ts) and [settingsOps](test/settingsOps.test.ts); the Settings select, and its choices matching the layouts there are, in [options](test/options.test.ts). The wrap layout's screenshots match 1.12.2's byte for byte at all twelve sizes.
+- Since 1.12.3: a new version clears old integration health before the Gmail tabs are reached, a reload of the same version keeps it, in [background](test/background.test.ts). The tab bar layouts (ADR-055): the one-line row's overflow, ends, fades, unread dots, paging, reduced motion, revealing the open tab (not on every Gmail redraw, not after the user's own touch, wheel, keyboard or drag scroll), keeping its place across redraws and moves, the arrows hiding again on a wider window, the mouse drag and its swallowed click (never a later one, ended by a move with the button up), the scroll while a Gmail drag rests on an arrow and everything that stops it, and disposal of every frame, timer, observer and listener, in [tabStrip](test/tabStrip.test.ts) (jsdom has no layout: widths and positions are stubbed); the DOM of each layout, move mode drawn wrapped and an open tab menu following its tab, in [tabs](test/tabs.test.ts); no drop on a tab scrolled out of view, and a drag over an arrow that ends with the drop, in [dropToTab](test/dropToTab.test.ts); the stored layout read safely in [storage](test/storage.test.ts) and [settingsOps](test/settingsOps.test.ts); the Settings select, and its choices matching the layouts there are, in [options](test/options.test.ts). The wrap layout's screenshots match 1.12.2's byte for byte at all twelve sizes. Settings saved notes (ADR-056): each stored change said once, in its own words, only after the write resolves, a failed one red and never green, a theme or colour already in force storing and saying nothing, and "Tab added" said and the field cleared even when the list cannot be read back, in [options](test/options.test.ts), [tabManager](test/tabManager.test.ts) and [dragdrop](test/dragdrop.test.ts). From the pre-release review: a swipe or press after an arrow press pages from where the row is, in [tabStrip](test/tabStrip.test.ts); a menu with focus whose tab scrolls out hands focus to the arrow on that side, and "Move tab" puts focus on Done, in [tabs](test/tabs.test.ts).
 - Since 1.12.2: feed counts read again after Gmail changes mail (a fetch from before the change neither reused nor kept, one fetch per label queued at most, a sign-in page or bad count not read as 0) in [unread](test/unread.test.ts); the settle, the 10 s cap with its quiet follow-up and the 5 s gap in [content](test/content.test.ts); the signal in [xhrInterceptorHook](test/xhrInterceptorHook.test.ts); the export download refusing anything but a .json text in [background](test/background.test.ts); no loose count guessed between look-alike names and the feed only under an account path in [unread](test/unread.test.ts); local writes under the per-account lock, which never waits for ever, in [settingsOps](test/settingsOps.test.ts).
 - Since 1.12.1: clicking the tab already showing presses Gmail's Refresh, in [tabs](test/tabs.test.ts); tab sets in [tabSet](test/tabSet.test.ts) and [tabSetModal](test/tabSetModal.test.ts); the layout audit gains Paste a tab set over Gmail and in Settings; the "replace" drop (tick boxes, Apply, a redrawn row, several conversations in Gmail's "some" state, no tick box, no Apply) and `labelsToTakeOff` in [dropToTab](test/dropToTab.test.ts); the first-drop tip in [dropTip](test/dropTip.test.ts); every tick read back before Apply, Apply drawn late and our own menu item never taken for it in [dropToTab](test/dropToTab.test.ts); a press inside an open menu never read as a sidebar label in [labelMenu](test/labelMenu.test.ts); the Important view as its search in [tabSet](test/tabSet.test.ts); the canary's D4 (live only); clearing a colour across the worker's JSON boundary and the drop default in [settingsOps](test/settingsOps.test.ts) and [storage](test/storage.test.ts).
 - Since 1.12.0: [notice](test/notice.test.ts) (the one notice: kinds, cross, action, held
@@ -346,8 +346,8 @@ of the suite. It loads the built extension in a headless Chromium and renders ev
 at twelve sizes, 360x740, 390x844, 412x915, 768x1024, 1024x768, 1280x720, 1366x768,
 1440x900, 1536x864, 1920x1080, 2560x1440 and 3840x2160:
 
-- the options page, each of its six sections, Settings with starter tabs open, and its red
-  notice;
+- the options page, each of its six sections, Settings with starter tabs open, its red
+  notice and its green saved note (`options-notice-green`, 1.12.3);
 - the welcome page;
 - over a blank page, drawn by [scripts/responsive/harness.ts](scripts/responsive/harness.ts)
   with an in-memory `chrome.*`: Configure tabs, starter tabs, the tour, the tour's sender

@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-11T05:12:42+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1902,6 +1902,12 @@ in right-to-left Gmail (Hebrew, Arabic), where a row's scroll positions run nega
 keep their own direction. Any redraw closes an open tab menu, since it replaces the menu's
 button. A drop in a fading edge does not count.
 
+Added 2026-12-11T05:58:37+00:00, from the pre-release review: an arrow press after a swipe or a
+press pages from where the row is, not from where an interrupted glide was heading. An open tab
+menu with keyboard focus whose tab scrolls out of view closes and hands focus to the arrow on
+that side, instead of pulling the row back to the tab. Choosing "Move tab" from the menu puts
+focus on Done.
+
 ## ADR-056: Settings says when a change is saved
 
 Decided 2026-12-11 by the owner. Recorded 2026-12-11T05:12:42+00:00.
@@ -1926,3 +1932,8 @@ change had taken. Failures were already red (ADR-049); success was silent.
 **Consequences.** No new strings beyond the six above, no new colours, the notice keeps its place
 at the bottom right. The tab manager and the dialog's drag handler take an optional `onSaved`
 that only the options page passes.
+
+Added 2026-12-11T05:58:37+00:00, from the pre-release review: picking the theme or tab colour
+already in force stores nothing and says nothing. "Tab added" is said once the tab is stored,
+and the field is cleared, even if the list cannot be read back afterwards; then red says "Your
+tab was added. Reload this page to see it."

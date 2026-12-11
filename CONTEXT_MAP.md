@@ -3,7 +3,7 @@
 Where knowledge lives in this repository. Use this to decide which file to read for a
 given question instead of scanning the whole tree.
 
-Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
 
 ## Documentation index
 
@@ -51,7 +51,7 @@ Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 | Content-script entry, injection lifecycle, storage listeners | [src/content.ts](src/content.ts) |
 | MAIN-world XHR interception for unread counts | [src/xhrInterceptor.ts](src/xhrInterceptor.ts) |
 | Service worker: the single settings writer, install, update and re-enable adoption of open Gmail tabs, welcome page, downloads, options page, tour, uninstall URL | [src/background.ts](src/background.ts) |
-| Options page logic (account selector, theme, rules, import/export) | [src/options.ts](src/options.ts) |
+| Options page logic (account selector, theme, rules, import/export; the saved note after each stored change, ADR-056) | [src/options.ts](src/options.ts) |
 | Onboarding page logic | [src/welcome.ts](src/welcome.ts) |
 | Onboarding copy and the miniature's data | [src/modules/onboarding/wizardContent.ts](src/modules/onboarding/wizardContent.ts) |
 | The onboarding wizard: narration plus a working miniature | [src/modules/onboarding/wizardView.ts](src/modules/onboarding/wizardView.ts) |
@@ -134,7 +134,7 @@ Last updated: 2026-12-10T20:56:39+00:00 (v1.12.3)
 | Where a feedback message goes: Google Chat first, email fallback, kept 365 days in D1 (ADR-040) | [worker/src/deliver.ts](worker/src/deliver.ts), [worker/schema/feedback.sql](worker/schema/feedback.sql) |
 | Rendered-pixel contrast audit (manual) | [scripts/contrast-audit.mjs](scripts/contrast-audit.mjs) |
 | Every surface at twelve screen sizes, 360px to 3840px (manual, after any visual change, ADR-047) | [scripts/responsive-audit.mjs](scripts/responsive-audit.mjs), drawing Gmail's surfaces with [scripts/responsive/harness.ts](scripts/responsive/harness.ts) |
-| The plan for the tab bar layouts, with its engineering review (1.12.3, ADR-055) | [.planning/PLAN-1.12.3-tab-bar-layouts.md](.planning/PLAN-1.12.3-tab-bar-layouts.md) |
+| The plan for the tab bar layouts, with its engineering review, the 1.12.3 pre-release review and what waits for 1.12.4 (ADR-055) | [.planning/PLAN-1.12.3-tab-bar-layouts.md](.planning/PLAN-1.12.3-tab-bar-layouts.md) |
 | The plan for no silent dead ends (1.12.0) | [.planning/PLAN-1.12-no-silent-failures.md](.planning/PLAN-1.12-no-silent-failures.md) |
 | Should agents get a CLI? The analysis, and the tab-set plan chosen instead (ADR-050) | [.planning/PLAN-1.12.1-agent-friendly-import.md](.planning/PLAN-1.12.1-agent-friendly-import.md) |
 | Store screenshots and tiles, from the real extension | [scripts/store-assets/build.mjs](scripts/store-assets/build.mjs) |

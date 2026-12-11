@@ -3,10 +3,10 @@
 Everything the Chrome Web Store Developer Dashboard asks for, in the order it asks for it,
 written to be found and to be quoted. Copy each fenced block verbatim.
 
-**Version this listing describes:** 1.11.0 (live since 2026-12-05)
+**Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 changes no listing text.
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-10T22:50:45+00:00 (1.12.2 live, 1.12.3 held for more features; tab bar layouts cut to two)
+**Last updated:** 2026-12-11T05:58:37+00:00 (1.12.2 live, 1.12.3 ready for upload, not yet submitted)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -504,10 +504,12 @@ published item sends the listing back to review, so they waited for a version su
 
 ## 5. Release notes for 1.12.3
 
-Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00. 1.12.2 is live; its notes follow below.
+Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00, saved notes added 2026-12-11T05:58:37+00:00. 1.12.2 is live; its notes follow below.
 
 ```
 New: choose what the tab bar does when your tabs don't fit (Settings, "When tabs don't fit"): wrap the tabs, with + and settings kept on the first row, or scroll them on one line with arrows that never grows. On one line the open tab stays in view, a dot on an arrow flags unread mail out of view, and holding a dragged email over an arrow scrolls to any tab.
+
+New: Settings shows a short green note when a change is saved, and says in red when one could not be.
 
 Fixed: after an update, Settings no longer shows an old "Unavailable" message recorded by an earlier version. Each part shows "Not used yet" until it runs again.
 ```
@@ -994,13 +996,19 @@ something, a single reading is worth nothing.
 - [x] Third full pass (2026-12-10T22:50:45+00:00), the review's cap of three editing passes: specialists, red team, Claude
       and Codex adversarial, Codex structured (gate pass). Eight more fixes with tests, plus one found
       in the live test: a tab opened just before Gmail moved the bar was not brought into view (the
-      place to come back to was taken before the scroll landed). 1744 tests serially with coverage;
+      place to come back to was taken before the scroll landed). The suite (then 1744) serially with coverage;
       the responsive audit 252 of 252; live in the 9222 browser, settings restored exactly.
 - [x] Merged to `main` and pushed (owner, 2026-12-11, Table D3 option B), review record not converged.
-- [x] Settings says when a change is saved (2026-12-11T05:12:42+00:00, ADR-056): 1756 tests; the
+- [x] Settings says when a change is saved (2026-12-11T05:12:42+00:00, ADR-056): the suite (then 1756) passes; the
       responsive audit 264 of 264 with the new green notice surface; live in the 9222 browser at
       360 and 1400 px, settings restored exactly.
-- [ ] Uploaded and submitted: held by the owner (2026-12-10) until more features join this release; move the `v1.12.3` tag to the final commit then.
+- [x] Pre-release review (2026-12-11, commit bda8555): seven specialists, red team, Claude adversarial and
+      Codex adversarial completed; 8 fixes, each with a test, among them arrow paging after a swipe or press, menu
+      focus when its tab scrolls out and after "Move tab", no note for a theme or colour already in force,
+      "Tab added" said once stored; review record not converged after one editing pass. 1762 tests;
+      the responsive audit 264 of 264. Deferred to 1.12.4: a Gmail tab that records integration health
+      between an update and the worker clearing old health can show "Not used yet" until it reloads.
+- [ ] Uploaded and submitted: ready for upload (2026-12-11), not yet done; move the `v1.12.3` tag to the final commit then.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 
 ### For 1.12.2

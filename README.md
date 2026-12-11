@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-10T22:50:45+00:00 (v1.12.3)
+Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
 
 ## Table of Contents
 
@@ -73,6 +73,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **"Show as Tabs" in Gmail's own menu** | The three-dot menu beside any label, including sublabels, ends with "Show as Tabs", or "Remove from Tabs" if it already has one. The item hardcodes no Gmail class name: it clones one of Gmail's own menu items, so it inherits Gmail's styling and survives a Gmail rename. It lights up under the pointer like Gmail's own items, using a highlight learned from them at runtime. See ADR-022 and ADR-024 |
 | **Sender icons** | On by default from 1.12.0 (ADR-045). A chip at the start of each inbox row naming the sender's organisation (`email.mashreq.com` shows as `mashreq.com`), with the organisation's own icon, or a coloured letter if website icons are off. Mailbox providers such as gmail.com show the sender's initial instead of the provider's logo, unless you choose otherwise. Found by ARIA roles with a fallback behind every step, no InboxSDK, and applied live without a Gmail reload. See ADR-027 |
 | **When tabs don't fit** | Settings, "When tabs don't fit": wrap the tabs (the default; once they wrap, + and the gear stay at the right of the first row), or horizontally scroll them on one line with arrows that never grows. On one line the open tab is kept in view, a dot on an arrow flags unread mail out of view, the tabs scroll by trackpad, Shift + wheel or a click and drag, and holding a dragged email over an arrow scrolls to any tab (ADR-055) |
+| **Saved notes in Settings** | Each change on the Settings page shows a short green note at the bottom right once it is stored ("Settings saved", "Tab added", "Tab removed", "Order saved", "Color saved", "Rule saved"); a change that could not be saved is red. Picking what is already set saves nothing and says nothing (ADR-056) |
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab, shown from 1.12.1 as an outline around the tab, or as a dot before the name (Settings, Tab colors); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
@@ -531,7 +532,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 62 test files, 1744 test cases.**
+**Total: 62 test files, 1762 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -564,7 +565,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1744 tests across 62 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1762 tests across 62 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -722,10 +723,12 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.3: In progress (held until more features join it)
+### v1.12.3: Ready for Chrome Web Store upload (2026-12-11)
 
 - A new version clears the integration results an older one left in Settings (ADR-054, from a user's report)
 - When tabs don't fit: wrap them with + and the gear kept on the first row, or scroll them on one line with arrows (ADR-055, from a user's request)
+- Settings says when a change is saved, with a short green note; a theme or colour that could not be saved is red (ADR-056, owner)
+- A pre-release review (seven specialists, red team, two adversarial passes) and its fixes: arrow paging after a swipe, menu focus when its tab scrolls out and after Move tab, no note for a choice already in force, "Tab added" said once stored
 
 ### v1.12.2: Live on the Chrome Web Store (seen 2026-12-10)
 
@@ -808,7 +811,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1744 tests across 62 suites)
+npm test          # Jest (1762 tests across 62 suites)
 npm run build     # Verify production build
 ```
 

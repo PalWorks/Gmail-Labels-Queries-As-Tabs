@@ -2,7 +2,8 @@
 
 > **Historical (v1.0 planning, February 2026).** Kept for the record; it no longer describes the
 > repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the latest
-> release plan: [PLAN-1.12.1-agent-friendly-import.md](PLAN-1.12.1-agent-friendly-import.md) (1.12.2 was fixes, ADR-052 and ADR-053).
+> release plan: [PLAN-1.12.3-tab-bar-layouts.md](PLAN-1.12.3-tab-bar-layouts.md) (1.12.3, ADR-054 to ADR-056, ready for store
+> upload; what waits for 1.12.4 is listed there). Updated 2026-12-11T05:58:37+00:00.
 
 
 ## Project Reference

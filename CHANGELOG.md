@@ -6,9 +6,9 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
-## [1.12.3] - unreleased (held for more features)
+## [1.12.3] - 2026-12-11
 
-_Updated 2026-12-11T05:12:42+00:00._
+_Updated 2026-12-11T05:58:37+00:00._
 
 ### Added
 
@@ -38,7 +38,16 @@ _Updated 2026-12-11T05:12:42+00:00._
 
 - **A theme or tab colour that could not be saved now says so** in red, instead of nothing
   (ADR-056).
-
+- **Picking the theme or tab colour already in force saves nothing and says nothing**, instead
+  of a green note for a change that did not happen (ADR-056).
+- **"Tab added" is said once the tab is stored**, and the field is cleared, even if the list
+  cannot be read back; then a red note says "Your tab was added. Reload this page to see it."
+- **On the one-line row, the next arrow press after a swipe or press pages from where the row
+  is**, not from where an interrupted glide was heading (ADR-055).
+- **An open tab menu whose tab scrolls out of view hands keyboard focus to the arrow on that
+  side**, instead of pulling the row back to the tab (ADR-055).
+- **Choosing "Move tab" from a tab's menu puts focus on Done**, not on a menu button that is
+  no longer shown.
 - **Settings no longer shows an old "Unavailable" after an update.** Each part of the Gmail
   integration keeps the last result it saw, and a result recorded by an older version stayed on
   Settings until that part happened to run again; a user still saw an error a version had
