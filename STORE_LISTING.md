@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 changes no listing text.
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-11T05:58:37+00:00 (1.12.2 live, 1.12.3 ready for upload, not yet submitted)
+**Last updated:** 2026-12-11T06:00:18+00:00 (1.12.2 live, 1.12.3 submitted for review)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -1008,7 +1008,7 @@ something, a single reading is worth nothing.
       "Tab added" said once stored; review record not converged after one editing pass. 1762 tests;
       the responsive audit 264 of 264. Deferred to 1.12.4: a Gmail tab that records integration health
       between an update and the worker clearing old health can show "Not used yet" until it reloads.
-- [ ] Uploaded and submitted: ready for upload (2026-12-11), not yet done; move the `v1.12.3` tag to the final commit then.
+- [x] Uploaded and submitted (2026-12-11T06:00:18+00:00): `node scripts/cws-upload.mjs --confirm`, then `--submit`; state PENDING_REVIEW. Package scanned for keys and source maps first: none; outbound hosts unchanged. The `v1.12.3` tag moved to the release commit.
 - [ ] On approval: website `LIVE_VERSION` 1.12.3; tell David Shalev.
 
 ### For 1.12.2
