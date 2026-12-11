@@ -209,7 +209,8 @@ export function renderManagedTabList(deps: ManagedTabListDeps): void {
                 // as an unhandled rejection.
                 run(async () => {
                     const account = getAccountId();
-                    if (!account) return;
+                    // The colour it already has: nothing to store, nothing to say.
+                    if (!account || color === tab.color) return;
                     await updateTab(account, tab.id, { color });
                     onSaved('Color saved');
                     await reRender();

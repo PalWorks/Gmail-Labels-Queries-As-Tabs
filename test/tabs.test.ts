@@ -986,6 +986,72 @@ describe('an open tab menu on the one-line row (1.12.3)', () => {
         expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
     });
 
+    test('a menu with focus closed because its tab scrolled out hands focus to the arrow on that side, not the tab', async () => {
+        document.body.innerHTML = '';
+        const bar = createTabsBar();
+        document.body.appendChild(bar);
+        mockState.currentSettings = {
+            tabs: mockTabs,
+            showUnreadCount: false,
+            theme: 'system',
+            rules: [],
+            tabBarLayout: 'scroll',
+        };
+        renderTabs();
+        const strip = bar.querySelector<HTMLElement>('.glt-tab-strip')!;
+        Object.defineProperty(strip, 'clientWidth', { get: () => 300 });
+        const tab = bar.querySelectorAll<HTMLElement>('.gmail-tab')[1];
+        let left = 100;
+        tab.getBoundingClientRect = () => ({ left, right: left + 80, top: 10, bottom: 42 }) as DOMRect;
+        strip.getBoundingClientRect = () => ({ left: 0, right: 300, top: 6, bottom: 46 }) as DOMRect;
+        (tab.querySelector('.gmail-tab-menu-btn') as HTMLElement).click();
+        document.querySelector<HTMLElement>('.gmail-tab-dropdown [role="menuitem"]')!.focus();
+        // A long row scrolled part way: both arrows have somewhere to go.
+        Object.defineProperty(strip, 'scrollWidth', { get: () => 1000 });
+        strip.scrollLeft = 300;
+        const arrows = bar.querySelectorAll<HTMLButtonElement>('.glt-scroll-btn');
+
+        left = -120;
+        strip.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => setTimeout(r, 40));
+
+        expect(document.querySelector('.gmail-tab-dropdown')).toBeNull();
+        expect(document.activeElement).toBe(arrows[0]);
+    });
+
+    test('"Move tab" chosen from the menu gives focus to Done, not a hidden menu button', () => {
+        document.body.innerHTML = '';
+        const dragdrop = jest.requireMock('../src/modules/dragdrop') as {
+            isMoveMode: boolean;
+            setMoveMode: jest.Mock;
+        };
+        dragdrop.setMoveMode.mockImplementation((on: boolean) => (dragdrop.isMoveMode = on));
+        try {
+            const bar = createTabsBar();
+            document.body.appendChild(bar);
+            mockState.currentSettings = {
+                tabs: mockTabs,
+                showUnreadCount: false,
+                theme: 'system',
+                rules: [],
+                tabBarLayout: 'wrap',
+            };
+            renderTabs();
+            (
+                bar.querySelectorAll<HTMLElement>('.gmail-tab')[1].querySelector('.gmail-tab-menu-btn') as HTMLElement
+            ).click();
+            const move = Array.from(document.querySelectorAll<HTMLElement>('.gmail-tab-dropdown-item')).find((i) =>
+                i.textContent?.includes('Move tab')
+            )!;
+            move.focus();
+            move.click();
+            expect(document.activeElement).toBe(bar.querySelector('.done-btn'));
+        } finally {
+            dragdrop.isMoveMode = false;
+            dragdrop.setMoveMode.mockReset();
+        }
+    });
+
     test('a menu closed by a redraw while it had focus gives focus back to the menu button of its tab', () => {
         document.body.innerHTML = '';
         const bar = createTabsBar();

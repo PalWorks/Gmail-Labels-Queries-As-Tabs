@@ -268,6 +268,15 @@ describe('renderManagedTabList', () => {
         expect(mockUpdateTab).toHaveBeenCalledWith('user@gmail.com', 'a', { color: 'blue' });
         expect(onSaved).toHaveBeenLastCalledWith('Color saved');
 
+        // The colour it already has: no write, nothing said.
+        mockUpdateTab.mockClear();
+        onSaved.mockClear();
+        mockOpenColorPopover.mockImplementationOnce((_anchor, current, onSelect) => onSelect(current));
+        trigger();
+        await flush();
+        expect(mockUpdateTab).not.toHaveBeenCalled();
+        expect(onSaved).not.toHaveBeenCalled();
+
         onSaved.mockClear();
         mockUpdateTab.mockRejectedValueOnce(new Error('write refused'));
         trigger();

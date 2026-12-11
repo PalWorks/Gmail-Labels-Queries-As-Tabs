@@ -290,7 +290,8 @@ function setupThemeButtons(): void {
         const btn = (e.target as HTMLElement).closest('.theme-btn') as HTMLElement | null;
         if (!btn) return;
         const theme = btn.getAttribute('data-theme') as Theme;
-        if (!theme) return;
+        // The theme already in force: nothing to store, nothing to say.
+        if (!theme || theme === currentTheme) return;
 
         if (!(await saveTheme(theme))) return;
         currentTheme = theme;
@@ -497,19 +498,25 @@ function setupAddTab(): void {
 
         try {
             await addTab(currentAccountId, title, value, type);
-            saySaved('Tab added');
-            currentSettings = await getSettings(currentAccountId);
-            renderSettingsTabList(currentSettings.tabs);
-            renderRulesList(currentSettings.tabs, currentSettings.rules);
-
-            // Clear inputs
-            input.value = '';
-            titleInput.value = '';
-            titleGroup.classList.add('hidden');
-            addBtn.disabled = true;
         } catch (e: any) {
             errorEl.textContent = isQuotaError(e) ? describeWriteFailure(e) : e.message || 'Failed to add tab';
             errorEl.classList.remove('hidden');
+            return;
+        }
+        // Stored: the field is cleared and the green says so, even if the
+        // list cannot be read back, so a second press cannot add it twice.
+        input.value = '';
+        titleInput.value = '';
+        titleGroup.classList.add('hidden');
+        addBtn.disabled = true;
+        saySaved('Tab added');
+        try {
+            currentSettings = await getSettings(currentAccountId);
+            renderSettingsTabList(currentSettings.tabs);
+            renderRulesList(currentSettings.tabs, currentSettings.rules);
+        } catch (e) {
+            console.error('Options: could not read the tabs back after adding one', e);
+            showNotice('Your tab was added. Reload this page to see it.', 'error');
         }
     });
 }

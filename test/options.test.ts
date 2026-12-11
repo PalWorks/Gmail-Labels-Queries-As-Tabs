@@ -1672,6 +1672,34 @@ describe('every settings change that stores says so', () => {
         error.mockRestore();
     });
 
+    test('the theme already in force stores nothing and says nothing', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        mockSetGlobalTheme.mockClear();
+
+        (document.querySelector('.theme-btn[data-theme="system"]') as HTMLButtonElement).click();
+
+        expect(await shownNotice()).toBeNull();
+        expect(mockSetGlobalTheme).not.toHaveBeenCalled();
+    });
+
+    test('a tab added whose list cannot be read back is still said to be added, and the field is cleared', async () => {
+        buildOptionsDOM();
+        await loadOptionsPage();
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+        mockGetSettings.mockRejectedValueOnce(new Error('read failed'));
+
+        const input = document.getElementById('settings-add-input') as HTMLInputElement;
+        input.value = 'Newsletters';
+        input.dispatchEvent(new Event('input'));
+        (document.getElementById('settings-add-btn') as HTMLButtonElement).click();
+
+        expect(await shownNotice()).toEqual({ text: 'Your tab was added. Reload this page to see it.', kind: 'error' });
+        expect(input.value).toBe('');
+        expect(document.getElementById('settings-add-error')?.classList.contains('hidden') ?? true).toBe(true);
+        error.mockRestore();
+    });
+
     test('an added tab says "Tab added"', async () => {
         buildOptionsDOM();
         await loadOptionsPage();

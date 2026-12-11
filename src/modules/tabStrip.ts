@@ -154,7 +154,12 @@ class StripController {
             'wheel',
             (e) => {
                 const w = e as WheelEvent;
-                if (Math.abs(w.deltaX) > Math.abs(w.deltaY) || w.shiftKey) this.userScrolled = true;
+                if (Math.abs(w.deltaX) > Math.abs(w.deltaY) || w.shiftKey) {
+                    this.userScrolled = true;
+                    // The user has taken over from an arrow's glide; the next
+                    // arrow pages from where the row is, not where it was going.
+                    this.target = null;
+                }
             },
             { passive: true }
         );
@@ -285,7 +290,10 @@ class StripController {
         if (!this.detached && now[0] === this.place[0] && now[1] === this.place[1]) return false;
         this.detached = false;
         this.place = now;
-        if (this.strip.scrollLeft <= 1 && this.lastLeft > 1) this.strip.scrollLeft = this.lastLeft;
+        if (this.strip.scrollLeft <= 1 && this.lastLeft > 1) {
+            this.panFrom = null;
+            this.strip.scrollLeft = this.lastLeft;
+        }
         return true;
     }
 
@@ -396,6 +404,9 @@ class StripController {
         const to = Math.max(0, Math.min(left, s.scrollWidth - s.clientWidth));
         const glide = smooth && !reducedMotion();
         this.target = glide ? to : null;
+        // The row's own scroll, never a swipe of the user's: a cancelled touch
+        // with no scroll after it must not claim this one.
+        this.panFrom = null;
         // Where the row is going is the place to come back to: Gmail can move
         // or redraw the bar before the next update records it.
         this.lastLeft = to;
@@ -463,6 +474,8 @@ class StripController {
 
     private onPointerDown(e: PointerEvent): void {
         this.panFrom = null;
+        // A press on the row takes over from an arrow's glide.
+        this.target = null;
         // The focus a primary press gives must not move the row under it.
         if (e.button === 0) this.pressing = true;
         // Touch and pen scroll the row natively; a scroll while one is down is the user's own.

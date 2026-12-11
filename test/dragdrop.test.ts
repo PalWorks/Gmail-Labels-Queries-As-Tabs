@@ -460,6 +460,32 @@ describe('foreign drops and failed reorders', () => {
         await handlers.handleModalDrop.call(to, createDragEvent('drop'));
         expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }));
     });
+
+    test('a stored reorder in the settings list is said once; a failed one never is (ADR-056)', async () => {
+        const onSaved = jest.fn();
+        const drop = async (): Promise<void> => {
+            const handlers = createModalDragHandlers(
+                document.createElement('ul'),
+                jest.fn(),
+                jest.fn(),
+                jest.fn(),
+                onSaved
+            );
+            const from = document.createElement('li');
+            from.dataset.tabId = '1';
+            const to = document.createElement('li');
+            to.dataset.tabId = '3';
+            handlers.handleModalDragStart.call(from, createDragEvent('dragstart'));
+            await handlers.handleModalDrop.call(to, createDragEvent('drop'));
+        };
+        await drop();
+        expect(onSaved).toHaveBeenCalledTimes(1);
+
+        onSaved.mockClear();
+        storage.updateTabOrder.mockRejectedValueOnce(new Error('boom'));
+        await drop();
+        expect(onSaved).not.toHaveBeenCalled();
+    });
 });
 
 describe('reorderForDrop', () => {

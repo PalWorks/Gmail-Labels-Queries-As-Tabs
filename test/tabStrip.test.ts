@@ -1147,6 +1147,24 @@ describe('re-review: the row and the pointer', () => {
         expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 2 * 340, behavior: 'smooth' });
     });
 
+    test('a swipe or a press after an arrow press pages from where the row is, not where the glide was going', () => {
+        const r = rig(20, 400);
+        mount(r);
+        r.scrollTo.mockImplementation(() => {}); // the glide never lands
+        r.next.click(); // heading for 340
+        r.strip.dispatchEvent(new WheelEvent('wheel', { deltaX: 60, deltaY: 0 }));
+        r.strip.scrollLeft = 100; // the user's swipe took the row here
+        r.next.click();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 100 + 340, behavior: 'smooth' });
+
+        r.next.click(); // heading for 780
+        pointer('pointerdown', r.tabs[2], 300, { pointerType: 'touch' });
+        pointer('pointerup', window, 300, { pointerType: 'touch' });
+        r.strip.scrollLeft = 200;
+        r.next.click();
+        expect(r.scrollTo).toHaveBeenLastCalledWith({ left: 200 + 340, behavior: 'smooth' });
+    });
+
     test('a redraw mid-drag still swallows the click the release makes', () => {
         const r = rig(10, 400);
         mount(r);

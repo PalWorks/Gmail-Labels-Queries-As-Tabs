@@ -466,7 +466,12 @@ export function renderTabs(): void {
     if (arrows) {
         mountTabStrip({ bar, strip, prev: arrows.prev, next: arrows.next, onUpdate: () => followDropdown(strip) });
     }
-    if (refocusTabId !== null) focusTabMenuButton(bar, refocusTabId);
+    if (refocusTabId !== null) {
+        // "Move tab" hides the menu buttons; Done is what the keyboard needs then.
+        const done = isMoveMode ? bar.querySelector<HTMLElement>('.done-btn') : null;
+        if (done) done.focus({ preventScroll: true });
+        else focusTabMenuButton(bar, refocusTabId);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -610,8 +615,12 @@ function followDropdown(strip: HTMLElement): void {
     const view = strip.getBoundingClientRect();
     const room = window.innerWidth - activeDropdown.offsetWidth - 8;
     if (r.right <= view.left || r.left >= view.right) {
-        const refocus = closeDropdownForRedraw();
-        if (refocus !== null) focusTabMenuButton(strip, refocus);
+        // Focus goes to the arrow on the side the tab left by: on the tab
+        // itself, it would bring the tab back and undo the user's scroll.
+        if (closeDropdownForRedraw() !== null) {
+            const arrows = strip.parentElement?.querySelectorAll<HTMLElement>('.glt-scroll-btn');
+            arrows?.[r.right <= view.left ? 0 : 1]?.focus({ preventScroll: true });
+        }
         return;
     }
     activeDropdown.style.top = `${r.bottom + 4}px`;
