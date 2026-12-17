@@ -990,6 +990,10 @@ something, a single reading is worth nothing.
       the email; six rapid pairs of drops moved both emails with true notices.
 - [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.4; verification gate below.
 - [x] No new permission or host; the privacy policy needs no change.
+- [x] Verification gate: tsc clean; 1774 tests pass in parallel, serially and with coverage; lint 0 errors;
+      no `console.log` in the build. Package scanned for keys and source maps: none.
+- [x] Uploaded and submitted (2026-12-17T05:33:02+00:00): `node scripts/cws-upload.mjs --confirm`, then `--submit`;
+      state PENDING_REVIEW. The `v1.12.4` tag is on the release commit.
 
 ### For 1.12.3
 
