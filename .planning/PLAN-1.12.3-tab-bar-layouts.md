@@ -256,6 +256,8 @@ below wait for 1.12.5.
 
 - Done 2026-12-16T20:36:05+00:00, not from this list: a click during a drop no longer fails it, and a drop never labels
   another ticked conversation (support report 2026-12-16, ADR-057, CHANGELOG Unreleased).
+- Closed out 2026-12-17T10:23:04+00:00: 1.12.4 (the fix above alone) live on the Chrome Web Store and the website, the
+  reporting user told. Everything else on this list waits for 1.12.5.
 - A Gmail tab that records integration health in the moment between an update and the worker
   clearing old health (ADR-054) can show "Not used yet" until that Gmail tab reloads.
 - Right-to-left Gmail shows the one-line row left to right. By design (ADR-055); recorded so

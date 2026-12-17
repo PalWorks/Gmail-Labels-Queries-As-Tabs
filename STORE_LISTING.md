@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 and 1.12.4 change no listing text.
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-17T10:02:12+00:00 (1.12.4 live)
+**Last updated:** 2026-12-17T10:23:04+00:00 (1.12.4 live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -997,6 +997,8 @@ something, a single reading is worth nothing.
 - [x] Approved and published (seen 2026-12-17T10:02:12+00:00): the store API reports PUBLISHED, 1.12.4 at 100%.
 - [x] On approval (2026-12-17T10:02:12+00:00): website `LIVE_VERSION` 1.12.4 with its release entry deployed (8580dcf, run
       50026664136; live changelog page and llms.txt read back).
+- [x] The user who reported it told by email (2026-12-17T10:23:04+00:00, Resend 01a28386, delivered): cause, fix, how to update
+      now, and the new Copy diagnostics button.
 
 ### For 1.12.3
 
