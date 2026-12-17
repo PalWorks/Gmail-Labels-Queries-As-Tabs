@@ -255,7 +255,7 @@ Updated 2026-12-17T05:27:43+00:00: 1.12.4 shipped as the interrupted-drop fix al
 below wait for 1.12.5.
 
 - Done 2026-12-16T20:36:05+00:00, not from this list: a click during a drop no longer fails it, and a drop never labels
-  another ticked conversation (support report 2026-12-16, ADR-057, CHANGELOG Unreleased).
+  another ticked conversation (support report 2026-12-16, ADR-057, CHANGELOG 1.12.4).
 - Closed out 2026-12-17T10:23:04+00:00: 1.12.4 (the fix above alone) live on the Chrome Web Store and the website, the
   reporting user told. Everything else on this list waits for 1.12.5.
 - A Gmail tab that records integration health in the moment between an update and the worker
