@@ -3,7 +3,7 @@
 Architecture Decision Records (ADRs). Each entry captures a durable choice, its context,
 and its consequences so agents do not undo deliberate decisions.
 
-Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
+Last updated: 2026-12-17T03:57:10+00:00 (1.12.4 in progress)
 
 ## ADR-001: Dual-world architecture for unread counts
 
@@ -1937,3 +1937,51 @@ Added 2026-12-11T05:58:37+00:00, from the pre-release review: picking the theme 
 already in force stores nothing and says nothing. "Tab added" is said once the tab is stored,
 and the field is cleared, even if the list cannot be read back afterwards; then red says "Your
 tab was added. Reload this page to see it."
+
+## ADR-057: A drop cut short by the user's own click is retried once, not blamed on Gmail
+
+Decided 2026-12-16T20:35:54+00:00 by the owner (Table D3, options A, C and D). Support report from a user,
+2026-12-16: "Nothing changed: Gmail didn't respond" several times in a row.
+
+**Context.** A drop drives Gmail's menu for about a second after the mouse is released (ADR-037):
+the wait for Gmail's own drop, the tick, the menu opening, the settle. Gmail closes an open menu
+on any mousedown outside it. Measured live on 2026-12-17 in Chrome 158 with 1.12.3: a click 450 or
+600 ms after the release closed the hidden menu, and the drop failed with reason `menu-closed`.
+Nothing was applied, but the notice blamed Gmail and health recorded a break. From the code, a
+press at another step ends the same way under `no-menu`, `no-checkbox`, `no-tick-box`,
+`tick-mismatch` or `no-apply`. In quick successive
+drops, a drop that said "Nothing changed" left its conversation moved anyway. [Inference from
+the code] its tick, put back on an element Gmail had since redrawn, stayed on the new row, and the
+next drop's menu acted on both.
+
+**Decision.**
+1. The content script counts the user's own presses (never its own synthetic ones). When a drop
+   loses Gmail's menu before anything was applied and a press happened since the drop began, the
+   outcome is `interrupted`, not `failed`, and nothing is recorded in health.
+2. An interrupted drop is retried once, after the mouse button is released (tracked from the
+   user's own mousedown and mouseup, at most 3 s) and Gmail's own drop time (300 ms) has passed. A second interruption ends in a grey notice asking for the drop
+   again. Steps after Gmail's "Apply" or a pressed menu item are never retried.
+3. Unless the user ticked the dragged conversation, it must be the only ticked row before Gmail's
+   menu is opened; otherwise the drop is refused as an ambiguous selection.
+4. A tick is put back on the conversation's current row, found by thread id, when Gmail has
+   redrawn the row, and never on an element that now shows another conversation; a drag
+   started meanwhile recognises the drop's own tick by thread id.
+5. The red notice of a failed drop carries "Copy diagnostics".
+6. A drop never drives Gmail while the user holds a mouse button: it waits for the release (at
+   most 3 s), then Gmail's 300 ms. And a press at any moment of the drive stops it at the last
+   step before anything changes (choosing the item, "Apply", "Move to Inbox"), with the menu
+   closed unchosen; after the label is on, Archive is not pressed and the notice says "Added".
+
+**Consequences.** A click during a drop costs about a second more instead of a failed drop.
+Health keeps meaning "Gmail did not behave as measured". A drag started while a drop is still
+driving Gmail's menu can still be taken by Gmail as a click that closes that menu ("Gmail didn't
+start a drag"), as before; that needs three drags inside about a second.
+
+Reviewed 2026-12-17T03:39:52+00:00 (gstack review with an outside voice): the retry first waited only for a row
+drag to end, so a held click elsewhere could overlap it, and the clean-up could untick a row
+Gmail had reused for another conversation. Both fixed, each with a test that fails without it.
+Live, on the reviewed build, a second drag started 50 ms after a drop showed the worst case:
+the first drop's menu, driven while the second drag was held, moved the dragged conversation
+and not the dropped one, under a green "Moved". Item 6 fixes it, with two tests that fail
+without it; six rapid pairs then moved both conversations, each with a true notice.
+

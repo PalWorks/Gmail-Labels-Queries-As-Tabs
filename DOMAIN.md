@@ -3,7 +3,7 @@
 Business logic, terminology, and rules for **Gmail Labels and Search Queries as Tabs**.
 Understanding these concepts is required for correct changes.
 
-Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
+Last updated: 2026-12-17T03:39:52+00:00 (v1.12.3; 1.12.4 in progress)
 
 ## The problem it solves
 
@@ -65,8 +65,11 @@ away, and it can automate routine cleanup of those labels.
   words again keep the one on screen; a choice already in force saves nothing and shows
   nothing. Not shown in Gmail's settings dialog (ADR-056).
 - **Drop notice.** The notice after a drop on a tab: green "Added to", "Moved to", "Starred"
-  or "Already in", grey or red with the reason nothing changed. Gmail's own confirmation, with
-  its Undo, appears as well (ADR-043).
+  or "Already in", grey or red with the reason nothing changed; red offers Copy diagnostics.
+  Gmail's own confirmation, with its Undo, appears as well (ADR-043).
+- **Interrupted drop.** A drop whose hidden Gmail menu the user's own click closed before
+  anything was applied. Tried once more after the button is released; if cut short again, a
+  grey notice asks for the drop again. Never recorded as a Gmail fault (ADR-057).
 - **Drop on a tab.** Dragging conversations from Gmail's list onto a tab. A label tab moves
   them there and, by default from 1.12.1, takes off the labels of the other label tabs (the
   drop setting can instead keep them, or only add the label); the Inbox tab puts them back in

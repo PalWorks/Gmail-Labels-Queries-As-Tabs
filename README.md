@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-11T05:58:37+00:00 (v1.12.3)
+Last updated: 2026-12-17T03:57:10+00:00 (v1.12.3; 1.12.4 in progress)
 
 ## Table of Contents
 
@@ -77,7 +77,7 @@ Gmail Labels and Search Queries as Tabs replaces the need to navigate Gmail's si
 | **Custom Tab Colors** | Assign one of twelve optional theme-safe palette colors to any tab, shown from 1.12.1 as an outline around the tab, or as a dot before the name (Settings, Tab colors); editable from the in-Gmail modal and the options page |
 | **Rule Starter Templates** | One-click presets that set up a common cleanup tab + enabled rule (feature-flagged) |
 | **Drag & Drop** | Reorder tabs with full horizontal and multi-row drag and drop |
-| **Drop on a tab** | Drag conversations from the list onto a tab. A label tab moves them there and, by default from 1.12.1, off your other label tabs (Gmail's "Labels" menu, its "Apply", then Archive from the inbox; ADR-051). Settings can keep their other labels (Gmail's own "Move to") or only add the label. The first drop says so, with a Settings button. The Inbox tab puts them back in the inbox and the Starred tab stars them (1.12.0). Any other tab, such as a search, shows a "not allowed" look under the drag and says why. Gmail's menu stays out of sight, Gmail shows its own confirmation and Undo, and a notice confirms in green, or says in grey or red why nothing changed. Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037, ADR-043, ADR-044 and ADR-048 |
+| **Drop on a tab** | Drag conversations from the list onto a tab. A label tab moves them there and, by default from 1.12.1, off your other label tabs (Gmail's "Labels" menu, its "Apply", then Archive from the inbox; ADR-051). Settings can keep their other labels (Gmail's own "Move to") or only add the label. The first drop says so, with a Settings button. The Inbox tab puts them back in the inbox and the Starred tab stars them (1.12.0). Any other tab, such as a search, shows a "not allowed" look under the drag and says why. Gmail's menu stays out of sight, Gmail shows its own confirmation and Undo, and a notice confirms in green, or says in grey or red why nothing changed; a red one offers Copy diagnostics. A click while a drop is being applied no longer fails it: the drop is tried once more (1.12.4). Works in any Gmail language; changes nothing when the drop is ambiguous. See ADR-037, ADR-043, ADR-044, ADR-048 and ADR-057 |
 | **Tab sets for AI assistants** | Paste a short tab set an AI assistant wrote (labels, searches, Gmail views, colours), see what it adds, and press Add; it never removes anything. The format is on the website's guide and in its llms.txt (1.12.1, ADR-050) |
 | **Starter tabs** | One click to a useful bar: your busiest labels, one of four packs (Focus, Work, Life admin, Catch up) and tidy-up tabs, offered after the tour and from Settings, where it opens as a section with a large plus and minus and a tooltip on every choice |
 | **Keyboard shortcuts** | <kbd>Alt+Shift+1</kbd> to <kbd>9</kbd> (<kbd>Option+Shift</kbd> on a Mac) open the first nine tabs; a number with no tab says so. Off in Settings if they clash with something |
@@ -506,9 +506,9 @@ npx jest test/modals/
 | One-line row | `tabStrip.test.ts` | Arrows, fades, unread dots, keeping the open tab in view, mouse drag, scrolling while a Gmail drag rests on an arrow, disposal |
 | Theme | `theme.test.ts` | System/Light/Dark, Gmail's theme read from its text, the bar's colour from the layers under it (Dark, photo themes, a dialog on top), and the window where 'system' is still a guess |
 | First-frame theme | `themeMirror.test.ts` | The synchronous cache and the boot stamp that uses it |
-| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop and how (label, Inbox in any language, Starred, refused), Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, every way it refuses (ambiguous selection, duplicate or missing label, no button, no star, no inbox), a missing label marked on its tab, the menu hidden and closed without Escape, a menu that closes while it settles, queued drops, standing down mid-drop |
+| Drop on a tab | `dropToTab.test.ts` | Which tabs take a drop and how (label, Inbox in any language, Starred, refused), Gmail's drag versus a plain press, both menus, Quick settings open beside them, a selection left as it was, every way it refuses (ambiguous selection, duplicate or missing label, no button, no star, no inbox), a missing label marked on its tab, the menu hidden and closed without Escape, a menu that closes while it settles, a click that cuts a drop short (retried once, after a held press is released; never blamed on Gmail), no drive while a button is held, a press stopping the drop before it chooses, a tick left on another conversation, a reused row never unticked, queued drops, standing down mid-drop |
 | First-drop tip | `dropTip.test.ts` | Once per device, the words for each drop setting, the Settings button |
-| Drop notice | `dropToast.test.ts` | The words for each outcome, green, grey or red, filled after it is on the page, replaced by the next, removed on time, label kept as text |
+| Drop notice | `dropToast.test.ts` | The words for each outcome, green, grey or red, filled after it is on the page, replaced by the next, removed on time, label kept as text, Copy diagnostics on a failure |
 | The notice | `notice.test.ts` | The three kinds, the cross and the action, one at a time, held while pointed at or focused, never markup |
 | Health in Gmail | `healthNotice.test.ts` | Which breaks are told, once per problem, again only after it worked, two at once, Copy diagnostics |
 | Sender icons chip | `senderIconsChip.test.ts` | The first two visits, a choice made elsewhere, Got it, Turn off and the cross |
@@ -532,7 +532,7 @@ npx jest test/modals/
 | Onboarding modal | `onboarding/onboardingModal.test.ts` | The tour over Gmail: scrim, dismissal, orphaned context |
 | Settings Modal | `settingsModal.test.ts` | Theme toggling, settings persistence |
 
-**Total: 62 test files, 1762 test cases.**
+**Total: 62 test files, 1774 test cases.**
 
 The test environment uses `jsdom` with manually mocked `chrome.storage.sync`, `chrome.runtime`, and `crypto.randomUUID`.
 
@@ -565,7 +565,7 @@ Dispatch → Install → Type-check → Test + Coverage → Lint → Build → V
 | Step | What It Does |
 |------|-------------|
 | **Install** | `npm ci` with npm cache |
-| **Test** | `npm test --coverage`, then a second serial run (Jest, 1762 tests across 62 suites) |
+| **Test** | `npm test --coverage`, then a second serial run (Jest, 1774 tests across 62 suites) |
 | **Lint** | `npm run lint` (ESLint with @typescript-eslint) |
 | **Build** | `npm run build` (esbuild, minified, console-stripped) |
 | **Console Check** | Asserts zero `console.log` in production bundle |
@@ -811,7 +811,7 @@ Quick start:
 npm run lint      # ESLint with @typescript-eslint
 npm run lint:fix  # Auto-fix lint issues
 npm run format    # Prettier formatting
-npm test          # Jest (1762 tests across 62 suites)
+npm test          # Jest (1774 tests across 62 suites)
 npm run build     # Verify production build
 ```
 

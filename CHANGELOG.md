@@ -6,6 +6,36 @@ The format follows Keep a Changelog, and the project uses semantic versioning. K
 
 ## [Unreleased]
 
+_Updated 2026-12-17T03:57:10+00:00._
+
+### Fixed
+
+- **A click right after a drop no longer makes it fail** (ADR-057, support report 2026-12-16).
+  For about a second after a drop the extension drives Gmail's Labels or Move to menu out of
+  sight. Any click in that time closed the menu, and the drop gave up with "Nothing changed:
+  Gmail didn't respond". Reproduced live in Gmail with 1.12.3: a click 450 or 600 ms after the
+  drop failed it every time. A drop cut short by the user's own click is now tried once more
+  after the mouse button is released (at most 3 s), and lands: with this fix, clicks 300, 450,
+  600 and 800 ms after a drop all moved the email. If the retry is cut short too, a grey notice says "Nothing changed: a click
+  interrupted the move to <tab>. Drop it again.", and nothing is recorded against Gmail in
+  integration health.
+- **A tick on another conversation is never labelled with the dropped one.** Before opening
+  Gmail's menu, a drop now checks that the dropped conversation is the only one ticked (unless
+  the user ticked it); otherwise it changes nothing and says other conversations are ticked.
+  A tick a drop puts back is taken off the conversation's row as it is now, even when Gmail has
+  redrawn that row, never on a row Gmail reused for another conversation, and a drag started
+  meanwhile recognises the drop's own tick on a redrawn row. In live rapid-drop tests with
+  1.12.3, a drop that said "Nothing changed" left its conversation moved anyway.
+- **Quick drops one after another move the right emails.** A drop now waits while the mouse
+  button is held (the next drag) before it drives Gmail, and any click during a drop stops it
+  before it chooses the label. Live, a drop driven during the next drag had moved the dragged
+  email instead of the dropped one, under a green "Moved".
+
+### Changed
+
+- **A failed drop offers Copy diagnostics** in its red notice, so a report says which step Gmail
+  did not answer. The drop notice used to replace the health notice that carried the button.
+
 ## [1.12.3] - 2026-12-11
 
 _Updated 2026-12-11T05:58:37+00:00._

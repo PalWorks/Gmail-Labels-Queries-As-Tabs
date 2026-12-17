@@ -1005,7 +1005,7 @@ something, a single reading is worth nothing.
 - [x] Pre-release review (2026-12-11, commit bda8555): seven specialists, red team, Claude adversarial and
       Codex adversarial completed; 8 fixes, each with a test, among them arrow paging after a swipe or press, menu
       focus when its tab scrolls out and after "Move tab", no note for a theme or colour already in force,
-      "Tab added" said once stored; review record not converged after one editing pass. 1762 tests;
+      "Tab added" said once stored; review record not converged after one editing pass. The suite (then 1762) passed;
       the responsive audit 264 of 264. Deferred to 1.12.4: a Gmail tab that records integration health
       between an update and the worker clearing old health can show "Not used yet" until it reloads.
 - [x] Uploaded and submitted (2026-12-11T06:00:18+00:00): `node scripts/cws-upload.mjs --confirm`, then `--submit`; state PENDING_REVIEW. Package scanned for keys and source maps first: none; outbound hosts unchanged. The `v1.12.3` tag moved to the release commit.
