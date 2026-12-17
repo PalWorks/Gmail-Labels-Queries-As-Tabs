@@ -723,7 +723,7 @@ competitors, notifications and the rating ask.
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
 
-### v1.12.4: Submitted to the Chrome Web Store (2026-12-17)
+### v1.12.4: Live on the Chrome Web Store (2026-12-17)
 
 - A click right after a drop no longer fails it: the drop is tried once more, and a repeat says a click interrupted it instead of blaming Gmail (ADR-057, from a user's report)
 - Quick drops one after another move the email you dropped, never a ticked or dragged one

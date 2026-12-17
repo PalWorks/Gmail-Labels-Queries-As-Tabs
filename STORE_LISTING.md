@@ -6,7 +6,7 @@ written to be found and to be quoted. Copy each fenced block verbatim.
 **Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 and 1.12.4 change no listing text.
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-17T05:27:43+00:00 (1.12.4 submitted; 1.12.3 live)
+**Last updated:** 2026-12-17T10:02:12+00:00 (1.12.4 live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -502,7 +502,7 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.12.4
+## 5. Release notes for 1.12.4 (live since 2026-12-17)
 
 Written 2026-12-17T05:27:43+00:00. 1.12.3 is live; its notes follow below.
 
@@ -516,7 +516,7 @@ Changed: when a drop does fail, its red note has a Copy diagnostics button, so a
 
 No new permission and no new host.
 
-### Release notes for 1.12.3 (live since 2026-12-11)
+### Release notes for 1.12.3 (live 2026-12-11 to 2026-12-17)
 
 Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00, saved notes added 2026-12-11T05:58:37+00:00. 1.12.2 is live; its notes follow below.
 
@@ -994,6 +994,9 @@ something, a single reading is worth nothing.
       no `console.log` in the build. Package scanned for keys and source maps: none.
 - [x] Uploaded and submitted (2026-12-17T05:33:02+00:00): `node scripts/cws-upload.mjs --confirm`, then `--submit`;
       state PENDING_REVIEW. The `v1.12.4` tag is on the release commit.
+- [x] Approved and published (seen 2026-12-17T10:02:12+00:00): the store API reports PUBLISHED, 1.12.4 at 100%.
+- [x] On approval (2026-12-17T10:02:12+00:00): website `LIVE_VERSION` 1.12.4 with its release entry deployed (8580dcf, run
+      50026664136; live changelog page and llms.txt read back).
 
 ### For 1.12.3
 
