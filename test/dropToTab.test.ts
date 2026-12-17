@@ -1650,3 +1650,156 @@ describe('every tab answers a drop (1.12.0, ADR-048 and ADR-049)', () => {
         expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
     });
 });
+
+describe('a click while a drop drives Gmail (1.12.4, support report 2026-12-16)', () => {
+    let stop: (() => void) | undefined;
+    afterEach(() => {
+        stop?.();
+        stop = undefined;
+    });
+
+    /** The user's own press on the page, which closes Gmail's open menu. */
+    const userPress = (): void => {
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+        document.body.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+    };
+
+    test('a click that closes the menu is retried once, and the drop lands', async () => {
+        let opens = 0;
+        const fx = buildGmail(['Work'], {
+            onOpen: () => {
+                if (++opens === 1) setTimeout(userPress, 20);
+            },
+        });
+        stop = installDropToTab();
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('labelled');
+        expect(opens).toBe(2);
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(mockRecord).not.toHaveBeenCalledWith('dropToTab', 'unavailable', expect.anything());
+    });
+
+    test('a replace drop cut short before "Apply" is retried, and lands', async () => {
+        let opens = 0;
+        const fx = buildGmail(['Work', 'Home'], {
+            onOpen: () => {
+                if (++opens === 1) setTimeout(userPress, 20);
+            },
+        });
+        stop = installDropToTab();
+        const outcome = await applyDrop(subjectOf(fx, 0), 'Work', 'replace', ['Home']);
+        expect(isApplied(outcome)).toBe(true);
+        expect(opens).toBe(2);
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+        expect(mockRecord).not.toHaveBeenCalledWith('dropToTab', 'unavailable', expect.anything());
+    });
+
+    test('cut short twice: nothing changed, the tick put back, and Gmail is not blamed', async () => {
+        let opens = 0;
+        const fx = buildGmail(['Work'], {
+            onOpen: () => {
+                opens++;
+                setTimeout(userPress, 20);
+            },
+        });
+        stop = installDropToTab();
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('interrupted');
+        expect(opens).toBe(2);
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual([]);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        expect(mockRecord).not.toHaveBeenCalledWith('dropToTab', 'unavailable', expect.anything());
+    });
+
+    test('a menu that closes with no click is still recorded as Gmail not answering', async () => {
+        const fx = buildGmail(['Work'], { onOpen: (menu) => setTimeout(() => menu.remove(), 20) });
+        stop = installDropToTab();
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('failed');
+        expect(mockRecord).toHaveBeenLastCalledWith('dropToTab', 'unavailable', 'menu-closed');
+    });
+
+    test('a retry waits for a held press to be released before it drives Gmail again', async () => {
+        let opens = 0;
+        let releasedAt = 0;
+        let secondOpenAt = 0;
+        const fx = buildGmail(['Work'], {
+            onOpen: () => {
+                opens++;
+                if (opens === 2) secondOpenAt = Date.now();
+                if (opens !== 1) return;
+                setTimeout(() => {
+                    // Pressed and held: Gmail's menu closes on the press, not on the release.
+                    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, buttons: 1 }));
+                    setTimeout(() => {
+                        releasedAt = Date.now();
+                        window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+                    }, 700);
+                }, 20);
+            },
+        });
+        stop = installDropToTab();
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('labelled');
+        expect(opens).toBe(2);
+        expect(releasedAt).toBeGreaterThan(0);
+        expect(secondOpenAt).toBeGreaterThanOrEqual(releasedAt);
+    });
+
+    test('a press that leaves the menu open still stops the drop before it chooses, and the retry lands once', async () => {
+        let opens = 0;
+        const fx = buildGmail(['Work'], {
+            onOpen: (menu) => {
+                // A press inside the menu: Gmail keeps it open, but the selection may have changed.
+                if (++opens !== 1) return;
+                setTimeout(() => {
+                    menu.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+                    window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+                }, 20);
+            },
+        });
+        stop = installDropToTab();
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('labelled');
+        expect(opens).toBe(2);
+        expect(fx.menuClicks.filter((c) => c.includes('Work'))).toHaveLength(1);
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual(['Work']);
+    });
+
+    test('a drop never drives Gmail while the mouse button is still held, as in the next drag', async () => {
+        let openedAt = 0;
+        const fx = buildGmail(['Work'], {
+            onOpen: () => {
+                if (!openedAt) openedAt = Date.now();
+            },
+        });
+        stop = installDropToTab();
+        document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0, buttons: 1 }));
+        let releasedAt = 0;
+        setTimeout(() => {
+            releasedAt = Date.now();
+            window.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+        }, 500);
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('labelled');
+        expect(releasedAt).toBeGreaterThan(0);
+        expect(openedAt).toBeGreaterThanOrEqual(releasedAt);
+    });
+
+    test('a row Gmail reused for another conversation is never unticked by the clean-up', async () => {
+        const fx = buildGmail(['Work'], {
+            onOpen: (menu) => {
+                fx.rows[0].querySelector('[data-legacy-thread-id]')!.setAttribute('data-legacy-thread-id', 'thread-9');
+                setTimeout(() => menu.remove(), 20);
+            },
+        });
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('failed');
+        // The tick now sits on another conversation's row; pressing it would act on that one.
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('true');
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual([]);
+    });
+
+    test('a tick left on another conversation is never labelled along with the dropped one', async () => {
+        const fx = buildGmail(['Work']);
+        fx.boxes[1].setAttribute('aria-checked', 'true');
+        expect(await applyDrop(subjectOf(fx, 0), 'Work', 'label')).toBe('ambiguous-selection');
+        expect(fx.labelsOnRow.get(fx.rows[0])).toEqual([]);
+        expect(fx.labelsOnRow.get(fx.rows[1])).toEqual([]);
+        expect(fx.boxes[0].getAttribute('aria-checked')).toBe('false');
+        expect(fx.menuClicks).toEqual([]);
+    });
+});

@@ -40,6 +40,7 @@ describe('toastText', () => {
         'no-drag',
         'missing-label',
         'duplicate-label',
+        'interrupted',
         'failed',
     ];
 
@@ -53,7 +54,7 @@ describe('toastText', () => {
 
     test('green when done, grey when nothing changed for a reason, red when it failed (1.12.0)', () => {
         for (const outcome of done) expect(toastKind(outcome)).toBe('ok');
-        for (const outcome of ['ambiguous-selection', 'changed'] as DropOutcome[]) {
+        for (const outcome of ['ambiguous-selection', 'changed', 'interrupted'] as DropOutcome[]) {
             expect(toastKind(outcome)).toBe('info');
         }
         for (const outcome of [
@@ -114,6 +115,22 @@ describe('showDropToast', () => {
         expect(toast()).not.toBeNull();
         jest.advanceTimersByTime(FAILURE_MS);
         expect(toast()).toBeNull();
+    });
+
+    test('a failure offers Copy diagnostics, so a report can say which step Gmail did not answer (1.12.4)', () => {
+        showDropToast('failed', 'Clients');
+        const buttons = Array.from(toast()!.querySelectorAll('button')).map((b) => b.textContent);
+        expect(buttons).toContain('Copy diagnostics');
+    });
+
+    test('a click that cut a drop short is grey, names the tab, and offers no diagnostics (1.12.4)', () => {
+        showDropToast('interrupted', 'Clients');
+        const el = toast()!;
+        expect(el.className).toContain('glt-drop-toast-info');
+        expect(toastText('interrupted', 'Clients')).toBe(
+            'Nothing changed: a click interrupted the move to Clients. Drop it again.'
+        );
+        expect(Array.from(el.querySelectorAll('button')).map((b) => b.textContent)).not.toContain('Copy diagnostics');
     });
 
     test('a new drop replaces the notice showing, and the old timers cannot remove the new one', () => {

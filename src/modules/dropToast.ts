@@ -10,7 +10,7 @@
  *
  * Green when the conversation was labelled, moved or starred. Grey when
  * nothing changed for a reason that is not a fault (other conversations
- * ticked, the list redrawn). Red when something failed or
+ * ticked, the list redrawn, a click that cut the drop short). Red when something failed or
  * cannot be done, saying why in words a user can act on. Gmail's own
  * confirmation, with its Undo, still appears at the bottom left; this never
  * offers an Undo of its own.
@@ -19,6 +19,7 @@
  */
 
 import type { DropOutcome } from './dropToTab';
+import { copyDiagnostics } from './healthNotice';
 import { hideNotice, NOTICE_ID, NoticeKind, showNotice, SUCCESS_MS as OK_MS, INFO_MS, ERROR_MS } from './notice';
 
 export const DROP_TOAST_ID = NOTICE_ID;
@@ -52,6 +53,8 @@ export function toastText(outcome: DropOutcome, name: string): string {
             return `Nothing changed: Gmail has no label called ${name}. It may have been renamed.`;
         case 'duplicate-label':
             return `Nothing changed: two labels are called ${name}. Use Gmail's Labels button for this one.`;
+        case 'interrupted':
+            return `Nothing changed: a click interrupted the move to ${name}. Drop it again.`;
         case 'failed':
             return "Nothing changed: Gmail didn't respond. Try again, or use Gmail's Labels button.";
     }
@@ -68,6 +71,7 @@ export function toastKind(outcome: DropOutcome): NoticeKind {
             return 'ok';
         case 'ambiguous-selection':
         case 'changed':
+        case 'interrupted':
             return 'info';
         default:
             return 'error';
@@ -76,7 +80,11 @@ export function toastKind(outcome: DropOutcome): NoticeKind {
 
 /** Show the notice for a finished drop. */
 export function showDropToast(outcome: DropOutcome, name: string): void {
-    showNotice(toastText(outcome, name), toastKind(outcome));
+    // A failure carries what was recorded about it (1.12.4): the copied text
+    // says which step Gmail did not answer, which the words alone cannot.
+    const opts =
+        outcome === 'failed' ? { action: { label: 'Copy diagnostics', run: () => void copyDiagnostics() } } : {};
+    showNotice(toastText(outcome, name), toastKind(outcome), opts);
 }
 
 /** Remove any notice at once, with its timers (a new drop, or the content script standing down). */
