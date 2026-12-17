@@ -24,7 +24,7 @@
   <a href="https://github.com/PalWorks/Gmail-Labels-Queries-As-Tabs/issues">Report Bug</a>
 </p>
 
-Last updated: 2026-12-17T03:57:10+00:00 (v1.12.3; 1.12.4 in progress)
+Last updated: 2026-12-17T05:27:22+00:00 (v1.12.4)
 
 ## Table of Contents
 
@@ -722,6 +722,12 @@ competitors, notifications and the rating ask.
 - A one-off rating ask at the third successful moment (ADR-042)
 - A new logo: an envelope with tabs along its top; a re-recorded demo video
 - A strict pre-release audit, with its fixes: drops that queue and never lose one, label names in any script, a cleanup script that cannot be set up twice, Export that includes the last edit
+
+### v1.12.4: Submitted to the Chrome Web Store (2026-12-17)
+
+- A click right after a drop no longer fails it: the drop is tried once more, and a repeat says a click interrupted it instead of blaming Gmail (ADR-057, from a user's report)
+- Quick drops one after another move the email you dropped, never a ticked or dragged one
+- A failed drop's red note offers Copy diagnostics
 
 ### v1.12.3: Live on the Chrome Web Store (2026-12-11)
 

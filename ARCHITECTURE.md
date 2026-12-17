@@ -1,6 +1,6 @@
 # Gmail Labels & Queries as Tabs: Complete Repository Analysis
 
-Last updated: 2026-12-17T03:57:10+00:00 (v1.12.3; 1.12.4 in progress)
+Last updated: 2026-12-17T05:27:22+00:00 (v1.12.4)
 
 ## 1. High-Level Overview
 

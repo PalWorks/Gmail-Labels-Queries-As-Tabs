@@ -3,10 +3,10 @@
 Everything the Chrome Web Store Developer Dashboard asks for, in the order it asks for it,
 written to be found and to be quoted. Copy each fenced block verbatim.
 
-**Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 changes no listing text.
+**Version this listing describes:** 1.12.2, live; description 1.4 pasted in the dashboard 2026-12-09. 1.12.3 and 1.12.4 change no listing text.
 **Item ID:** `jemjnjlplglfoiipcjhoacneigdgfmde`
 **Live listing:** https://chromewebstore.google.com/detail/gmail-labels-and-search-q/jemjnjlplglfoiipcjhoacneigdgfmde
-**Last updated:** 2026-12-11T07:24:40+00:00 (1.12.3 live)
+**Last updated:** 2026-12-17T05:27:43+00:00 (1.12.4 submitted; 1.12.3 live)
 
 Three audiences read this listing, and the copy below is built for all three at once:
 
@@ -502,7 +502,21 @@ published item sends the listing back to review, so they waited for a version su
 
 ---
 
-## 5. Release notes for 1.12.3
+## 5. Release notes for 1.12.4
+
+Written 2026-12-17T05:27:43+00:00. 1.12.3 is live; its notes follow below.
+
+```
+Fixed: a click right after dropping an email on a tab no longer makes the drop fail with "Gmail didn't respond". The drop is tried once more and lands; if a second click interrupts it too, it says so and asks you to drop again.
+
+Fixed: dropping several emails one after another always moves the email you dropped, and never one that is ticked or being dragged.
+
+Changed: when a drop does fail, its red note has a Copy diagnostics button, so a report can say which step went wrong.
+```
+
+No new permission and no new host.
+
+### Release notes for 1.12.3 (live since 2026-12-11)
 
 Written 2026-12-10T04:07:50+00:00, layouts added 2026-12-10T18:47:21+00:00, saved notes added 2026-12-11T05:58:37+00:00. 1.12.2 is live; its notes follow below.
 
@@ -965,6 +979,17 @@ something, a single reading is worth nothing.
 ---
 
 ## 10. Pre-submission checklist
+
+### For 1.12.4
+
+- [x] From a support report (2026-12-16): drops failed after a click (ADR-057). Reproduced live on 1.12.3 in a
+      test Gmail account; fixed; gstack review with a Codex outside voice (edge-case and structured passes),
+      whose findings and one found live (a drop driven during the next drag moved the dragged email) are
+      fixed, each with a test that fails without it.
+- [x] Live on the fixed build in the test account: clicks 300, 450, 600 and 800 ms after a drop all moved
+      the email; six rapid pairs of drops moved both emails with true notices.
+- [x] `manifest.json`, `package.json` and `package-lock.json` read 1.12.4; verification gate below.
+- [x] No new permission or host; the privacy policy needs no change.
 
 ### For 1.12.3
 

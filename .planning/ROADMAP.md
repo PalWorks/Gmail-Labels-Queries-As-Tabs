@@ -3,7 +3,7 @@
 > **Historical (v1.0 planning, February 2026).** Kept for the record; it no longer describes the
 > repository. Current state: [README.md](../README.md) and [CHANGELOG.md](../CHANGELOG.md); the latest
 > release's plan: [PLAN-1.12.3-tab-bar-layouts.md](PLAN-1.12.3-tab-bar-layouts.md) (1.12.3 ready for store upload; what
-> waits for 1.12.4 is listed there). Updated 2026-12-11T05:58:37+00:00.
+> waits for 1.12.5 is listed there; 1.12.4 was the interrupted-drop fix, ADR-057). Updated 2026-12-17T05:27:46+00:00.
 
 
 ## Overview

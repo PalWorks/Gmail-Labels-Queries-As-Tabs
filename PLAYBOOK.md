@@ -3,7 +3,7 @@
 Operational procedures for **Gmail Labels and Search Queries as Tabs**. Step-by-step
 recipes for building, testing, releasing, rolling back, and troubleshooting.
 
-Last updated: 2026-12-17T03:39:52+00:00 (v1.12.3; 1.12.4 in progress)
+Last updated: 2026-12-17T05:27:22+00:00 (v1.12.4)
 
 ## Local setup
 

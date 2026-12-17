@@ -249,7 +249,10 @@ responsive audit 264 of 264.
 
 Status: live on the Chrome Web Store, 1.12.3 at 100% (checked 2026-12-11T07:24:40+00:00).
 
-### Deferred to 1.12.4
+### Deferred to 1.12.4, then to 1.12.5
+
+Updated 2026-12-17T05:27:43+00:00: 1.12.4 shipped as the interrupted-drop fix alone (owner, Table D5 option B); the items
+below wait for 1.12.5.
 
 - Done 2026-12-16T20:36:05+00:00, not from this list: a click during a drop no longer fails it, and a drop never labels
   another ticked conversation (support report 2026-12-16, ADR-057, CHANGELOG Unreleased).
